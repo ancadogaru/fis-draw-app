@@ -56,6 +56,12 @@ TD confirms on their screen that they received it: `POST /draws/{id}/acknowledge
 recovers it by reloading `GET /ceremonies/{id}` or `GET /draws/{id}` with their token, and a retried
 request with the same `Idempotency-Key` returns the stored draw instead of drawing again.
 
+The offline backup is one HTML file built from `frontend/apps/offline` (`pnpm --filter @fis-draw/offline build`,
+or download it from http://localhost:8080/app/offline/fis-draw-offline.html). Open it from disk on the venue
+laptop: it needs no network and autosaves in the browser. Lock the start list, read out the commitment,
+roll ten ten-sided dice (typed twice), press once inside the 10-minute window, type the official time,
+then print the protocol and save the `.fisdraw.json` file for Import offline draw.
+
 If the connection is lost before the confirmation and the TD runs the offline backup, importing it
 makes the offline draw official and supersedes the unconfirmed online draw ("connection_lost"). The
 replaced draw stays public, marked superseded, and support gets an alert every time, so a claimed

@@ -1,0 +1,464 @@
+{
+  "format": "fis-draw-offline/1",
+  "app_version": "1.0.0",
+  "app_sha256": null,
+  "mode": "test",
+  "competition": {
+    "name": "X",
+    "codex": "0099",
+    "date": "2027-01-09"
+  },
+  "start_list": [
+    {
+      "fis_code": "6500000",
+      "name": "A 0",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "10.00",
+        "wcsl_points": "100.00"
+      }
+    },
+    {
+      "fis_code": "6500001",
+      "name": "A 1",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "11.00",
+        "wcsl_points": "99.00"
+      }
+    },
+    {
+      "fis_code": "6500002",
+      "name": "A 2",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "12.00",
+        "wcsl_points": "98.00"
+      }
+    },
+    {
+      "fis_code": "6500003",
+      "name": "A 3",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "13.00",
+        "wcsl_points": "97.00"
+      }
+    },
+    {
+      "fis_code": "6500004",
+      "name": "A 4",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "14.00",
+        "wcsl_points": "96.00"
+      }
+    },
+    {
+      "fis_code": "6500005",
+      "name": "A 5",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "15.00"
+      }
+    },
+    {
+      "fis_code": "6500006",
+      "name": "A 6",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "16.00"
+      }
+    },
+    {
+      "fis_code": "6500007",
+      "name": "A 7",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "17.00"
+      }
+    },
+    {
+      "fis_code": "6500008",
+      "name": "A 8",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "18.00"
+      }
+    },
+    {
+      "fis_code": "6500009",
+      "name": "A 9",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "10.00"
+      }
+    },
+    {
+      "fis_code": "6500010",
+      "name": "A 10",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "11.00"
+      }
+    },
+    {
+      "fis_code": "6500011",
+      "name": "A 11",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "12.00"
+      }
+    },
+    {
+      "fis_code": "6500012",
+      "name": "A 12",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "13.00"
+      }
+    },
+    {
+      "fis_code": "6500013",
+      "name": "A 13",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "14.00"
+      }
+    },
+    {
+      "fis_code": "6500014",
+      "name": "A 14",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "15.00"
+      }
+    },
+    {
+      "fis_code": "6500015",
+      "name": "A 15",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "16.00"
+      }
+    },
+    {
+      "fis_code": "6500016",
+      "name": "A 16",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "17.00"
+      }
+    },
+    {
+      "fis_code": "6500017",
+      "name": "A 17",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "18.00"
+      }
+    },
+    {
+      "fis_code": "6500018",
+      "name": "A 18",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "10.00"
+      }
+    },
+    {
+      "fis_code": "6500019",
+      "name": "A 19",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "11.00"
+      }
+    },
+    {
+      "fis_code": "6500020",
+      "name": "A 20",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "12.00"
+      }
+    },
+    {
+      "fis_code": "6500021",
+      "name": "A 21",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "13.00"
+      }
+    },
+    {
+      "fis_code": "6500022",
+      "name": "A 22",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "14.00"
+      }
+    },
+    {
+      "fis_code": "6500023",
+      "name": "A 23",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "15.00"
+      }
+    },
+    {
+      "fis_code": "6500024",
+      "name": "A 24",
+      "nation": "SUI",
+      "birth_year": 2000,
+      "seeding": {
+        "fis_points": "16.00"
+      }
+    }
+  ],
+  "rule_set": {
+    "version": 1,
+    "name": "Example: Alpine technical, WCSL seeding, rest by points",
+    "seeding_field": "wcsl_points",
+    "seeding_order": "desc",
+    "tie_policy": "fis",
+    "unseeded": "last_group",
+    "groups": [
+      {
+        "from": 1,
+        "to": 7,
+        "order": "random"
+      },
+      {
+        "from": 8,
+        "to": 15,
+        "order": "random"
+      },
+      {
+        "from": 16,
+        "to": null,
+        "order": "by_seeding"
+      }
+    ]
+  },
+  "start_list_hash": "91fa3c304285fa9538c8145eb4afa1b2c88e70fb7d61f8d8e2268f9e4f1e2df1",
+  "rule_set_hash": "714e6d1b0e278f798fb1f8dad9ae5b124ef0bd87e73f112324e9131d38849fa4",
+  "commitment": "0b489f0a168c00b1ba139a24913d8139ba96097974e2f82b261291fcf47eef2c",
+  "server_secret": "4d725a4697bb0fa7e1842af947f79d2168d4149c1f8d3e1fd1e0553b5731ced5",
+  "dice": "0123456789",
+  "seed": "1ef3f28326827bcf106f5d66dca9405f1b99a549fc78dea41dd98d2a489dbca9",
+  "algorithm": "fisher-yates-sha256-v1",
+  "results": [
+    {
+      "fis_code": "6500001",
+      "start_order": 1,
+      "group": 1
+    },
+    {
+      "fis_code": "6500004",
+      "start_order": 2,
+      "group": 1
+    },
+    {
+      "fis_code": "6500002",
+      "start_order": 3,
+      "group": 1
+    },
+    {
+      "fis_code": "6500003",
+      "start_order": 4,
+      "group": 1
+    },
+    {
+      "fis_code": "6500000",
+      "start_order": 5,
+      "group": 1
+    },
+    {
+      "fis_code": "6500005",
+      "start_order": 6,
+      "group": 2
+    },
+    {
+      "fis_code": "6500006",
+      "start_order": 7,
+      "group": 2
+    },
+    {
+      "fis_code": "6500007",
+      "start_order": 8,
+      "group": 2
+    },
+    {
+      "fis_code": "6500008",
+      "start_order": 9,
+      "group": 2
+    },
+    {
+      "fis_code": "6500009",
+      "start_order": 10,
+      "group": 2
+    },
+    {
+      "fis_code": "6500010",
+      "start_order": 11,
+      "group": 2
+    },
+    {
+      "fis_code": "6500011",
+      "start_order": 12,
+      "group": 2
+    },
+    {
+      "fis_code": "6500012",
+      "start_order": 13,
+      "group": 2
+    },
+    {
+      "fis_code": "6500013",
+      "start_order": 14,
+      "group": 2
+    },
+    {
+      "fis_code": "6500014",
+      "start_order": 15,
+      "group": 2
+    },
+    {
+      "fis_code": "6500015",
+      "start_order": 16,
+      "group": 2
+    },
+    {
+      "fis_code": "6500016",
+      "start_order": 17,
+      "group": 2
+    },
+    {
+      "fis_code": "6500017",
+      "start_order": 18,
+      "group": 2
+    },
+    {
+      "fis_code": "6500018",
+      "start_order": 19,
+      "group": 2
+    },
+    {
+      "fis_code": "6500019",
+      "start_order": 20,
+      "group": 2
+    },
+    {
+      "fis_code": "6500020",
+      "start_order": 21,
+      "group": 2
+    },
+    {
+      "fis_code": "6500021",
+      "start_order": 22,
+      "group": 2
+    },
+    {
+      "fis_code": "6500022",
+      "start_order": 23,
+      "group": 2
+    },
+    {
+      "fis_code": "6500023",
+      "start_order": 24,
+      "group": 2
+    },
+    {
+      "fis_code": "6500024",
+      "start_order": 25,
+      "group": 2
+    }
+  ],
+  "window_opened_at": "2026-12-12T16:00:46.346Z",
+  "laptop_draw_time": "2026-12-12T16:00:56.346Z",
+  "official_draw_time": "2026-12-12T16:00:26.000Z",
+  "time_difference_seconds": -30,
+  "gap_warning": false,
+  "gap_reason": null,
+  "operator": null,
+  "witness": null,
+  "event_log": [
+    {
+      "at": "2026-12-12T15:49:06.346Z",
+      "step": "locked",
+      "values": {
+        "athletes": 25,
+        "start_list_hash": "91fa3c304285fa9538c8145eb4afa1b2c88e70fb7d61f8d8e2268f9e4f1e2df1",
+        "rule_set_hash": "714e6d1b0e278f798fb1f8dad9ae5b124ef0bd87e73f112324e9131d38849fa4",
+        "commitment": "88d605366b71ff783baf87acf11dfb9a7b58a513d6aed9d04e70da8274d0b417",
+        "warnings": []
+      }
+    },
+    {
+      "at": "2026-12-12T16:00:46.346Z",
+      "step": "reopened",
+      "values": {
+        "reason": "window_expired",
+        "commitment": "0b489f0a168c00b1ba139a24913d8139ba96097974e2f82b261291fcf47eef2c"
+      }
+    },
+    {
+      "at": "2026-12-12T16:00:56.346Z",
+      "step": "dice_entered",
+      "values": {
+        "dice": "0123456789"
+      }
+    },
+    {
+      "at": "2026-12-12T16:00:56.346Z",
+      "step": "pressed",
+      "values": {
+        "seed": "1ef3f28326827bcf106f5d66dca9405f1b99a549fc78dea41dd98d2a489dbca9"
+      }
+    },
+    {
+      "at": "2026-12-12T16:00:56.346Z",
+      "step": "official_time",
+      "values": {
+        "official_draw_time": "2026-12-12T16:00:26.000Z",
+        "time_difference_seconds": -30,
+        "gap_reason": null
+      }
+    }
+  ],
+  "superseded": [
+    {
+      "commitment": "88d605366b71ff783baf87acf11dfb9a7b58a513d6aed9d04e70da8274d0b417",
+      "server_secret": "d81d05152464e04628e62b9ad2a70682b61662b64adca4bd00910f551b0cc013",
+      "window_opened_at": "2026-12-12T15:49:06.346Z",
+      "reason": "window_expired",
+      "at": "2026-12-12T16:00:46.346Z"
+    }
+  ],
+  "export_hash": "a59e51d5f5e4125d1c08003029ecd327be23d8f272294efc12b8bae45c57e481"
+}

@@ -28,6 +28,15 @@ class OfflineImportServiceTest extends TestCase
         $this->assertSame([], app(OfflineImportService::class)->check($this->buildOfflineExport()));
     }
 
+    public function test_a_file_from_the_offline_app_verifies_on_the_server(): void
+    {
+        // Written by frontend/apps/offline (draw-core): reopened window, WCSL rule set, unseeded athletes.
+        $e = json_decode(file_get_contents(base_path('tests/fixtures/offline-from-draw-core.fisdraw.json')), true);
+
+        $this->assertSame([], app(OfflineImportService::class)->check($e));
+        $this->assertCount(1, $e['superseded']);
+    }
+
     public function test_an_edited_file_is_caught_by_the_export_hash(): void
     {
         $e = $this->buildOfflineExport();

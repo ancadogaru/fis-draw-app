@@ -80,7 +80,9 @@ new instance (RPO 5 min).
 of the day has started. The production job checks the FIS race calendar and refuses to run.
 
 The offline backup HTML file is a release artefact of the same pipeline, published with its
-SHA-256; the printed protocol shows the hash of the file that made the draw.
+SHA-256 (`fis-draw-offline.html.sha256`, written by the build). A file cannot hash itself, so the TD
+compares the hash of the copy on the laptop with the published one before race day; the printed
+protocol shows the app version.
 
 ## 3. Secrets and configuration
 
@@ -147,7 +149,7 @@ network, their login and the whole path end to end.
 **The rule for the TD:** if the online system is not usable at T−15 min, switch to the backup
 laptop. Do not wait for a fix.
 
-The backup is `offline-draw.html`, a single file on the TD laptop and a USB stick. It runs the
+The backup is `fis-draw-offline.html` (download it from `/app/offline/fis-draw-offline.html`), a single file on the TD laptop and a USB stick. It runs the
 same ceremony with the same algorithm (shared `draw-core` package, checked against the same test
 vectors in CI): lock the start list, show the sealed commitment, two team captains roll ten
 ten-sided dice, a 10-minute window, one press. The TD types the race-clock time; a gap over 60

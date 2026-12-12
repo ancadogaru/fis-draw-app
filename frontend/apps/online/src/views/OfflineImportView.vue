@@ -53,6 +53,10 @@ async function submit() {
     that was never confirmed (the connection was lost), the offline draw becomes official and the online one stays on
     record as superseded; support is told every time.
   </p>
+  <p class="muted">
+    No offline app on the venue laptop yet? <a href="/app/offline/fis-draw-offline.html" download>Download the offline backup</a>
+    (one HTML file, opened from disk, no network needed).
+  </p>
   <section class="card">
     <label>The .fisdraw.json file from the offline app</label>
     <input type="file" accept=".json,application/json" @change="pick" />
