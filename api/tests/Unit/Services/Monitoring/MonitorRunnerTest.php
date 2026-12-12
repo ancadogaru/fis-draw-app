@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\Unit\Services\Monitoring;
 
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
@@ -10,9 +10,11 @@ use App\Services\Failures\FailureRecorder;
 use App\Services\Monitoring\AlertSender;
 use App\Services\Monitoring\MonitorRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\TestCase;
 
-class MonitoringTest extends TestCase
+#[CoversClass(MonitorRunner::class)]
+class MonitorRunnerTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -66,5 +68,26 @@ class MonitoringTest extends TestCase
 
         $this->assertSame(1, AlertNotification::where('kind', 'reminder')->count());
         unlink(FailureRecorder::spoolPath());
+    }
+
+    public function test_run_all_runs_every_monitor_and_reports_its_state(): void
+    {
+        $this->fakeDrand();
+        Monitor::create(['key' => 'database', 'name' => 'Database']);
+        Monitor::create(['key' => 'audit_chain', 'name' => 'Audit chain', 'failure_threshold' => 1]);
+        $this->assertSame(['database' => 'ok', 'audit_chain' => 'ok'], app(MonitorRunner::class)->runAll());
+    }
+
+    public function test_an_acknowledged_incident_gets_no_reminder(): void
+    {
+        $monitor = Monitor::create(['key' => 'spool', 'name' => 'Spool empty', 'failure_threshold' => 1]);
+        AlertRecipient::create(['name' => 'On call', 'email' => 'oncall@example.test', 'channels' => ['email']]);
+        $runner = app(MonitorRunner::class);
+        $runner->fail($monitor, 'down');
+        Incident::first()->update(['acknowledged_at' => now()]);
+
+        $this->travel(31)->minutes();
+        $runner->fail($monitor, 'down');
+        $this->assertSame(0, AlertNotification::where('kind', 'reminder')->count());
     }
 }

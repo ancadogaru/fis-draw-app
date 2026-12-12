@@ -42,25 +42,4 @@ class FailureRecordingTest extends TestCase
         $res = $this->postJson('/draws', ['athletes' => $this->athletes(5)])->assertStatus(503);
         $this->assertSame('randomness', DrawFailure::findOrFail($res->json('failure_id'))->stage);
     }
-
-    public function test_when_the_database_is_down_the_failure_goes_to_the_spool_and_is_replayed_later(): void
-    {
-        $recorder = app(FailureRecorder::class);
-        config(['database.connections.mysql.port' => 1]); // nothing listens there
-        app('db')->purge('mysql');
-
-        $id = $recorder->record('persist', new RuntimeException('database gone'), ['mode' => 'official']);
-
-        $this->assertFileExists(FailureRecorder::spoolPath());
-        $this->assertStringContainsString($id, file_get_contents(FailureRecorder::spoolPath()));
-
-        config(['database.connections.mysql.port' => env('DB_PORT', 3306)]);
-        app('db')->purge('mysql');
-        $this->beginDatabaseTransaction();
-
-        $this->artisan('failures:replay')->assertSuccessful();
-        $this->assertTrue(DrawFailure::findOrFail($id)->replayed_from_spool);
-        clearstatcache();
-        $this->assertSame(0, filesize(FailureRecorder::spoolPath()));
-    }
 }

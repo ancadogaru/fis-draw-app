@@ -58,7 +58,17 @@ vendor/bin/phpunit
 ```
 
 The suite needs MySQL, because immutability is enforced by database triggers and the tests
-check them. `tests/Unit/UniformityTest.php` holds the statistical tests: 70,000 draws of a group
+check them. There are three suites (`--testsuite Unit|Feature|Conventions`):
+
+- **Unit**: one test class per class, at the mirrored path:
+  `app/Services/DrawService.php` is tested by `tests/Unit/Services/DrawServiceTest.php`.
+  Each test class names its class with `#[CoversClass]`.
+- **Feature**: the HTTP API end to end (controllers, form requests, resources, OpenAPI conformance).
+- **Conventions**: fails when a class in `app/` has no unit test at its mirrored path, or a unit
+  test sits at a path with no class. Controllers, requests, resources, exceptions and models
+  without behaviour are exempt, each with its reason in `tests/Conventions/UnitTestPerClassTest.php`.
+
+`tests/Unit/Domain/Draw/RandomStreamTest.php` holds the statistical tests: 70,000 draws of a group
 of 7 (chi-square, 36 degrees of freedom, must stay under 67.99, the 0.999 quantile), all 24
 orderings of a group of 4, and a check that the same test fails on a known-biased shuffle.
 

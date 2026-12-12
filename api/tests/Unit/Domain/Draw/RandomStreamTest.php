@@ -1,20 +1,77 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Unit\Domain\Draw;
 
 use App\Domain\Draw\RandomStream;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Statistical evidence that positions within a group are uniformly distributed.
+ * RandomStream: the deterministic stream, rejection sampling and the shuffle.
  *
+ * The statistical tests are evidence that positions within a group are uniformly distributed.
  * The seeds are fixed (SHA-256("uniformity" || i)), so the tests are
  * deterministic and never flaky; set UNIFORMITY_SEED_PREFIX and
  * UNIFORMITY_SCALE to rerun them with fresh seeds and larger samples (nightly CI).
  * Pearson's chi-square is compared with its 0.999 quantile.
  */
-class UniformityTest extends TestCase
+#[CoversClass(RandomStream::class)]
+class RandomStreamTest extends TestCase
 {
+    private const SEED = 'a3f1c2d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
+
+    public function test_words_are_the_big_endian_words_of_sha256_seed_and_counter(): void
+    {
+        $stream = RandomStream::fromHex(self::SEED);
+        $block0 = array_values(unpack('N8', hash('sha256', hex2bin(self::SEED).pack('N', 0), true)));
+        $block1 = array_values(unpack('N8', hash('sha256', hex2bin(self::SEED).pack('N', 1), true)));
+        $words = array_map(fn () => $stream->nextWord(), range(1, 16));
+        $this->assertSame(array_merge($block0, $block1), $words);
+    }
+
+    public function test_same_seed_gives_the_same_stream(): void
+    {
+        $a = RandomStream::fromHex(self::SEED);
+        $b = RandomStream::fromHex(self::SEED);
+        $this->assertSame($a->shuffle(range(1, 30)), $b->shuffle(range(1, 30)));
+    }
+
+    public function test_seed_must_be_32_bytes(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new RandomStream('short');
+    }
+
+    public function test_uniform_rejects_n_out_of_range(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        RandomStream::fromHex(self::SEED)->uniform(0);
+    }
+
+    public function test_uniform_stays_in_range(): void
+    {
+        $stream = RandomStream::fromHex(self::SEED);
+        for ($i = 0; $i < 2000; $i++) {
+            $v = $stream->uniform(7);
+            $this->assertGreaterThanOrEqual(0, $v);
+            $this->assertLessThan(7, $v);
+        }
+    }
+
+    public function test_uniform_of_one_is_always_zero(): void
+    {
+        $this->assertSame(0, RandomStream::fromHex(self::SEED)->uniform(1));
+    }
+
+    public function test_shuffle_keeps_every_item_and_handles_tiny_lists(): void
+    {
+        $stream = RandomStream::fromHex(self::SEED);
+        $this->assertEqualsCanonicalizing(range(1, 50), $stream->shuffle(range(1, 50)));
+        $this->assertSame([], $stream->shuffle([]));
+        $this->assertSame(['x'], $stream->shuffle(['x']));
+    }
+
     /** 7 athletes, 70,000 draws: each athlete lands in each position about 10,000 times. */
     public function test_positions_within_a_group_are_uniform(): void
     {

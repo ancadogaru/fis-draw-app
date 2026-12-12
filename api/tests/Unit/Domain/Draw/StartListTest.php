@@ -1,0 +1,72 @@
+<?php
+
+namespace Tests\Unit\Domain\Draw;
+
+use App\Domain\Draw\CanonicalJson;
+use App\Domain\Draw\StartList;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(StartList::class)]
+class StartListTest extends TestCase
+{
+    public function test_normalises_fields_and_sorts_by_fis_code(): void
+    {
+        $out = StartList::normalize([
+            ['fis_code' => 6540002, 'name' => '  B  ', 'nation' => 'aut', 'birth_year' => '2001', 'fis_points' => 12.3],
+            ['fis_code' => '6540001', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000, 'rank' => '4'],
+        ]);
+
+        $this->assertSame([
+            ['fis_code' => '6540001', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000, 'seeding' => ['rank' => 4]],
+            ['fis_code' => '6540002', 'name' => 'B', 'nation' => 'AUT', 'birth_year' => 2001, 'seeding' => ['fis_points' => '12.30']],
+        ], $out);
+    }
+
+    public function test_points_are_two_decimal_strings_rounded_half_away_from_zero(): void
+    {
+        $out = StartList::normalize([['fis_code' => '1', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000, 'fis_points' => 0.125, 'wc_points' => 400]]);
+        $this->assertSame(['fis_points' => '0.13', 'wc_points' => '400.00'], $out[0]['seeding']);
+    }
+
+    public function test_seeding_can_be_nested_and_a_flat_field_wins(): void
+    {
+        $out = StartList::normalize([['fis_code' => '1', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000,
+            'fis_points' => 5, 'seeding' => ['fis_points' => 9, 'wcsl_points' => 120]]]);
+        $this->assertSame(['fis_points' => '5.00', 'wcsl_points' => '120.00'], $out[0]['seeding']);
+    }
+
+    public function test_an_athlete_without_values_has_no_seeding_key(): void
+    {
+        $out = StartList::normalize([['fis_code' => '1', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000, 'fis_points' => null]]);
+        $this->assertArrayNotHasKey('seeding', $out[0]);
+    }
+
+    public function test_only_present_values_are_hashed_so_new_seeding_types_keep_old_hashes(): void
+    {
+        $athletes = [['fis_code' => '1', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000, 'fis_points' => 1]];
+        $expected = CanonicalJson::hash([['birth_year' => 2000, 'fis_code' => '1', 'name' => 'A', 'nation' => 'SUI', 'seeding' => ['fis_points' => '1.00']]]);
+        $this->assertSame($expected, StartList::hash(StartList::normalize($athletes)));
+    }
+
+    public function test_from_stored_rebuilds_the_canonical_athlete(): void
+    {
+        $canonical = StartList::normalize([['fis_code' => '1', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000, 'wc_points' => 3, 'fis_points' => 1]]);
+        $this->assertSame($canonical[0], StartList::fromStored('1', 'A', 'SUI', 2000, ['wc_points' => '3.00', 'fis_points' => '1.00']));
+        $this->assertSame(['fis_code' => '2', 'name' => 'B', 'nation' => 'AUT', 'birth_year' => 1999], StartList::fromStored('2', 'B', 'AUT', 1999, []));
+        $this->assertArrayNotHasKey('seeding', StartList::fromStored('2', 'B', 'AUT', 1999, null));
+    }
+
+    public function test_value_and_sort_key(): void
+    {
+        $athlete = ['seeding' => ['fis_points' => '12.30', 'rank' => 3]];
+        $this->assertSame('12.30', StartList::value($athlete, 'fis_points'));
+        $this->assertNull(StartList::value($athlete, 'wc_points'));
+        $this->assertNull(StartList::value([], 'fis_points'));
+
+        $this->assertSame(1230, StartList::sortKey('12.30'));
+        $this->assertSame(5, StartList::sortKey('0.05'));
+        $this->assertSame(3, StartList::sortKey(3));
+        $this->assertNull(StartList::sortKey(null));
+    }
+}
