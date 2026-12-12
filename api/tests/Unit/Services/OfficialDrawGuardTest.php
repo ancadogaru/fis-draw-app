@@ -55,4 +55,26 @@ class OfficialDrawGuardTest extends TestCase
         app(OfficialDrawGuard::class)->assertNoOfficialDraw('official', self::COMPETITION, null);
         $this->addToAssertionCount(1);
     }
+
+    public function test_without_a_date_the_codex_is_unique_within_the_fis_season(): void
+    {
+        $this->travelTo('2026-12-12 10:00:00');
+        $this->fakeDrand();
+        Sanctum::actingAs($this->official());
+        $id = $this->postJson('/draws', ['athletes' => $this->athletes(5), 'mode' => 'official', 'competition' => ['codex' => '7001']])
+            ->assertCreated()->json('id');
+        $guard = app(OfficialDrawGuard::class);
+
+        $this->travelTo('2027-06-30 10:00:00');
+        try {
+            $guard->assertNoOfficialDraw('official', ['codex' => '7001'], null);
+            $this->fail('Expected a conflict in the same season.');
+        } catch (DrawConflict) {
+            $this->addToAssertionCount(1);
+        }
+
+        $this->travelTo('2027-07-01 10:00:00'); // next season: the codex is reused
+        $guard->assertNoOfficialDraw('official', ['codex' => '7001'], null);
+        $this->assertNotNull($id);
+    }
 }

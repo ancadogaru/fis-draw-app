@@ -148,8 +148,6 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString() :
       <div class="grid">
         <label>Competition name <input v-model="s.competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /><small>As on the FIS calendar.</small></label>
         <label>FIS codex <input v-model="s.competition.codex" placeholder="e.g. 0042" /><small>The race number from the FIS calendar.</small></label>
-        <label>Venue (resort) <input v-model="s.competition.place" placeholder="e.g. Sinaia" /><small>Where the race is held. Display only.</small></label>
-        <label>Race date <input v-model="s.competition.date" type="date" /><small>The day of the race, not of the draw.</small></label>
         <label>Draw type
           <select v-model="s.mode"><option value="official">Official: the real start order</option><option value="test">Test: practice only, never public</option></select>
         </label>
@@ -222,7 +220,7 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString() :
 
       <div class="card">
         <h2>Draw protocol <span v-if="s.mode === 'test'" class="tag">TEST</span></h2>
-        <p>{{ s.competition.name }} · Codex {{ s.competition.codex }} · {{ s.competition.place }} · Race date {{ s.competition.date }}</p>
+        <p>{{ s.competition.name }} · Codex {{ s.competition.codex }}</p>
         <table class="kv">
           <tr><th>Rule set</th><td>{{ s.rule_set?.name }}</td></tr>
           <tr><th>Window opened</th><td>{{ time(s.window_opened_at) }}</td></tr>

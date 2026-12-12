@@ -18,8 +18,7 @@ async function logout() {
     <strong>FIS start order draw</strong>
     <RouterLink to="/draws">Draws</RouterLink>
     <template v-if="canDraw()">
-      <RouterLink to="/ceremonies/new">New ceremony</RouterLink>
-      <RouterLink to="/draws/new">Quick draw</RouterLink>
+      <RouterLink to="/draws/new">New draw</RouterLink>
       <RouterLink to="/draws/import">Import offline draw</RouterLink>
     </template>
     <RouterLink v-if="isAdmin()" to="/operations">Operations</RouterLink>

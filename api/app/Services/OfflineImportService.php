@@ -125,10 +125,7 @@ class OfflineImportService
         if ($mode !== 'official' || empty($competition['codex'])) {
             return [null, null];
         }
-        $existing = Draw::where('mode', 'official')->where('status', 'completed')
-            ->where('competition->codex', $competition['codex'])
-            ->when(isset($competition['date']), fn ($q) => $q->where('competition->date', $competition['date']))
-            ->first();
+        $existing = OfficialDrawGuard::sameCompetition($competition)->first();
         if (! $existing) {
             return [null, null];
         }

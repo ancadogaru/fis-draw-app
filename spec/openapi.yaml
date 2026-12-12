@@ -7,10 +7,13 @@ info:
     with the evidence anyone needs to recompute it. The algorithm is specified
     in docs/ALGORITHM.md; spec/test-vectors.json holds reference results.
 
-    POST /draws is the one-shot draw from the brief. Its seed mixes a server
-    secret with the latest public drand round, so the order can be recomputed by
-    anyone ("verification: reproducible"). Because no commitment was published
-    beforehand, it does not prove the operator did not retry; ceremony draws do.
+    POST /draws is the single-request draw from the brief. Its seed mixes a server
+    secret with the first public drand round (quicknet, https://drand.love) published
+    after the request arrives, so nobody could know the randomness when the draw was
+    requested, and anyone can recompute the order ("verification: reproducible").
+    The request time is recorded as drawn_at and is never part of the seed. A second
+    official draw for the same codex in a FIS season is refused (409); a redraw goes
+    through supersede (admin, with a public reason).
 servers:
   - url: http://localhost:8080
 security: []

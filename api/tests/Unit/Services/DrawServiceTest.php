@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Domain\Drand\DrandClient;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\Seed;
 use App\Models\Draw;
@@ -33,15 +34,18 @@ class DrawServiceTest extends TestCase
         return app(DrawService::class)->create($input, $input, $this->user ??= $this->official(), $key);
     }
 
-    public function test_a_draw_uses_the_latest_drand_round_and_a_committed_secret(): void
+    public function test_a_draw_uses_the_first_drand_round_after_the_press_and_a_committed_secret(): void
     {
         $draw = $this->create(['athletes' => $this->athletes(10)]);
+        $drand = DrandClient::fromConfig();
+        $round = $drand->roundAfter($draw->drawn_at->getPreciseTimestamp(6) / 1e6);
 
         $this->assertSame('completed', $draw->status);
         $this->assertSame('reproducible', $draw->verification);
-        $this->assertSame(5000, $draw->external_round);
+        $this->assertSame($round, $draw->external_round);
+        $this->assertGreaterThan($draw->drawn_at->getTimestamp(), $drand->roundTime($round)); // published after the press
         $this->assertSame(Seed::commitment($draw->server_secret), $draw->commitment);
-        $this->assertSame(Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->server_secret, $draw->external_randomness, 5000), $draw->seed);
+        $this->assertSame(Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->server_secret, $draw->external_randomness, $round), $draw->seed);
         $this->assertCount(10, $draw->results);
     }
 

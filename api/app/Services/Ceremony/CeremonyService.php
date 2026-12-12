@@ -164,18 +164,11 @@ class CeremonyService
         $context = ['mode' => $c->mode, 'user_id' => $user->id, 'ceremony_id' => $c->id];
         // The round is published at roundTime(); poll until it is, then give up after
         // reveal_wait_seconds. Only this round can be used, so waiting is safe.
-        $deadline = $this->drand->roundTime($c->drand_round) + config('draw.ceremony.reveal_wait_seconds');
-        while (true) {
-            try {
-                $round = $this->drand->round($c->drand_round);
-                break;
-            } catch (DrandUnavailable $e) {
-                if (time() >= $deadline) {
-                    $failureId = $this->failures->record('reveal', $e, $context);
-                    throw new DrawFailed($failureId, "drand round {$c->drand_round} could not be fetched. The press is recorded and the round is fixed: retry the reveal, or after 2 minutes switch to the backup.", $e);
-                }
-                usleep(500_000);
-            }
+        try {
+            $round = $this->drand->waitForRound($c->drand_round, config('draw.ceremony.reveal_wait_seconds'));
+        } catch (DrandUnavailable $e) {
+            $failureId = $this->failures->record('reveal', $e, $context);
+            throw new DrawFailed($failureId, "drand round {$c->drand_round} could not be fetched. The press is recorded and the round is fixed: retry the reveal, or after 2 minutes switch to the backup.", $e);
         }
 
         $athletes = StartList::normalize($c->start_list);

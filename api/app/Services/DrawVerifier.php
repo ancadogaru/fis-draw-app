@@ -52,7 +52,7 @@ class DrawVerifier
             'checks' => $checks,
             'note' => match ($draw->verification) {
                 'committed' => 'The secret was committed before the draw window, and the drand round was published after the press.',
-                'reproducible' => 'One-shot draw: the order is reproducible from the evidence, but no commitment was published beforehand.',
+                'reproducible' => 'Single-request draw: the randomness is the first drand round published after the request, and the order is reproducible from the evidence.',
                 'offline' => 'Offline backup draw: dice rolled in public were the outside randomness; recomputed on import.',
                 default => '',
             },

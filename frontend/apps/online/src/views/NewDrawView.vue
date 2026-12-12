@@ -2,6 +2,7 @@
 import { draw, DrawInputError, normalizeStartList, resolveRuleSet, startListWarnings, type ResolvedRuleSet } from '@fis-draw/draw-core'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import PressClock from '../components/PressClock.vue'
 import { api, ApiError, newIdempotencyKey } from '../lib/api'
 import { parseStartList } from '../lib/csv'
 import { forget, loadPending, remember, type PendingRequest } from '../lib/pending'
@@ -10,7 +11,9 @@ import type { AthleteRow, RuleSetVersion } from '../lib/types'
 const props = defineProps<{ ceremony?: boolean }>()
 const router = useRouter()
 
-const competition = ref({ name: '', codex: '', place: '', date: '' })
+const competition = ref({ name: '', codex: '' })
+/** The moment START was clicked: the clock stops here; the server's drawn_at is the recorded time. */
+const pressedAt = ref<string | null>(null)
 const mode = ref<'official' | 'test'>('test')
 const ruleSets = ref<RuleSetVersion[]>([])
 const ruleSetId = ref<number | ''>('')
@@ -72,6 +75,7 @@ function body() {
 }
 
 async function send(p: PendingRequest) {
+  pressedAt.value = new Date().toISOString()
   busy.value = true
   error.value = ''
   try {
@@ -86,6 +90,7 @@ async function send(p: PendingRequest) {
       forget(p.key)
       pending.value = loadPending()
       error.value = (e as Error).message
+      pressedAt.value = null // nothing was drawn: the clock runs again
     }
   } finally {
     busy.value = false
@@ -106,12 +111,18 @@ function submit() {
 </script>
 
 <template>
-  <h1>{{ ceremony ? 'New draw ceremony' : 'Quick draw' }}</h1>
+  <h1>{{ ceremony ? 'New draw ceremony' : 'New draw' }}</h1>
   <p class="muted" v-if="ceremony">
     The server commits to a secret now and publishes its fingerprint. You then open a draw window and press once;
     the randomness comes from the drand beacon round published after your press.
   </p>
-  <p class="muted" v-else>One step: the server draws at once with the latest drand round. No commitment is published beforehand.</p>
+  <p class="muted" v-else>
+    The randomness comes from <a href="https://drand.love" target="_blank" rel="noopener">drand</a>, a public randomness
+    beacon run by independent organisations (League of Entropy). We use its
+    <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/info" target="_blank" rel="noopener">quicknet</a>
+    chain, which publishes a new signed value every 3 seconds. The draw uses the first value published after you press START,
+    so nobody could know it in advance, and anyone can recompute the start order afterwards.
+  </p>
 
   <section v-for="p in pending" :key="p.key" class="card notice warn">
     <strong>Unfinished request:</strong> {{ p.label }}, started {{ new Date(p.startedAt).toLocaleString() }}.
@@ -124,9 +135,7 @@ function submit() {
     <h2>Competition</h2>
     <div class="row">
       <div><label>Competition name</label><input v-model="competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /><small class="hint">As on the FIS calendar. Shown on the big screen and the protocol.</small></div>
-      <div><label>FIS codex</label><input v-model="competition.codex" placeholder="e.g. 0042" /><small class="hint">The race number from the FIS calendar. One official draw per codex and date.</small></div>
-      <div><label>Venue (resort)</label><input v-model="competition.place" placeholder="e.g. Sinaia" /><small class="hint">Where the race is held. For display only.</small></div>
-      <div><label>Race date</label><input v-model="competition.date" type="date" /><small class="hint">The day of the race, not of the draw.</small></div>
+      <div><label>FIS codex</label><input v-model="competition.codex" placeholder="e.g. 0042" /><small class="hint">The race number from the FIS calendar. One official draw per codex per season.</small></div>
     </div>
     <div class="row">
       <div><label>Draw type</label>
@@ -169,5 +178,11 @@ function submit() {
     <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
     <small class="hint">Locks the start list and the rule set and publishes the commitment.</small>
   </p>
-  <p v-else><button :disabled="busy || !athletes.length || !!preflight" @click="submit">Draw now</button></p>
+  <template v-else>
+    <PressClock :server-time="null" :pressed-at="pressedAt" large />
+    <p class="start-row">
+      <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
+      <small class="hint">One press draws the start order.</small>
+    </p>
+  </template>
 </template>

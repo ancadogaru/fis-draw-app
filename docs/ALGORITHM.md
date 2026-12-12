@@ -111,7 +111,7 @@ The stream is consumed in this order: tie blocks during ranking, then the groups
 
 | Draw | `verification` | Proves |
 | --- | --- | --- |
-| `POST /draws` | `reproducible` | Anyone can recompute the order from the evidence. No commitment was published beforehand, so it does not prove the operator did not retry. |
+| `POST /draws` | `reproducible` | Anyone can recompute the order from the evidence. The randomness is the first drand round published after the request arrived (`round_after(request time)`), so it was unknown at the request. A second official draw for the same codex in a season is refused; a redraw is an admin supersede with a public reason. |
 | Ceremony | `committed` | The secret was fixed and published before the drand round existed, so neither FIS nor anyone else could choose the outcome. |
 | Offline | `offline` | As the ceremony, with dice rolled in public as the outside randomness; recomputed by the server on import. |
 | Manual | `manual` | Nothing cryptographic; the signed paper protocol is the evidence. |

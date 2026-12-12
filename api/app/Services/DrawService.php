@@ -55,10 +55,16 @@ class DrawService
         // here with 422, before any randomness is spent and without a failure record.
         $this->engine->draw($athletes, $ruleSet, str_repeat('0', 64));
 
-        $context = ['mode' => $mode, 'user_id' => $user->id, 'payload_hash' => $requestHash];
+        // The press: the request is received now. The randomness is the first drand round
+        // published after this moment, so nobody (operator or server) could know it when
+        // the button was pressed. The time itself is evidence only, never part of the seed.
+        $pressedAt = now();
+        $roundNumber = $this->drand->roundAfter($pressedAt->getPreciseTimestamp(6) / 1e6);
+        $secret = bin2hex(random_bytes(32));
+
+        $context = ['mode' => $mode, 'user_id' => $user->id, 'payload_hash' => $requestHash, 'drand_round' => $roundNumber];
         try {
-            $secret = bin2hex(random_bytes(32));
-            $round = $this->drand->latest();
+            $round = $this->drand->waitForRound($roundNumber, config('draw.ceremony.reveal_wait_seconds'));
         } catch (DrandUnavailable $e) {
             $failureId = $this->failures->record('randomness', $e, $context);
             throw new DrawFailed($failureId, 'The public randomness beacon (drand) is not reachable, so no draw was made. Retry, or use the offline backup.', $e);
@@ -73,6 +79,7 @@ class DrawService
                 'source' => 'automatic',
                 'status' => 'completed',
                 'verification' => 'reproducible',
+                'drawn_at' => $pressedAt,
                 'competition' => $input['competition'] ?? null,
                 'request_meta' => array_diff_key($raw, array_flip(['athletes', 'mode', 'competition', 'rule_set', 'rule_set_id', 'groups', 'reason', 'reason_code'])) ?: null,
                 'rule_set' => $ruleSet,

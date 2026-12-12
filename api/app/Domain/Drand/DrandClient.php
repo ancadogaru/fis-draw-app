@@ -54,6 +54,25 @@ final class DrandClient
         return $this->fetch((string) $round);
     }
 
+    /**
+     * The given round, waiting until it is published (roundTime) plus $graceSeconds.
+     * Used for "the first round after the request": nobody can know it at the request.
+     */
+    public function waitForRound(int $round, int $graceSeconds): DrandRound
+    {
+        $deadline = $this->roundTime($round) + $graceSeconds;
+        while (true) {
+            try {
+                return $this->round($round);
+            } catch (DrandUnavailable $e) {
+                if (time() >= $deadline) {
+                    throw $e;
+                }
+                usleep(500_000);
+            }
+        }
+    }
+
     private function fetch(string $which): DrandRound
     {
         $errors = [];
