@@ -50,12 +50,29 @@ async function verify() {
 // The page's CSP forbids inline handlers (onclick=...), so the button calls this.
 function printPage(): void { window.print() }
 
-/** Local date and time to the millisecond, for the evidence. */
+/** Full human-readable time to the millisecond, with the day and the time zone offset. */
 function stamp(iso: string | null): string {
   if (!iso) return '–'
   const t = new Date(iso)
-  return Number.isNaN(t.getTime()) ? '–' : `${t.toLocaleDateString()} ${t.toLocaleTimeString()}.${String(t.getMilliseconds()).padStart(3, '0')}`
+  if (Number.isNaN(t.getTime())) return '–'
+  const day = t.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const time = t.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  const zone = new Intl.DateTimeFormat(undefined, { timeZoneName: 'longOffset' }).formatToParts(t).find((p) => p.type === 'timeZoneName')?.value ?? ''
+  return `${day}, ${time}.${String(t.getMilliseconds()).padStart(3, '0')} (${zone})`
 }
+
+// drand quicknet: round 1 at the genesis time, then one round every 3 seconds.
+const QUICKNET = { chain: '52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971', genesis: 1692803367, period: 3 }
+const drandRound = computed(() => {
+  const x = d.value?.evidence.external
+  if (!x || x.source !== 'drand' || x.round === null) return null
+  const known = x.chain_hash === QUICKNET.chain
+  return {
+    round: x.round,
+    publishedAt: known ? new Date((QUICKNET.genesis + (x.round - 1) * QUICKNET.period) * 1000).toISOString() : null,
+    url: `https://api.drand.sh/${x.chain_hash}/public/${x.round}`,
+  }
+})
 
 const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slice(-6)}`)
 </script>
@@ -118,16 +135,20 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slic
       <h2>Evidence</h2>
       <table>
         <tbody>
-          <tr v-if="d.ceremony_id"><th>Button pressed at</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(recorded only, not part of the seed)</span></td></tr>
-          <tr v-else-if="d.source === 'offline'"><th>Official time of the press</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(typed by the TD; laptop clock {{ stamp(String(d.details?.laptop_draw_time ?? '')) }}; not part of the seed)</span></td></tr>
-          <tr v-else-if="d.source === 'manual'"><th>Drawn at</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(entered by the TD)</span></td></tr>
-          <tr v-else><th>Drawn at</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(when the server received the request; not part of the seed)</span></td></tr>
+          <tr v-if="d.source === 'offline'"><th>Official time of the press</th><td>{{ stamp(d.drawn_at) }}<br /><span class="muted">Typed by the TD. Laptop clock: {{ stamp(String(d.details?.laptop_draw_time ?? '')) }}. Not part of the seed.</span></td></tr>
+          <tr v-else-if="d.source === 'manual'"><th>Drawn at</th><td>{{ stamp(d.drawn_at) }}<br /><span class="muted">Entered by the TD.</span></td></tr>
+          <tr v-else><th>START pressed at</th><td>{{ stamp(d.drawn_at) }}<br /><span class="muted">Server clock when the request arrived. Recorded only, not part of the seed.</span></td></tr>
+          <tr v-if="drandRound"><th>drand round</th><td>
+            Round {{ drandRound.round }}<template v-if="drandRound.publishedAt">, published {{ stamp(drandRound.publishedAt) }}</template><br />
+            <span class="muted">drand numbers its values: a new round every 3 seconds. The draw uses the first round published after START.
+              Check it: <a :href="drandRound.url" target="_blank" rel="noopener">{{ drandRound.url }}</a></span>
+          </td></tr>
           <tr><th>Algorithm</th><td class="hash">{{ d.evidence.algorithm }}</td></tr>
           <tr><th>Start list hash</th><td class="hash">{{ d.evidence.start_list_hash }}</td></tr>
           <tr><th>Rule set hash</th><td class="hash">{{ d.evidence.rule_set_hash }}</td></tr>
           <tr><th>Commitment</th><td class="hash">{{ d.evidence.commitment ?? '–' }}</td></tr>
           <tr><th>Server secret</th><td class="hash">{{ d.evidence.server_secret ?? '–' }}</td></tr>
-          <tr><th>Outside randomness</th><td class="hash">{{ d.evidence.external.source }} round {{ d.evidence.external.round }}: {{ d.evidence.external.randomness }}</td></tr>
+          <tr><th>Outside randomness</th><td class="hash">{{ d.evidence.external.source === 'dice' ? 'dice' : 'drand' }}: {{ d.evidence.external.randomness }}</td></tr>
           <tr><th>Seed</th><td class="hash">{{ d.evidence.seed ?? '–' }}</td></tr>
           <tr><th>Signature</th><td class="hash">{{ d.evidence.signature.algorithm }}, key {{ d.evidence.signature.key_id }}</td></tr>
         </tbody>
