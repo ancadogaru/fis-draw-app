@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Services\Monitoring;
+
+use App\Domain\Drand\DrandClient;
+use App\Models\DrawFailure;
+use App\Services\Audit\AuditLogger;
+use App\Services\Failures\FailureRecorder;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/** The in-app checks: what only the application itself can know. Each throws on failure. */
+class HealthChecks
+{
+    public function __construct(private readonly DrandClient $drand, private readonly AuditLogger $audit) {}
+
+    public function run(string $key): void
+    {
+        match ($key) {
+            'database' => DB::select('select 1'),
+            'drand' => $this->drand->latest(),
+            'draw_failures' => $this->drawFailures(),
+            'audit_chain' => $this->auditChain(),
+            'spool' => $this->spool(),
+            default => throw new RuntimeException("Unknown monitor $key"),
+        };
+    }
+
+    private function drawFailures(): void
+    {
+        $n = DrawFailure::where('mode', 'official')->where('occurred_at', '>=', now()->subMinutes(10))->count();
+        if ($n > 0) {
+            throw new RuntimeException("$n official draw attempt(s) failed in the last 10 minutes.");
+        }
+    }
+
+    private function auditChain(): void
+    {
+        if (($broken = $this->audit->verify()) !== null) {
+            throw new RuntimeException("Audit chain broken at row $broken.");
+        }
+    }
+
+    private function spool(): void
+    {
+        $path = FailureRecorder::spoolPath();
+        if (is_file($path) && filesize($path) > 0) {
+            throw new RuntimeException('The failure spool holds records that are not in the database yet.');
+        }
+    }
+}

@@ -1,0 +1,70 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AlertNotification;
+use App\Models\AlertRecipient;
+use App\Models\Incident;
+use App\Models\Monitor;
+use App\Services\Failures\FailureRecorder;
+use App\Services\Monitoring\AlertSender;
+use App\Services\Monitoring\MonitorRunner;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class MonitoringTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_alerts_are_deduplicated_and_reset_when_the_service_recovers(): void
+    {
+        $monitor = Monitor::create(['key' => 'database', 'name' => 'Database reachable']);
+        AlertRecipient::create(['name' => 'On call', 'email' => 'oncall@example.test', 'phone' => '+41790000000', 'channels' => ['email', 'sms']]);
+        $runner = app(MonitorRunner::class);
+        $sender = app(AlertSender::class);
+
+        $runner->fail($monitor, 'down');
+        $this->assertSame(0, Incident::count(), 'one failure is not enough');
+
+        $runner->fail($monitor, 'down');
+        $this->assertSame(1, Incident::count());
+        $this->assertSame(2, AlertNotification::where('kind', 'opened')->count()); // email + sms
+        $this->assertSame(2, $sender->sendQueued());
+
+        foreach (range(1, 10) as $i) {
+            $runner->fail($monitor, "still down $i");
+        }
+        $this->assertSame(1, Incident::count());
+        $this->assertSame(2, AlertNotification::count(), 'nothing new while the incident is open');
+        $this->assertSame(0, $sender->sendQueued());
+
+        $runner->pass($monitor);
+        $runner->pass($monitor);
+        $this->assertNotNull(Incident::first()->open_flag, 'two passes do not resolve yet');
+        $runner->pass($monitor);
+        $this->assertNull(Incident::first()->open_flag);
+        $this->assertSame(2, AlertNotification::where('kind', 'resolved')->count());
+        $this->assertSame('ok', $monitor->refresh()->state);
+
+        $runner->fail($monitor, 'down again');
+        $runner->fail($monitor, 'down again');
+        $this->assertSame(2, Incident::count(), 'a new outage is a new incident');
+        $this->assertSame(4, AlertNotification::where('kind', 'opened')->count());
+    }
+
+    public function test_one_reminder_after_30_minutes_unacknowledged(): void
+    {
+        $monitor = Monitor::create(['key' => 'spool', 'name' => 'Spool empty', 'failure_threshold' => 1]);
+        AlertRecipient::create(['name' => 'On call', 'email' => 'oncall@example.test', 'channels' => ['email']]);
+        $runner = app(MonitorRunner::class);
+        file_put_contents(FailureRecorder::spoolPath(), "{}\n");
+
+        $runner->runOne($monitor);
+        $this->travel(31)->minutes();
+        $runner->runOne($monitor);
+        $runner->runOne($monitor);
+
+        $this->assertSame(1, AlertNotification::where('kind', 'reminder')->count());
+        unlink(FailureRecorder::spoolPath());
+    }
+}

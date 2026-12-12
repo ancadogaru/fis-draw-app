@@ -14,6 +14,7 @@ docker compose up --build
 - API: http://localhost:8080 (`POST /draws`, `GET /draws/{id}`)
 - OpenAPI: http://localhost:8080/openapi.yaml, browsable at http://localhost:8080/docs
 - Health: http://localhost:8080/health/ready
+- Alert emails (Mailpit): http://localhost:8025
 
 The first start runs the migrations and imports the example athletes. Creating a draw needs a
 token for an official:

@@ -2,6 +2,9 @@
 
 use App\Domain\Drand\DrandUnavailable;
 use App\Domain\Draw\DrawInputException;
+use App\Http\Middleware\RequestId;
+use App\Services\DrawConflict;
+use App\Services\Failures\DrawFailed;
 use App\Services\IdempotencyConflict;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->append(RequestId::class);
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => true);
@@ -27,6 +31,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ], 422));
 
         $exceptions->render(fn (IdempotencyConflict $e) => response()->json(['message' => $e->getMessage()], 409));
+
+        $exceptions->render(fn (DrawConflict $e) => response()->json(['message' => $e->getMessage()], 409));
+
+        $exceptions->render(fn (DrawFailed $e) => response()->json([
+            'message' => $e->getMessage(),
+            'failure_id' => $e->failureId,
+        ], 503));
 
         $exceptions->render(fn (DrandUnavailable $e) => response()->json([
             'message' => 'The public randomness beacon (drand) is not reachable, so no draw was made. Retry, or use the offline backup.',

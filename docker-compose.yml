@@ -16,6 +16,10 @@ x-app-env: &app-env
   CACHE_STORE: database
   SESSION_DRIVER: database
   QUEUE_CONNECTION: database
+  MAIL_MAILER: smtp
+  MAIL_HOST: mailpit
+  MAIL_PORT: 1025
+  MAIL_FROM_ADDRESS: draw-alerts@fis-draw.local
 
 services:
   mysql:
@@ -38,7 +42,7 @@ services:
     build: { context: ., dockerfile: docker/app/Dockerfile }
     image: fis-draw-app:local
     environment: *app-env
-    command: ["sh", "-c", "php artisan migrate --force && php artisan fis:import"]
+    command: ["sh", "-c", "php artisan migrate --force && php artisan db:seed --force && php artisan fis:import"]
     volumes: [app-storage:/var/www/html/storage]
     depends_on:
       mysql: { condition: service_healthy }
@@ -52,6 +56,35 @@ services:
     volumes: [app-storage:/var/www/html/storage]
     depends_on:
       init: { condition: service_completed_successfully }
+
+  # Queue worker (same image): alert sending, imports.
+  worker:
+    image: fis-draw-app:local
+    environment: *app-env
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [app-storage:/var/www/html/storage]
+    healthcheck: { disable: true }
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+  # Scheduler (same image): monitors every 30 s, failure spool replay, ceremony windows, audit anchors.
+  scheduler:
+    image: fis-draw-app:local
+    environment: *app-env
+    command: ["php", "artisan", "schedule:work"]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [app-storage:/var/www/html/storage]
+    healthcheck: { disable: true }
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+  # Catches alert emails locally: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["8025:8025"]
 
   nginx:
     build: { context: ., dockerfile: docker/nginx/Dockerfile }
