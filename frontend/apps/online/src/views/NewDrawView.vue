@@ -165,6 +165,9 @@ function submit() {
   <p v-for="w in warnings" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
   <p v-if="preflight" class="notice bad">This list cannot be drawn with these rules: {{ preflight }}</p>
   <p v-if="error" class="notice bad">{{ error }}</p>
-  <p><button :disabled="busy || !athletes.length || !!preflight" @click="submit">
-    {{ ceremony ? 'Commit and create the ceremony' : 'Draw now' }}</button></p>
+  <p v-if="ceremony" class="start-row">
+    <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
+    <small class="hint">Locks the start list and the rule set and publishes the commitment.</small>
+  </p>
+  <p v-else><button :disabled="busy || !athletes.length || !!preflight" @click="submit">Draw now</button></p>
 </template>

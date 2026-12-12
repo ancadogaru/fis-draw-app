@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import PressClock from '../components/PressClock.vue'
 import StartOrderTable from '../components/StartOrderTable.vue'
 import { api } from '../lib/api'
 import { mmss, useCountdown } from '../lib/countdown'
@@ -27,7 +28,8 @@ const left = useCountdown(computed(() => c.value?.window_closes_at ?? null), com
       <h1 style="font-size: 2.4rem">{{ c.competition?.name ?? 'Start order draw' }}</h1>
       <p>Commitment: <span class="hash" style="font-size: 1.1rem">{{ c.commitment }}</span></p>
       <p v-if="c.status === 'committed'">The draw window is not open yet.</p>
-      <p v-if="c.status === 'open'" style="font-size: 3rem">Window open · {{ mmss(left) }}</p>
+      <PressClock v-if="c.status !== 'committed' && c.status !== 'abandoned'" :server-time="c.server_time" :pressed-at="c.triggered_at" large />
+      <p v-if="c.status === 'open'" style="font-size: 2rem; text-align: center">Window open · {{ mmss(left) }} left</p>
       <p v-if="c.status === 'pressed'" style="font-size: 2rem">Pressed. Waiting for drand round {{ c.drand_round }}…</p>
       <p v-if="c.status === 'completed' && !c.draw_id" style="font-size: 2rem">Drawn. Waiting for the Technical Delegate to confirm…</p>
       <p v-if="c.status === 'abandoned'">The window ended without a press.</p>

@@ -47,6 +47,13 @@ async function verify() {
   serverCheck.value = (await api<typeof serverCheck.value & object>(`/draws/${props.id}/verify`)).data
 }
 
+/** Local date and time to the millisecond, for the evidence. */
+function stamp(iso: string | null): string {
+  if (!iso) return '–'
+  const t = new Date(iso)
+  return Number.isNaN(t.getTime()) ? '–' : `${t.toLocaleDateString()} ${t.toLocaleTimeString()}.${String(t.getMilliseconds()).padStart(3, '0')}`
+}
+
 const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slice(-6)}`)
 </script>
 
@@ -108,6 +115,10 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slic
       <h2>Evidence</h2>
       <table>
         <tbody>
+          <tr v-if="d.ceremony_id"><th>Button pressed at</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(recorded only, not part of the seed)</span></td></tr>
+          <tr v-else-if="d.source === 'offline'"><th>Official time of the press</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(typed by the TD; laptop clock {{ stamp(String(d.details?.laptop_draw_time ?? '')) }}; not part of the seed)</span></td></tr>
+          <tr v-else-if="d.source === 'manual'"><th>Drawn at</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(entered by the TD)</span></td></tr>
+          <tr v-else><th>Drawn at</th><td>{{ stamp(d.drawn_at) }} <span class="muted">(when the server received the request; not part of the seed)</span></td></tr>
           <tr><th>Algorithm</th><td class="hash">{{ d.evidence.algorithm }}</td></tr>
           <tr><th>Start list hash</th><td class="hash">{{ d.evidence.start_list_hash }}</td></tr>
           <tr><th>Rule set hash</th><td class="hash">{{ d.evidence.rule_set_hash }}</td></tr>

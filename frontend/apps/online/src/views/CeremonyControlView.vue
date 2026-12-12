@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import PressClock from '../components/PressClock.vue'
 import StartOrderTable from '../components/StartOrderTable.vue'
 import { api, ApiError, newIdempotencyKey } from '../lib/api'
 import { mmss, useCountdown } from '../lib/countdown'
@@ -72,12 +73,14 @@ const confirm = () => act(`/draws/${c.value!.draw_id}/acknowledge`)
     </section>
 
     <section v-if="c.status === 'open'" class="card" style="text-align: center">
+      <PressClock :server-time="c.server_time" :pressed-at="null" large />
       <p>Window closes in <strong>{{ mmss(left) }}</strong>. Press once. The randomness is the first drand round published after the press.</p>
       <button class="press" :disabled="busy || left === 0" @click="press">DRAW</button>
     </section>
 
     <section v-if="c.status === 'pressed'" class="card">
-      <p>Pressed at {{ new Date(c.triggered_at!).toLocaleTimeString() }}. Waiting for drand round {{ c.drand_round }}.
+      <PressClock :server-time="c.server_time" :pressed-at="c.triggered_at" large />
+      <p>Waiting for drand round {{ c.drand_round }}.
         The round is fixed: retrying can only give the same order.</p>
       <button :disabled="busy" @click="reveal">Fetch the round again</button>
     </section>
@@ -87,6 +90,7 @@ const confirm = () => act(`/draws/${c.value!.draw_id}/acknowledge`)
     </section>
 
     <template v-if="c.status === 'completed' && drawn">
+      <PressClock :server-time="c.server_time" :pressed-at="c.triggered_at" />
       <section v-if="!drawn.acknowledged" class="notice warn" style="text-align: center">
         <p><strong>Check the start order below.</strong> It becomes public on the big screen once you confirm it is on your screen.</p>
         <button :disabled="busy" @click="confirm">I have this start order: confirm and publish</button>

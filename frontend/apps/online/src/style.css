@@ -27,3 +27,6 @@ input, select, textarea { font: inherit; padding: .4rem .5rem; border: 1px solid
 tr.group-start td { border-top: 2px solid var(--fis-blue); }
 
 .hint { display: block; color: #6a7584; font-size: .8rem; margin-top: .2rem; }
+.start-row { text-align: center; margin: 1.5rem 0; }
+button.start { font-size: 1.8rem; font-weight: 700; letter-spacing: .1em; padding: 1rem 4rem; border-radius: 12px; background: #1e7d32; border-color: #1e7d32; color: #fff; }
+button.start:disabled { opacity: .45; }
