@@ -8,6 +8,7 @@ use App\Http\Requests\SupersedeDrawRequest;
 use App\Http\Resources\DrawResource;
 use App\Models\Draw;
 use App\Services\Ceremony\CeremonyService;
+use App\Services\DrawAcknowledger;
 use App\Services\DrawConflict;
 use App\Services\DrawService;
 use App\Services\DrawVerifier;
@@ -22,7 +23,8 @@ class DrawController extends Controller
     {
         $canSeeTests = (bool) $request->user('sanctum')?->canDraw();
         $draws = Draw::query()
-            ->when(! $canSeeTests, fn ($q) => $q->where('mode', 'official'))
+            ->when(! $canSeeTests, fn ($q) => $q->where('mode', 'official')
+                ->where(fn ($q) => $q->where('acknowledged', true)->orWhere('status', 'superseded')))
             ->when($request->query('mode'), fn ($q, $v) => $q->where('mode', $v))
             ->when($request->query('source'), fn ($q, $v) => $q->where('source', $v))
             ->when($request->query('status'), fn ($q, $v) => $q->where('status', $v))
@@ -34,6 +36,7 @@ class DrawController extends Controller
         return response()->json([
             'data' => $draws->map(fn (Draw $d) => [
                 'id' => $d->id, 'mode' => $d->mode, 'source' => $d->source, 'status' => $d->status,
+                'acknowledged' => $d->acknowledged,
                 'verification' => $d->verification, 'competition' => $d->competition,
                 'created_at' => $d->created_at->format('Y-m-d\TH:i:s.up'),
                 'drawn_at' => $d->drawn_at?->format('Y-m-d\TH:i:s.up'),
@@ -85,6 +88,14 @@ class DrawController extends Controller
         return $this->created($draws->create($input, $request->all() + ['athletes' => $input['athletes']], $request->user(), $this->idempotencyKey($request), $supersede));
     }
 
+    /** The TD confirms the draw reached their screen. Until then it is not public. */
+    public function acknowledge(Request $request, string $id, DrawAcknowledger $acknowledger): DrawResource
+    {
+        abort_unless($request->user()?->canDraw(), 403);
+
+        return new DrawResource($acknowledger->acknowledge($this->visibleDraw($request, $id), $request->user()));
+    }
+
     public function importOffline(Request $request, OfflineImportService $service): JsonResponse
     {
         abort_unless($request->user()?->canDraw(), 403);
@@ -94,7 +105,12 @@ class DrawController extends Controller
         abort_unless(is_array($export), 422, 'The export file is not valid JSON.');
         $protocol = $request->hasFile('protocol') ? $request->file('protocol')->store('protocols') : null;
 
-        return $this->created($service->import($export, $request->user(), $protocol));
+        // Only to replace an online draw the TD had already confirmed; admin only.
+        $override = $request->query('supersede_reason') ?? $request->input('supersede_reason');
+        abort_if($override !== null && mb_strlen(trim((string) $override)) < 10, 422, 'supersede_reason needs at least 10 characters.');
+        unset($export['supersede_reason']);
+
+        return $this->created($service->import($export, $request->user(), $protocol, $override));
     }
 
     public function storeManual(StoreManualDrawRequest $request, ManualDrawService $service): JsonResponse
@@ -107,8 +123,9 @@ class DrawController extends Controller
     private function visibleDraw(Request $request, string $id): Draw
     {
         $draw = Draw::with('results', 'creator', 'supersededBy')->find(strtolower($id));
-        // Test draws are never public: anonymous callers get the same 404 as an unknown ID.
-        abort_if(! $draw || ($draw->isTest() && ! $request->user('sanctum')?->canDraw()), 404, 'Draw not found.');
+        // Test draws and draws the TD has not confirmed yet are not public:
+        // other callers get the same 404 as an unknown ID.
+        abort_if(! $draw || (! $draw->isPublic() && ! $request->user('sanctum')?->canDraw()), 404, 'Draw not found.');
 
         return $draw;
     }

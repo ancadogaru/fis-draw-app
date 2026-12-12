@@ -6,6 +6,7 @@ use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;
 use App\Models\Monitor;
+use App\Services\DrawService;
 use App\Services\Monitoring\AlertSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Events\MessageSent;
@@ -53,5 +54,21 @@ class AlertSenderTest extends TestCase
         $n = $this->queued();
         AlertNotification::whereKey($n->id)->update(['status' => 'sending']); // another worker has it
         $this->assertSame(0, app(AlertSender::class)->sendQueued());
+    }
+
+    public function test_draw_replaced_alerts_every_active_recipient_on_every_channel(): void
+    {
+        Event::fake([MessageSent::class]);
+        $this->fakeDrand();
+        AlertRecipient::create(['name' => 'Support', 'email' => 'support@example.test', 'phone' => '+41790000001', 'channels' => ['email', 'sms']]);
+        AlertRecipient::create(['name' => 'Off', 'email' => 'off@example.test', 'channels' => ['email'], 'active' => false]);
+        $user = $this->official();
+        $input = ['athletes' => $this->athletes(4)];
+        $old = app(DrawService::class)->create($input, $input, $user);
+        $new = app(DrawService::class)->create($input, $input, $user);
+
+        $this->assertSame(2, app(AlertSender::class)->drawReplaced($old, $new, 'connection lost'));
+        $this->assertSame(2, app(AlertSender::class)->drawReplaced($old, $new, 'connection lost'), 'no deduplication');
+        Event::assertDispatched(MessageSent::class, fn ($e) => str_contains($e->message->getTextBody(), $old->id) && str_contains($e->message->getTextBody(), 'connection lost'));
     }
 }

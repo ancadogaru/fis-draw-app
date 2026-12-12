@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCeremonyRequest;
 use App\Http\Resources\DrawResource;
 use App\Models\Ceremony;
+use App\Models\Draw;
 use App\Services\Ceremony\CeremonyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class CeremonyController extends Controller
             $c->refresh();
         }
 
-        return response()->json($this->present($c));
+        return response()->json($this->present($c, $request));
     }
 
     public function open(Request $request, string $id, CeremonyService $service): JsonResponse
@@ -62,8 +63,13 @@ class CeremonyController extends Controller
         return $c;
     }
 
-    private function present(Ceremony $c): array
+    private function present(Ceremony $c, ?Request $request = null): array
     {
+        // The draw (and the secret, from which anyone could recompute it) is public
+        // only once the TD has confirmed it. Officials always see it.
+        $draw = $c->draw_id ? Draw::find($c->draw_id) : null;
+        $showDraw = $draw && ($draw->isPublic() || $request === null || $request->user('sanctum')?->canDraw());
+
         $fmt = fn ($t) => $t?->format('Y-m-d\TH:i:s.up');
 
         return [
@@ -81,8 +87,9 @@ class CeremonyController extends Controller
             'window_closes_at' => $fmt($c->window_closes_at),
             'triggered_at' => $fmt($c->triggered_at),
             'drand_round' => $c->drand_round,
-            'draw_id' => $c->draw_id,
-            'server_secret' => $c->draw_id ? $c->server_secret : null,
+            'draw_id' => $showDraw ? $c->draw_id : null,
+            'draw_acknowledged' => $draw?->acknowledged,
+            'server_secret' => $showDraw ? $c->server_secret : null,
             'supersedes_draw_id' => $c->supersedes_draw_id,
             'server_time' => now()->format('Y-m-d\TH:i:s.up'),
         ];

@@ -20,6 +20,7 @@ class ManualDrawService
     public function __construct(
         private readonly DrawWriter $writer,
         private readonly OfficialDrawGuard $guard,
+        private readonly DrawAcknowledger $acknowledger,
     ) {}
 
     public function record(array $input, array $raw, User $user, ?string $protocolPath): Draw
@@ -54,6 +55,7 @@ class ManualDrawService
             'mode' => $mode,
             'source' => 'manual',
             'status' => 'completed',
+            'acknowledged' => true, // entered by the TD: confirmed by the entry itself
             'verification' => 'manual',
             'competition' => $input['competition'] ?? null,
             'rule_set' => $ruleSet,
@@ -70,6 +72,7 @@ class ManualDrawService
                 'protocol_file' => $protocolPath,
                 'entered_by' => $user->email,
             ],
-        ], DrawWriter::resultRows($results, $athletes, $raw['athletes']), $user, 'draw.manual_recorded');
+        ], DrawWriter::resultRows($results, $athletes, $raw['athletes']), $user, 'draw.manual_recorded',
+            fn (Draw $draw) => $this->acknowledger->recordAtCreation($draw, $user, 'manual_entry'));
     }
 }

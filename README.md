@@ -48,6 +48,20 @@ curl -X POST http://localhost:8080/draws \
 The draw mixes a public drand beacon round into the seed, so the API needs outbound HTTPS to
 `api.drand.sh` (or one of the other relays in `config/draw.php`).
 
+## A lost response
+
+A draw is stored before the response is sent, so a dropped connection never loses one. An online
+draw starts with `acknowledged: false` and is not public (404 for anyone who cannot draw) until the
+TD confirms on their screen that they received it: `POST /draws/{id}/acknowledge`. The TD's screen
+recovers it by reloading `GET /ceremonies/{id}` or `GET /draws/{id}` with their token, and a retried
+request with the same `Idempotency-Key` returns the stored draw instead of drawing again.
+
+If the connection is lost before the confirmation and the TD runs the offline backup, importing it
+makes the offline draw official and supersedes the unconfirmed online draw ("connection_lost"). The
+replaced draw stays public, marked superseded, and support gets an alert every time, so a claimed
+lost connection cannot quietly hide an unwelcome result. Replacing a draw the TD already confirmed
+needs an admin and `supersede_reason`. Who confirmed and when is in the audit trail.
+
 ## Tests
 
 ```sh

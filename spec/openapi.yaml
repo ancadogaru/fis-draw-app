@@ -81,6 +81,23 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Verification' }
         '404': { $ref: '#/components/responses/Error' }
+  /draws/{id}/acknowledge:
+    post:
+      summary: 'The TD confirms the draw reached their screen. Until then the draw is not public (404 for anyone who cannot draw).'
+      description: |
+        An online draw is stored before the response is sent, so a lost response never loses a draw.
+        The TD's screen reloads it (GET /draws/{id} or GET /ceremonies/{id} with the token) and confirms it here.
+        If the connection was lost and the TD ran the offline backup instead, importing it supersedes the
+        unconfirmed online draw; that draw stays public, marked superseded, and support is alerted every time.
+        Repeating the call is harmless. Only the official who made the draw, or an admin.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'The draw, with acknowledged: true', content: { application/json: { schema: { type: object } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: 'The draw was superseded (for example by an offline import) and can no longer be confirmed', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /draws/{id}/supersede:
     post:
       summary: Redraw (admin), keeping the first draw on record
@@ -112,8 +129,15 @@ paths:
   /draws/offline:
     post:
       summary: Import a draw made in the offline backup app
-      description: The server recomputes everything in the file and refuses it on any difference.
+      description: |
+        The server recomputes everything in the file and refuses it on any difference.
+        If the competition (codex and date) already has an official online draw the TD never confirmed,
+        the offline draw becomes official and supersedes it with the reason "connection_lost";
+        the replaced draw stays public, marked superseded, and support is alerted every time.
+        Replacing a confirmed online draw needs an admin and supersede_reason; otherwise 409.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: supersede_reason, in: query, required: false, schema: { type: string, minLength: 10 }, description: 'Admin only: why a confirmed online draw is replaced' }
       requestBody:
         required: true
         content:
@@ -128,6 +152,7 @@ paths:
                 protocol: { type: string, format: binary, description: Scan of the signed printed protocol }
       responses:
         '201': { description: The stored offline draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/ValidationError' }
   /draws/manual:
@@ -331,6 +356,7 @@ components:
         id: { type: string }
         mode: { type: string, enum: [official, test] }
         status: { type: string, enum: [committed, open, pressed, completed, abandoned] }
+        draw_acknowledged: { type: [boolean, 'null'], description: 'Without a token, draw_id and server_secret stay null until this is true' }
         start_list_hash: { type: string }
         rule_set_hash: { type: string }
         commitment: { type: string, description: 'SHA-256(server_secret), published before the window opens' }
@@ -458,6 +484,7 @@ components:
         mode: { type: string, enum: [official, test] }
         source: { type: string, enum: [automatic, offline, manual] }
         status: { type: string, enum: [completed, superseded] }
+        acknowledged: { type: boolean, description: 'The TD confirmed the draw reached their screen (POST /draws/{id}/acknowledge). Offline and manual draws are confirmed when entered. Not public until true.' }
         verification:
           type: string
           enum: [reproducible, committed, offline, manual]

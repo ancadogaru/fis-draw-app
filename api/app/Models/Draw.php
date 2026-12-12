@@ -29,6 +29,7 @@ class Draw extends Model
             'rule_set' => 'array',
             'groups' => 'array',
             'external_round' => 'integer',
+            'acknowledged' => 'boolean',
             'created_at' => 'datetime:Y-m-d\TH:i:s.uP',
             'drawn_at' => 'datetime',
             'details' => 'array',
@@ -50,16 +51,34 @@ class Draw extends Model
         return $this->hasOne(Draw::class, 'supersedes_draw_id');
     }
 
+    /**
+     * Public once the TD has confirmed it reached their screen. A superseded draw
+     * is public too, so a replaced draw is never hidden from the record.
+     */
+    public function isPublic(): bool
+    {
+        return ! $this->isTest() && ($this->acknowledged || $this->status === 'superseded');
+    }
+
     public function isTest(): bool
     {
         return $this->mode === 'test';
     }
 
-    /** Only completed -> superseded, and nothing else may change. */
+    /**
+     * Two one-way changes, nothing else: status completed -> superseded, and
+     * acknowledged false -> true. The database trigger enforces the same.
+     */
     protected function allowsUpdate(): bool
     {
-        return $this->getOriginal('status') === 'completed'
-            && $this->status === 'superseded'
-            && array_keys($this->getDirty()) === ['status'];
+        $dirty = array_keys($this->getDirty());
+        if ($dirty === [] || array_diff($dirty, ['status', 'acknowledged']) !== []) {
+            return false;
+        }
+        if (in_array('status', $dirty, true) && ! ($this->getOriginal('status') === 'completed' && $this->status === 'superseded')) {
+            return false;
+        }
+
+        return ! in_array('acknowledged', $dirty, true) || (! $this->getOriginal('acknowledged') && $this->acknowledged);
     }
 }

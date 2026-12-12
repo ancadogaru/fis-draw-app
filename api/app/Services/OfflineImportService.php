@@ -9,6 +9,8 @@ use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
 use App\Models\Draw;
 use App\Models\User;
+use App\Services\Monitoring\AlertSender;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -27,9 +29,16 @@ class OfflineImportService
         private readonly DrawEngine $engine,
         private readonly DrawWriter $writer,
         private readonly OfficialDrawGuard $guard,
+        private readonly DrawAcknowledger $acknowledger,
+        private readonly AlertSender $alerts,
     ) {}
 
-    public function import(array $export, User $user, ?string $protocolPath = null): Draw
+    public const CONNECTION_LOST = '[connection_lost] The connection was lost before the online draw was confirmed on the TD\'s screen; the offline backup draw is the official one.';
+
+    /**
+     * @param  string|null  $overrideReason  admin only: replace an online draw the TD had already confirmed
+     */
+    public function import(array $export, User $user, ?string $protocolPath = null, ?string $overrideReason = null): Draw
     {
         $errors = $this->check($export);
         if ($errors !== []) {
@@ -37,17 +46,19 @@ class OfflineImportService
         }
 
         $mode = $export['mode'];
-        $this->guard->assertNoOfficialDraw($mode, $export['competition'] ?? null, null);
+        [$replaces, $reason] = $this->replacedDraw($mode, $export['competition'] ?? null, $user, $overrideReason);
+        $this->guard->assertNoOfficialDraw($mode, $export['competition'] ?? null, $replaces?->id);
 
         $athletes = $export['start_list'];
         $drawn = $this->engine->draw($athletes, $export['rule_set'], $export['seed']);
         $path = 'offline-exports/'.$export['export_hash'].'.fisdraw.json';
         Storage::put($path, json_encode($export, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
-        return $this->writer->write([
+        $draw = $this->writer->write([
             'mode' => $mode,
             'source' => 'offline',
             'status' => 'completed',
+            'acknowledged' => true, // entered by the TD from the venue: confirmed by the import itself
             'verification' => 'offline',
             'competition' => $export['competition'] ?? null,
             'rule_set' => $export['rule_set'],
@@ -63,6 +74,8 @@ class OfflineImportService
             'algorithm' => $export['algorithm'],
             'created_by' => $user->id,
             'drawn_at' => Carbon::parse($export['official_draw_time'])->utc(),
+            'supersedes_draw_id' => $replaces?->id,
+            'supersede_reason' => $reason,
             'details' => [
                 'dice' => $export['dice'],
                 'official_draw_time' => $export['official_draw_time'],
@@ -82,7 +95,55 @@ class OfflineImportService
                 'imported_by' => $user->email,
                 'imported_at' => now()->toIso8601ZuluString(),
             ],
-        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, 'draw.offline_imported');
+        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, 'draw.offline_imported', function (Draw $draw) use ($replaces, $overrideReason, $user) {
+            // The writer holds the lock on the replaced draw here; a confirmation
+            // that slipped in before it means the online draw stands.
+            if ($replaces && $overrideReason === null && Draw::whereKey($replaces->id)->value('acknowledged')) {
+                throw new DrawConflict("The online draw {$replaces->id} was confirmed on the TD's screen in the meantime, so the offline draw was not imported.");
+            }
+            $this->acknowledger->recordAtCreation($draw, $user, 'offline_import');
+        });
+
+        if ($replaces) {
+            // Every replacement is reported, so "the connection was lost" cannot quietly
+            // hide an unwelcome online result. The replaced draw stays public, marked superseded.
+            $this->alerts->drawReplaced($replaces, $draw, $reason);
+        }
+
+        return $draw;
+    }
+
+    /**
+     * The official draw this import replaces, if the competition already has one.
+     * An online draw nobody confirmed is replaced automatically: the connection
+     * was lost and the backup ran. A confirmed one needs an admin and a reason.
+     *
+     * @return array{0: Draw|null, 1: string|null}
+     */
+    private function replacedDraw(string $mode, ?array $competition, User $user, ?string $overrideReason): array
+    {
+        if ($mode !== 'official' || empty($competition['codex'])) {
+            return [null, null];
+        }
+        $existing = Draw::where('mode', 'official')->where('status', 'completed')
+            ->where('competition->codex', $competition['codex'])
+            ->when(isset($competition['date']), fn ($q) => $q->where('competition->date', $competition['date']))
+            ->first();
+        if (! $existing) {
+            return [null, null];
+        }
+        if (! $existing->acknowledged && $existing->source === 'automatic') {
+            return [$existing, self::CONNECTION_LOST];
+        }
+        if ($overrideReason !== null) {
+            if (! $user->isAdmin()) {
+                throw new AuthorizationException('Only an admin can replace a confirmed draw with an offline draw.');
+            }
+
+            return [$existing, "[admin_override] $overrideReason"];
+        }
+
+        throw new DrawConflict("An official draw ({$existing->id}) was already confirmed for this competition. Importing the offline draw over it needs an admin and a reason.");
     }
 
     /** @return list<string> every reason the file does not verify */

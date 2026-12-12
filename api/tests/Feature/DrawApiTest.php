@@ -52,10 +52,10 @@ class DrawApiTest extends TestCase
         Sanctum::actingAs($this->official());
         $created = $this->postJson('/draws', ['athletes' => $this->athletes(12)])->assertCreated()->json();
 
-        $this->app['auth']->forgetGuards();
         $fetched = $this->getJson('/draws/'.$created['id'])->assertOk()->json();
 
         $this->assertSame($created, $fetched);
+        $this->assertFalse($created['acknowledged']);
     }
 
     public function test_the_evidence_recomputes_to_the_same_order(): void

@@ -56,4 +56,25 @@ class DrawTest extends TestCase
         $this->assertSame([1, 2, 3, 4], $draw->results->pluck('start_order')->all());
         $this->assertNotSame('000000', $draw->created_at->format('u'));
     }
+
+    public function test_acknowledged_can_go_from_false_to_true_only(): void
+    {
+        $draw = $this->draw();
+        $draw->acknowledged = true;
+        $draw->save();
+        $this->assertTrue($draw->fresh()->acknowledged);
+
+        $draw->acknowledged = false;
+        $this->expectException(LogicException::class);
+        $draw->save();
+    }
+
+    public function test_public_once_acknowledged_or_superseded_never_when_test(): void
+    {
+        $draw = $this->draw();
+        $this->assertFalse($draw->isPublic());
+        $this->assertTrue((clone $draw)->forceFill(['acknowledged' => true])->isPublic());
+        $this->assertTrue((clone $draw)->forceFill(['status' => 'superseded'])->isPublic());
+        $this->assertFalse($this->draw('test')->forceFill(['acknowledged' => true])->isPublic());
+    }
 }

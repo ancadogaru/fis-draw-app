@@ -27,6 +27,7 @@ class DrawResource extends JsonResource
             'mode' => $this->mode,
             'source' => $this->source,
             'status' => $this->status,
+            'acknowledged' => $this->acknowledged,
             'verification' => $this->verification,
             'ceremony_id' => $this->ceremony_id,
             'created_at' => $this->created_at->format('Y-m-d\TH:i:s.up'),

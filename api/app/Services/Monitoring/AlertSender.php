@@ -3,6 +3,8 @@
 namespace App\Services\Monitoring;
 
 use App\Models\AlertNotification;
+use App\Models\AlertRecipient;
+use App\Models\Draw;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -34,6 +36,40 @@ class AlertSender
                 $sent++;
             } catch (Throwable $e) {
                 $n->update(['status' => 'failed', 'error' => $e->getMessage()]);
+            }
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Sent every time an offline import replaces an official online draw, with
+     * no deduplication: each replacement must be looked at by support, so a
+     * claimed lost connection cannot quietly hide an unwelcome result.
+     */
+    public function drawReplaced(Draw $replaced, Draw $replacement, string $reason): int
+    {
+        $c = $replacement->competition ?? [];
+        $subject = '[FIS draw] Online draw replaced by an offline draw: '.trim(($c['name'] ?? '').' '.($c['codex'] ?? '').' '.($c['date'] ?? ''));
+        $text = $subject."\nReplaced (online, now superseded): {$replaced->id}\nOfficial (offline import): {$replacement->id}\n"
+            ."Imported by: {$replacement->creator?->email}\nReason: $reason\n"
+            .'Both draws stay public: '.url("/draws/{$replaced->id}/verify")."\n";
+        Log::warning('draw.replaced_by_offline', ['replaced' => $replaced->id, 'replacement' => $replacement->id, 'reason' => $reason]);
+
+        $sent = 0;
+        foreach (AlertRecipient::where('active', true)->get() as $r) {
+            try {
+                if (in_array('email', $r->channels, true) && $r->email) {
+                    Mail::raw($text, fn ($m) => $m->to($r->email)->subject($subject));
+                    $sent++;
+                }
+                if (in_array('sms', $r->channels, true) && $r->phone) {
+                    Log::channel(config('logging.sms_channel', 'stderr'))->warning('sms.alert', ['to' => $r->phone, 'text' => $subject]);
+                    $sent++;
+                }
+            } catch (Throwable $e) {
+                // The draw is already stored; a failed alert must not undo it. The log line above is the fallback.
+                Log::error('draw.replaced_alert_failed', ['recipient' => $r->id, 'error' => $e->getMessage()]);
             }
         }
 
