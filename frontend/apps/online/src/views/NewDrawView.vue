@@ -117,11 +117,8 @@ function submit() {
     the randomness comes from the drand beacon round published after your press.
   </p>
   <p class="muted" v-else>
-    The randomness comes from <a href="https://drand.love" target="_blank" rel="noopener">drand</a>, a public randomness
-    beacon run by independent organisations (League of Entropy). We use its
-    <a href="https://api.drand.sh/52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971/info" target="_blank" rel="noopener">quicknet</a>
-    chain, which publishes a new signed value every 3 seconds. The draw uses the first value published after you press START,
-    so nobody could know it in advance, and anyone can recompute the start order afterwards.
+    The randomness comes from drand, a public randomness beacon run by independent organisations (League of Entropy):
+    <a href="https://drand.love" target="_blank" rel="noopener">https://drand.love</a>
   </p>
 
   <section v-for="p in pending" :key="p.key" class="card notice warn">
