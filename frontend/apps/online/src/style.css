@@ -30,3 +30,8 @@ tr.group-start td { border-top: 2px solid var(--fis-blue); }
 .start-row { text-align: center; margin: 1.5rem 0; }
 button.start { font-size: 1.8rem; font-weight: 700; letter-spacing: .1em; padding: 1rem 4rem; border-radius: 12px; background: #1e7d32; border-color: #1e7d32; color: #fff; }
 button.start:disabled { opacity: .45; }
+@media print {
+  nav, header, .no-print, button { display: none !important; }
+  body { background: #fff; }
+  .card { border: 0; box-shadow: none; }
+}

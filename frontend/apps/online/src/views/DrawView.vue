@@ -47,6 +47,9 @@ async function verify() {
   serverCheck.value = (await api<typeof serverCheck.value & object>(`/draws/${props.id}/verify`)).data
 }
 
+// The page's CSP forbids inline handlers (onclick=...), so the button calls this.
+function printPage(): void { window.print() }
+
 /** Local date and time to the millisecond, for the evidence. */
 function stamp(iso: string | null): string {
   if (!iso) return '–'
@@ -89,7 +92,7 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slic
         <span v-for="g in d.groups" :key="g.group">Group {{ g.group }}: ranks {{ g.from_rank }}–{{ g.to_rank }}, {{ g.order }}<span v-if="g.extended"> (extended for a tie)</span>. </span>
       </p>
       <StartOrderTable :athletes="d.athletes" />
-      <p><button class="secondary" onclick="window.print()">Print</button></p>
+      <p><button class="secondary no-print" @click="printPage">Print</button></p>
     </section>
 
     <section class="card">
