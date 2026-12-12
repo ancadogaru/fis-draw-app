@@ -6,6 +6,7 @@ use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\Seed;
 use App\Models\Draw;
+use App\Models\DrawFailure;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,9 +122,11 @@ class DrawApiTest extends TestCase
         Sanctum::actingAs($this->official());
         $athletes = $this->athletes(10);
         $athletes[6]['fis_points'] = $athletes[7]['fis_points'] = 16;
-        Http::fake(fn () => throw new \RuntimeException('drand must not be called'));
 
         $this->postJson('/draws', ['athletes' => $athletes, 'rule_set' => ['tie_policy' => 'reject']])->assertUnprocessable();
+
+        Http::assertNothingSent(); // drand was never asked for a round
+        $this->assertSame(0, DrawFailure::count()); // a refused input is not a draw failure
     }
 
     public function test_drand_unreachable_gives_503_and_no_draw(): void
