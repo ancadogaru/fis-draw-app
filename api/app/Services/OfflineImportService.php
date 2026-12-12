@@ -1,0 +1,155 @@
+<?php
+
+namespace App\Services;
+
+use App\Domain\Draw\CanonicalJson;
+use App\Domain\Draw\DrawEngine;
+use App\Domain\Draw\DrawInputException;
+use App\Domain\Draw\Seed;
+use App\Domain\Draw\StartList;
+use App\Models\Draw;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Imports a draw made in the offline backup app (.fisdraw.json).
+ *
+ * The server trusts nothing in the file: it recomputes the export hash, checks
+ * the secret against the commitment, recomputes the seed from the dice and the
+ * full start order, and refuses the file on any difference.
+ */
+class OfflineImportService
+{
+    public const FORMAT = 'fis-draw-offline/1';
+
+    public function __construct(
+        private readonly DrawEngine $engine,
+        private readonly DrawWriter $writer,
+        private readonly OfficialDrawGuard $guard,
+    ) {}
+
+    public function import(array $export, User $user, ?string $protocolPath = null): Draw
+    {
+        $errors = $this->check($export);
+        if ($errors !== []) {
+            throw new DrawInputException('The offline draw file does not verify, so it was not imported. Do not edit the file; contact support.', ['export' => $errors]);
+        }
+
+        $mode = $export['mode'];
+        $this->guard->assertNoOfficialDraw($mode, $export['competition'] ?? null, null);
+
+        $athletes = $export['start_list'];
+        $drawn = $this->engine->draw($athletes, $export['rule_set'], $export['seed']);
+        $path = 'offline-exports/'.$export['export_hash'].'.fisdraw.json';
+        Storage::put($path, json_encode($export, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+
+        return $this->writer->write([
+            'mode' => $mode,
+            'source' => 'offline',
+            'status' => 'completed',
+            'verification' => 'offline',
+            'competition' => $export['competition'] ?? null,
+            'rule_set' => $export['rule_set'],
+            'rule_set_hash' => $export['rule_set_hash'],
+            'start_list_hash' => $export['start_list_hash'],
+            'groups' => $drawn['groups'],
+            'server_secret' => $export['server_secret'],
+            'commitment' => $export['commitment'],
+            'external_source' => 'dice',
+            'external_round' => 0,
+            'external_randomness' => Seed::diceRandomness($export['dice']),
+            'seed' => $export['seed'],
+            'algorithm' => $export['algorithm'],
+            'created_by' => $user->id,
+            'drawn_at' => Carbon::parse($export['official_draw_time'])->utc(),
+            'details' => [
+                'dice' => $export['dice'],
+                'official_draw_time' => $export['official_draw_time'],
+                'laptop_draw_time' => $export['laptop_draw_time'],
+                'time_difference_seconds' => $export['time_difference_seconds'],
+                'gap_warning' => $export['gap_warning'],
+                'gap_reason' => $export['gap_reason'] ?? null,
+                'operator' => $export['operator'] ?? null,
+                'witness' => $export['witness'] ?? null,
+                'app_version' => $export['app_version'] ?? null,
+                'app_sha256' => $export['app_sha256'] ?? null,
+                'export_hash' => $export['export_hash'],
+                'export_file' => $path,
+                'protocol_file' => $protocolPath,
+                'event_log' => $export['event_log'],
+                'superseded_in_file' => $export['superseded'] ?? [],
+                'imported_by' => $user->email,
+                'imported_at' => now()->toIso8601ZuluString(),
+            ],
+        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, 'draw.offline_imported');
+    }
+
+    /** @return list<string> every reason the file does not verify */
+    public function check(array $e): array
+    {
+        $required = ['format', 'mode', 'start_list', 'rule_set', 'start_list_hash', 'rule_set_hash', 'commitment',
+            'server_secret', 'dice', 'seed', 'algorithm', 'results', 'official_draw_time', 'laptop_draw_time',
+            'time_difference_seconds', 'gap_warning', 'event_log', 'export_hash'];
+        $missing = array_values(array_diff($required, array_keys($e)));
+        if ($missing !== []) {
+            return ['Missing fields: '.implode(', ', $missing)];
+        }
+        if ($e['format'] !== self::FORMAT) {
+            return ["Unknown format {$e['format']}; expected ".self::FORMAT];
+        }
+        if ($e['algorithm'] !== DrawEngine::ALGORITHM) {
+            return ["Unknown algorithm {$e['algorithm']}"];
+        }
+        if (! in_array($e['mode'], ['official', 'test'], true) || ! preg_match('/^[0-9]{10}$/', (string) $e['dice'])) {
+            return ['mode must be official or test, and dice exactly 10 digits'];
+        }
+        foreach (['start_list_hash', 'rule_set_hash', 'commitment', 'server_secret', 'seed', 'export_hash'] as $k) {
+            if (! is_string($e[$k]) || ! preg_match('/^[0-9a-f]{64}$/', $e[$k])) {
+                return ["$k must be 64 lowercase hex characters"];
+            }
+        }
+
+        $errors = [];
+        try {
+            $withoutHash = $e;
+            unset($withoutHash['export_hash']);
+            if (CanonicalJson::hash($withoutHash) !== $e['export_hash']) {
+                $errors[] = 'export_hash does not match the file: it was changed after export';
+            }
+        } catch (\InvalidArgumentException $ex) {
+            $errors[] = 'The file contains values that cannot be canonicalised: '.$ex->getMessage();
+        }
+
+        if (StartList::normalize($e['start_list']) !== $e['start_list']) {
+            $errors[] = 'start_list is not in canonical form';
+        }
+        if (StartList::hash($e['start_list']) !== $e['start_list_hash']) {
+            $errors[] = 'start_list_hash does not match the start list';
+        }
+        if (CanonicalJson::hash($e['rule_set']) !== $e['rule_set_hash']) {
+            $errors[] = 'rule_set_hash does not match the rule set';
+        }
+        if (Seed::commitment($e['server_secret']) !== $e['commitment']) {
+            $errors[] = 'the revealed secret does not match the commitment';
+        }
+        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['server_secret'], Seed::diceRandomness((string) $e['dice']), 0);
+        if ($seed !== $e['seed']) {
+            $errors[] = 'seed does not match the secret and the dice';
+        }
+        if ($errors === []) {
+            try {
+                $drawn = $this->engine->draw($e['start_list'], $e['rule_set'], $seed);
+                $mine = array_map(fn ($r) => [$r['fis_code'], $r['start_order']], $drawn['results']);
+                $theirs = array_map(fn ($r) => [(string) $r['fis_code'], (int) $r['start_order']], $e['results']);
+                if ($mine !== $theirs) {
+                    $errors[] = 'the start order in the file differs from the recomputed order';
+                }
+            } catch (DrawInputException $ex) {
+                $errors[] = $ex->getMessage();
+            }
+        }
+
+        return $errors;
+    }
+}

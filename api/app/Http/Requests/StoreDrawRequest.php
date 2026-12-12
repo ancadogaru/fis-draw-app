@@ -42,6 +42,7 @@ class StoreDrawRequest extends FormRequest
             'groups.*.to' => ['nullable', 'integer', 'min:1'],
             'groups.*.order' => ['sometimes', 'in:'.implode(',', RuleSet::ORDERS)],
 
+            'rule_set_id' => ['sometimes', 'nullable', 'integer'],
             'rule_set' => ['sometimes', 'array'],
             'rule_set.name' => ['sometimes', 'string', 'max:100'],
             'rule_set.seeding_field' => ['sometimes', 'in:fis_points,wc_points,wcsl_points,rank'],

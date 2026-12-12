@@ -11,15 +11,23 @@ abstract class TestCase extends BaseTestCase
     /** Answer drand requests with a well-formed round (randomness = SHA-256(signature)). */
     protected bool $drandDown = false;
 
-    protected function fakeDrand(int $round = 1000000): void
+    protected function fakeDrand(int $latest = 1000000): void
     {
-        $signature = hash('sha512', "fake-signature-$round").hash('sha256', "pad-$round");
         Http::fake([
-            'drand.test/*' => fn () => $this->drandDown ? Http::response('down', 500) : Http::response([
-                'round' => $round,
-                'randomness' => hash('sha256', hex2bin($signature)),
-                'signature' => $signature,
-            ]),
+            'drand.test/*' => function ($request) use ($latest) {
+                if ($this->drandDown) {
+                    return Http::response('down', 500);
+                }
+                $which = basename(parse_url($request->url(), PHP_URL_PATH));
+                $round = $which === 'latest' ? $latest : (int) $which;
+                $signature = hash('sha512', "fake-signature-$round").hash('sha256', "pad-$round");
+
+                return Http::response([
+                    'round' => $round,
+                    'randomness' => hash('sha256', hex2bin($signature)),
+                    'signature' => $signature,
+                ]);
+            },
         ]);
     }
 

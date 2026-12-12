@@ -68,6 +68,151 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /draws/{id}/verify:
+    get:
+      summary: Recompute a stored draw on the server
+      description: The same checks tools/verify.py runs. Manual draws report verified false, with the reason.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Result of the recomputation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Verification' }
+        '404': { $ref: '#/components/responses/Error' }
+  /draws/{id}/supersede:
+    post:
+      summary: Redraw (admin), keeping the first draw on record
+      description: |
+        Allowed only for a factual error (such as a wrong start list) or a postponement of a day or
+        more (FIS ICR 217.5). The old draw becomes "superseded" and links to the new one. With
+        "ceremony": true a new ceremony (new commitment and window) is created instead of a one-shot draw.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DrawRequest'
+                - type: object
+                  required: [reason_code, reason]
+                  properties:
+                    reason_code: { type: string, enum: [factual_error, postponement] }
+                    reason: { type: string, minLength: 10 }
+                    ceremony: { type: boolean, default: false }
+      responses:
+        '201': { description: The new draw (or the new ceremony), content: { application/json: { schema: { type: object } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /draws/offline:
+    post:
+      summary: Import a draw made in the offline backup app
+      description: The server recomputes everything in the file and refuses it on any difference.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfflineExport' }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [export]
+              properties:
+                export: { type: string, format: binary, description: The .fisdraw.json file }
+                protocol: { type: string, format: binary, description: Scan of the signed printed protocol }
+      responses:
+        '201': { description: The stored offline draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /draws/manual:
+    post:
+      summary: Record a draw made by another method (for example tokens from a bag)
+      description: It cannot be verified cryptographically; the API and the verify page say so.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DrawRequest'
+                - type: object
+                  required: [method, drawn_at]
+                  properties:
+                    method: { type: string }
+                    drawn_at: { type: string, format: date-time }
+                    witnesses: { type: array, items: { type: string } }
+      responses:
+        '201': { description: The stored manual draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /ceremonies:
+    post:
+      summary: Lock the start list and publish the commitment
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DrawRequest'
+                - type: object
+                  properties:
+                    window_minutes: { type: integer, minimum: 1, maximum: 60, default: 10 }
+      responses:
+        '201': { description: Committed, content: { application/json: { schema: { $ref: '#/components/schemas/Ceremony' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /ceremonies/{id}:
+    get:
+      summary: Ceremony state for the big screen (public; poll every second)
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: State, content: { application/json: { schema: { $ref: '#/components/schemas/Ceremony' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /ceremonies/{id}/open:
+    post:
+      summary: Open the draw window
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: Window open, content: { application/json: { schema: { $ref: '#/components/schemas/Ceremony' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /ceremonies/{id}/trigger:
+    post:
+      summary: The one press
+      description: |
+        The first press inside the window draws. The drand round used is the first one published
+        after the press. A second press is refused with 409; a retry with the same Idempotency-Key
+        returns the stored draw. If drand is unreachable the press stays recorded (503 with a
+        failure_id) and POST /ceremonies/{id}/reveal completes it with the same round.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '201': { description: The stored draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /ceremonies/{id}/reveal:
+    post:
+      summary: Retry the reveal after a press whose drand fetch failed
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '201': { description: The stored draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /draws/{id}:
     get:
       summary: Fetch a stored draw
@@ -85,6 +230,21 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Draw' }
         '404': { $ref: '#/components/responses/Error' }
+  /signing-key:
+    get:
+      summary: PEM public key that verifies draw signatures (ECDSA P-256, SHA-256)
+      responses:
+        '200': { description: PEM, content: { application/x-pem-file: { schema: { type: string } } } }
+  /rule-sets:
+    get:
+      summary: Published rule-set versions (the seeded ones are examples)
+      responses:
+        '200': { description: List, content: { application/json: { schema: { type: object } } } }
+  /athletes:
+    get:
+      summary: Imported example athletes (FIS fixture or FIS API)
+      responses:
+        '200': { description: List, content: { application/json: { schema: { type: object } } } }
   /health/live:
     get:
       summary: Process is up
@@ -113,7 +273,47 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[0-9A-Za-z]{26}$' }
   schemas:
+    Verification:
+      type: object
+      required: [id, verified, level, checks]
+      properties:
+        id: { type: string }
+        verified: { type: boolean }
+        level: { type: string, enum: [reproducible, committed, offline, manual] }
+        checks: { type: object, additionalProperties: { type: boolean } }
+        note: { type: string }
+    Ceremony:
+      type: object
+      required: [id, mode, status, start_list_hash, rule_set_hash, commitment]
+      properties:
+        id: { type: string }
+        mode: { type: string, enum: [official, test] }
+        status: { type: string, enum: [committed, open, pressed, completed, abandoned] }
+        start_list_hash: { type: string }
+        rule_set_hash: { type: string }
+        commitment: { type: string, description: 'SHA-256(server_secret), published before the window opens' }
+        server_secret: { type: [string, 'null'], description: Revealed only once the draw is stored }
+        window_opens_at: { type: [string, 'null'], format: date-time }
+        window_closes_at: { type: [string, 'null'], format: date-time }
+        triggered_at: { type: [string, 'null'], format: date-time }
+        drand_round: { type: [integer, 'null'] }
+        draw_id: { type: [string, 'null'] }
+        server_time: { type: string, format: date-time }
+    OfflineExport:
+      type: object
+      description: 'The .fisdraw.json file from the offline app; full schema in spec/offline-export.schema.json'
+      required: [format, mode, start_list, rule_set, start_list_hash, rule_set_hash, commitment, server_secret, dice, seed, algorithm, results, official_draw_time, laptop_draw_time, time_difference_seconds, gap_warning, event_log, export_hash]
+      properties:
+        format: { type: string, const: fis-draw-offline/1 }
+        dice: { type: string, pattern: '^[0-9]{10}$' }
+        export_hash: { type: string, description: 'SHA-256 of the canonical JSON of every other field' }
     Error:
       type: object
       required: [message]
@@ -244,6 +444,10 @@ components:
           description: Ordered by start_order
           items: { $ref: '#/components/schemas/AthleteResult' }
         evidence: { $ref: '#/components/schemas/Evidence' }
+        ceremony_id: { type: [string, 'null'] }
+        drawn_at: { type: [string, 'null'], format: date-time, description: 'Official draw time: the press, or the race-clock time entered offline' }
+        details: { type: [object, 'null'], description: 'Offline: dice, both times, gap warning, event log. Manual: method and witnesses' }
+        superseded_by: { type: [string, 'null'] }
         supersedes_draw_id: { type: [string, 'null'] }
         supersede_reason: { type: [string, 'null'] }
     Evidence:
@@ -256,6 +460,13 @@ components:
         commitment: { type: [string, 'null'], description: 'SHA-256(server_secret)' }
         server_secret: { type: [string, 'null'] }
         seed: { type: [string, 'null'] }
+        signature:
+          type: object
+          properties:
+            algorithm: { type: string, const: ECDSA-P256-SHA256 }
+            key_id: { type: [string, 'null'] }
+            value: { type: [string, 'null'], description: Base64 DER signature over the canonical JSON of "signed" }
+            signed: { type: object }
         external:
           type: object
           properties:

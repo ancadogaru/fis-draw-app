@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Draw;
+use App\Services\DrawWriter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -26,7 +27,9 @@ class DrawResource extends JsonResource
             'source' => $this->source,
             'status' => $this->status,
             'verification' => $this->verification,
+            'ceremony_id' => $this->ceremony_id,
             'created_at' => $this->created_at->format('Y-m-d\TH:i:s.up'),
+            'drawn_at' => $this->drawn_at?->format('Y-m-d\TH:i:s.up'),
             'created_by' => $this->creator?->name,
             'competition' => $this->competition,
             'rule_set' => $this->rule_set,
@@ -46,6 +49,12 @@ class DrawResource extends JsonResource
                     'signature' => $this->external_signature,
                 ],
                 'seed' => $this->seed,
+                'signature' => [
+                    'algorithm' => 'ECDSA-P256-SHA256',
+                    'key_id' => $this->signing_key_id,
+                    'value' => $this->signature,
+                    'signed' => DrawWriter::signedBundle($this->resource->getAttributes() + ['created_at' => $this->created_at], $this->results->pluck('fis_code')->all()),
+                ],
                 'start_list' => $this->results->sortBy('fis_code')->map(fn ($r) => [
                     'fis_code' => $r->fis_code,
                     'name' => $r->name,
@@ -54,8 +63,21 @@ class DrawResource extends JsonResource
                     'seeding' => $r->seeding,
                 ])->values(),
             ],
+            'details' => $this->publicDetails(),
+            'superseded_by' => $this->status === 'superseded' ? $this->supersededBy?->id : null,
             'supersedes_draw_id' => $this->supersedes_draw_id,
             'supersede_reason' => $this->supersede_reason,
         ]);
+    }
+
+    /** Source details, without internal file paths. */
+    private function publicDetails(): ?array
+    {
+        if ($this->details === null) {
+            return null;
+        }
+
+        return array_diff_key($this->details, array_flip(['export_file', 'protocol_file']))
+            + ['has_protocol_scan' => ! empty($this->details['protocol_file'])];
     }
 }

@@ -68,7 +68,14 @@ final class DrandClient
                         continue;
                     }
 
-                    return DrandRound::fromArray($res->json(), $this->chainHash);
+                    $round = DrandRound::fromArray($res->json(), $this->chainHash);
+                    if ($which !== 'latest' && $round->round !== (int) $which) {
+                        $errors[] = "$relay: answered round {$round->round}, asked for $which";
+
+                        continue;
+                    }
+
+                    return $round;
                 } catch (Throwable $e) {
                     $errors[] = "$relay: ".$e->getMessage();
                 }
