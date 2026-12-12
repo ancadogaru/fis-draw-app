@@ -24,6 +24,7 @@ x-app-env: &app-env
 services:
   mysql:
     image: mysql:8.4
+    restart: unless-stopped
     command: ["--log-bin-trust-function-creators=1"]
     environment:
       MYSQL_ROOT_PASSWORD: root_local_only
@@ -50,6 +51,7 @@ services:
 
   app:
     image: fis-draw-app:local
+    restart: unless-stopped
     environment: *app-env
     read_only: true
     tmpfs: [/tmp]
@@ -60,8 +62,9 @@ services:
   # Queue worker (same image): alert sending, imports.
   worker:
     image: fis-draw-app:local
+    restart: unless-stopped
     environment: *app-env
-    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"] # exits hourly to free memory; restart brings it back
     read_only: true
     tmpfs: [/tmp]
     volumes: [app-storage:/var/www/html/storage]
@@ -72,6 +75,7 @@ services:
   # Scheduler (same image): monitors every 30 s, failure spool replay, ceremony windows, audit anchors.
   scheduler:
     image: fis-draw-app:local
+    restart: unless-stopped
     environment: *app-env
     command: ["php", "artisan", "schedule:work"]
     read_only: true
@@ -84,10 +88,12 @@ services:
   # Catches alert emails locally: http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.21
+    restart: unless-stopped
     ports: ["8025:8025"]
 
   nginx:
     build: { context: ., dockerfile: docker/nginx/Dockerfile }
+    restart: unless-stopped
     ports: ["8080:8080"]
     depends_on:
       app: { condition: service_healthy }
