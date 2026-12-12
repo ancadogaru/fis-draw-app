@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\SeedingType;
 use App\Models\Athlete;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
@@ -20,9 +21,14 @@ class ImportFisAthletes extends Command
     protected $signature = 'fis:import
         {--file= : JSON file to import (default: database/fixtures/fis-athletes.json)}
         {--api : Fetch from the FIS API instead of the fixture}
-        {--sector=AL} {--gender=M} {--limit=60}';
+        {--sector=AL} {--gender=M} {--limit=60}
+        {--list= : Name of the points list (default: from the file, or "FIS API <date>")}
+        {--valid-from= : Date the list is valid from (default: today)}';
 
-    protected $description = 'Import example athlete data (FIS code, name, nation, birth year, FIS points)';
+    protected $description = 'Import example athlete data into athletes and athlete_seedings (points and ranks per SeedingType)';
+
+    /** @var array{list_name?: string, valid_from?: string, discipline?: string} */
+    private array $listMeta = [];
 
     public function handle(): int
     {
@@ -31,21 +37,36 @@ class ImportFisAthletes extends Command
             return self::FAILURE;
         }
 
+        $source = $this->option('api') ? 'fis-api' : 'fixture';
+        $listName = $this->option('list') ?: ($this->listMeta['list_name'] ?? 'FIS API '.now()->toDateString());
+        $validFrom = $this->option('valid-from') ?: ($this->listMeta['valid_from'] ?? now()->toDateString());
+        $discipline = $this->listMeta['discipline'] ?? null;
+
         $count = 0;
         foreach ($rows as $r) {
-            Athlete::updateOrCreate(['fis_code' => (string) $r['fis_code']], [
+            $athlete = Athlete::updateOrCreate(['fis_code' => (string) $r['fis_code']], [
                 'name' => $r['name'],
                 'birth_year' => (int) $r['birth_year'],
                 'nation' => strtoupper($r['nation']),
                 'gender' => $r['gender'] ?? null,
                 'sector' => $r['sector'] ?? 'AL',
-                'fis_points' => $r['fis_points'] ?? null,
-                'source' => $this->option('api') ? 'fis-api' : 'fixture',
+                'source' => $source,
             ]);
+            // Any SeedingType value on the row, flat ("fis_points": 12.3) or under "seeding".
+            foreach (SeedingType::cases() as $type) {
+                $v = $r[$type->value] ?? ($r['seeding'][$type->value] ?? null);
+                if ($v === null || $v === '') {
+                    continue;
+                }
+                $athlete->seedings()->updateOrCreate(
+                    ['type' => $type->value, 'discipline' => $r['discipline'] ?? $discipline, 'list_name' => $listName],
+                    ['value' => $v, 'valid_from' => $validFrom, 'source' => $source],
+                );
+            }
             $count++;
         }
 
-        Log::info('athletes.imported', ['count' => $count, 'source' => $this->option('api') ? 'fis-api' : 'fixture']);
+        Log::info('athletes.imported', ['count' => $count, 'source' => $source, 'list' => $listName]);
         $this->info("Imported $count athletes.");
 
         return self::SUCCESS;
@@ -60,6 +81,9 @@ class ImportFisAthletes extends Command
             return null;
         }
         $data = json_decode(file_get_contents($path), true);
+        if (isset($data['athletes'])) {
+            $this->listMeta = array_intersect_key($data, array_flip(['list_name', 'valid_from', 'discipline']));
+        }
 
         return $data['athletes'] ?? $data;
     }

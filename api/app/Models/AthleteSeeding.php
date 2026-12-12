@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\SeedingType;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class AthleteSeeding extends Model
+{
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['type' => SeedingType::class, 'value' => 'decimal:2', 'valid_from' => 'date'];
+    }
+
+    public function athlete(): BelongsTo
+    {
+        return $this->belongsTo(Athlete::class);
+    }
+}

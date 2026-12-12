@@ -2,6 +2,8 @@
 
 namespace App\Domain\Draw;
 
+use App\Enums\SeedingType;
+
 /**
  * A resolved draw rule set. See docs/ALGORITHM.md for every field.
  */
@@ -25,8 +27,10 @@ final class RuleSet
     public static function resolve(?array $ruleSet, ?array $groups): array
     {
         $ruleSet ??= [];
-        $field = $ruleSet['seeding_field'] ?? 'fis_points';
-        $defaultOrder = in_array($field, ['wc_points', 'wcsl_points'], true) ? 'desc' : 'asc';
+        $field = $ruleSet['seeding_field'] ?? SeedingType::FisPoints->value;
+        $type = SeedingType::tryFrom($field)
+            ?? throw new DrawInputException("Unknown seeding field $field.", ['rule_set.seeding_field' => ['Must be one of: '.implode(', ', SeedingType::values())]]);
+        $defaultOrder = $type->defaultOrder();
 
         $groups ??= $ruleSet['groups'] ?? self::DEFAULT_GROUPS;
         $resolvedGroups = [];

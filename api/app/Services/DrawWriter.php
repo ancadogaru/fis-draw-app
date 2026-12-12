@@ -115,7 +115,7 @@ class DrawWriter
                 'name' => $c['name'],
                 'birth_year' => $c['birth_year'],
                 'nation' => $c['nation'],
-                'seeding' => json_encode($c['seeding']),
+                'seeding' => json_encode((object) ($c['seeding'] ?? [])),
                 'input' => json_encode($raw[$r['fis_code']] ?? $c),
                 'rank' => $r['rank'],
                 'seeded' => $r['seeded'],

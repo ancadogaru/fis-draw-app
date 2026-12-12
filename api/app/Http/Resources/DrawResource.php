@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Draw\StartList;
 use App\Models\Draw;
 use App\Services\DrawWriter;
 use Illuminate\Http\Request;
@@ -55,13 +56,9 @@ class DrawResource extends JsonResource
                     'value' => $this->signature,
                     'signed' => DrawWriter::signedBundle($this->resource->getAttributes() + ['created_at' => $this->created_at], $this->results->pluck('fis_code')->all()),
                 ],
-                'start_list' => $this->results->sortBy('fis_code')->map(fn ($r) => [
-                    'fis_code' => $r->fis_code,
-                    'name' => $r->name,
-                    'nation' => $r->nation,
-                    'birth_year' => $r->birth_year,
-                    'seeding' => $r->seeding,
-                ])->values(),
+                'start_list' => $this->results->sortBy('fis_code')->map(fn ($r) => StartList::fromStored(
+                    $r->fis_code, $r->name, $r->nation, (int) $r->birth_year, $r->seeding
+                ))->values(),
             ],
             'details' => $this->publicDetails(),
             'superseded_by' => $this->status === 'superseded' ? $this->supersededBy?->id : null,

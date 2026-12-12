@@ -2,16 +2,18 @@
 
 namespace App\Domain\Draw;
 
+use App\Enums\SeedingType;
+
 /**
  * Normalises athletes into the canonical snapshot that is hashed and drawn.
  *
- * Seeding points are stored as decimal strings with two fractional digits
- * ("12.30"); rank is an integer. Missing values are null.
+ * Seeding values come from App\Enums\SeedingType. Points are decimal strings
+ * with two fractional digits ("12.30"); ranks are integers. Only values that are
+ * present are kept, and an athlete without any has no "seeding" key, so adding
+ * a seeding type never changes the hash of an existing start list.
  */
 final class StartList
 {
-    public const SEEDING_FIELDS = ['fis_points', 'wc_points', 'wcsl_points', 'rank'];
-
     /**
      * @param  list<array<string, mixed>>  $athletes  validated request athletes
      * @return list<array<string, mixed>> canonical athletes, sorted by FIS code
@@ -21,21 +23,44 @@ final class StartList
         $out = [];
         foreach ($athletes as $a) {
             $seeding = [];
-            foreach (self::SEEDING_FIELDS as $field) {
-                $v = $a[$field] ?? ($a['seeding'][$field] ?? null);
-                $seeding[$field] = $v === null ? null : self::normalizeValue($field, $v);
+            foreach (SeedingType::cases() as $type) {
+                $v = $a[$type->value] ?? ($a['seeding'][$type->value] ?? null);
+                if ($v !== null) {
+                    $seeding[$type->value] = self::normalizeValue($type, $v);
+                }
             }
-            $out[] = [
+            ksort($seeding);
+            $athlete = [
                 'fis_code' => (string) $a['fis_code'],
                 'name' => trim((string) $a['name']),
                 'nation' => strtoupper((string) $a['nation']),
                 'birth_year' => (int) $a['birth_year'],
-                'seeding' => $seeding,
             ];
+            if ($seeding !== []) {
+                $athlete['seeding'] = $seeding;
+            }
+            $out[] = $athlete;
         }
         usort($out, fn ($x, $y) => strcmp($x['fis_code'], $y['fis_code']));
 
         return $out;
+    }
+
+    /**
+     * Rebuilds the canonical athlete from a stored draw_results row.
+     *
+     * @param  array<string, mixed>|null  $seeding
+     */
+    public static function fromStored(string $fisCode, string $name, string $nation, int $birthYear, ?array $seeding): array
+    {
+        $athlete = ['fis_code' => $fisCode, 'name' => $name, 'nation' => $nation, 'birth_year' => $birthYear];
+        $seeding = array_filter($seeding ?? [], fn ($v) => $v !== null);
+        if ($seeding !== []) {
+            ksort($seeding);
+            $athlete['seeding'] = $seeding;
+        }
+
+        return $athlete;
     }
 
     /** @param list<array<string, mixed>> $canonical */
@@ -44,9 +69,15 @@ final class StartList
         return CanonicalJson::hash($canonical);
     }
 
-    private static function normalizeValue(string $field, mixed $v): int|string
+    /** A seeding value, or null when the athlete has none of that type. */
+    public static function value(array $athlete, string $type): int|string|null
     {
-        if ($field === 'rank') {
+        return $athlete['seeding'][$type] ?? null;
+    }
+
+    private static function normalizeValue(SeedingType $type, mixed $v): int|string
+    {
+        if ($type->isInteger()) {
             return (int) $v;
         }
 

@@ -16,14 +16,30 @@ return new class extends Migration
             $table->char('nation', 3);
             $table->char('gender', 1)->nullable();
             $table->string('sector', 4)->default('AL');
-            $table->decimal('fis_points', 8, 2)->nullable();
             $table->string('source', 32)->default('fixture');
             $table->timestamps();
+        });
+
+        // Points and ranks, one row per athlete, type (App\Enums\SeedingType) and list.
+        // A new FIS points list adds rows; old lists stay, so past start lists can be rebuilt.
+        Schema::create('athlete_seedings', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('athlete_id')->constrained()->cascadeOnDelete();
+            $table->string('type', 32);                  // SeedingType value: fis_points, wc_points, wcsl_points, rank
+            $table->string('discipline', 8)->nullable(); // DH, SG, GS, SL, AC... (null = overall)
+            $table->decimal('value', 10, 2);
+            $table->string('list_name', 64);             // e.g. "FIS points list 2026/27 no. 5"
+            $table->date('valid_from');
+            $table->string('source', 32)->default('fixture');
+            $table->timestamps();
+            $table->unique(['athlete_id', 'type', 'discipline', 'list_name'], 'athlete_seedings_unique');
+            $table->index(['type', 'discipline', 'valid_from']);
         });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('athlete_seedings');
         Schema::dropIfExists('athletes');
     }
 };

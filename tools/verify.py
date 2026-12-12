@@ -18,7 +18,10 @@ import sys
 import urllib.request
 
 DOMAIN = b"FIS-DRAW-v1"
+# Mirrors App\Enums\SeedingType. Types found under "seeding" are kept even when
+# they are not listed here; values are points (2 decimals) unless the type is an integer type.
 SEEDING_FIELDS = ("fis_points", "wc_points", "wcsl_points", "rank")
+INTEGER_FIELDS = ("rank",)
 
 
 # --- canonical JSON (RFC 8785 for strings, integers, booleans, null) ---------
@@ -55,17 +58,21 @@ def points(v):
 def normalize(athletes):
     out = []
     for a in athletes:
+        nested = a.get("seeding") or {}
         seeding = {}
-        for f in SEEDING_FIELDS:
-            v = a.get(f, (a.get("seeding") or {}).get(f))
-            seeding[f] = None if v is None else (int(v) if f == "rank" else points(v))
-        out.append({
+        for f in sorted(set(SEEDING_FIELDS) | set(nested)):
+            v = a.get(f, nested.get(f))
+            if v is not None:
+                seeding[f] = int(v) if f in INTEGER_FIELDS else points(v)
+        athlete = {
             "fis_code": str(a["fis_code"]),
             "name": str(a["name"]).strip(),
             "nation": str(a["nation"]).upper(),
             "birth_year": int(a["birth_year"]),
-            "seeding": seeding,
-        })
+        }
+        if seeding:
+            athlete["seeding"] = seeding
+        out.append(athlete)
     return sorted(out, key=lambda x: x["fis_code"].encode())
 
 
@@ -162,11 +169,11 @@ def draw(athletes, rule_set, seed_hex):
 
     seeded, unseeded = [], []
     for a in athletes:
-        key = sort_key(a["seeding"][field])
+        key = sort_key(a.get("seeding", {}).get(field))
         if key is None:
             unseeded.append(a)
         else:
-            sec = sort_key(a["seeding"]["fis_points"]) if use_secondary else None
+            sec = sort_key(a.get("seeding", {}).get("fis_points")) if use_secondary else None
             seeded.append({"athlete": a, "key": key, "secondary": sec})
 
     big = 10 ** 18

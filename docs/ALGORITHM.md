@@ -11,12 +11,15 @@ Each athlete is reduced to:
 
 ```json
 {"birth_year":2003,"fis_code":"6545810","name":"BRENNER Lukas","nation":"USA",
- "seeding":{"fis_points":"0.73","rank":null,"wc_points":null,"wcsl_points":null}}
+ "seeding":{"fis_points":"0.73"}}
 ```
 
 - `fis_code` is a string of digits; `name` is trimmed; `nation` is upper case.
-- Points (`fis_points`, `wc_points`, `wcsl_points`) are decimal strings with exactly two
-  fractional digits, rounded half away from zero. `rank` is an integer. Missing values are `null`.
+- The seeding types are defined by `App\Enums\SeedingType` (today `fis_points`, `wc_points`,
+  `wcsl_points`, `rank`; `GET /seeding-types` lists them). Points are decimal strings with exactly
+  two fractional digits, rounded half away from zero. `rank` is an integer.
+- Only values that are present are kept, sorted by key. An athlete without any value has no
+  `seeding` key at all. So adding a new seeding type never changes the hash of an existing start list.
   Floats never appear, so every language serialises the same bytes.
 - The list is sorted by `fis_code` (byte order), so the order the athletes were sent in cannot
   influence anything.

@@ -2,6 +2,8 @@
 
 namespace App\Domain\Draw;
 
+use App\Enums\SeedingType;
+
 /**
  * Turns a canonical start list, a resolved rule set and a seed into a start order.
  * Pure and deterministic: same inputs, same order, in PHP, TypeScript and Python.
@@ -69,16 +71,16 @@ final class DrawEngine
         $field = $ruleSet['seeding_field'];
         $dir = $ruleSet['seeding_order'] === 'desc' ? -1 : 1;
         $policy = $ruleSet['tie_policy'];
-        $useSecondary = $policy === 'fis' && $field !== 'fis_points';
+        $useSecondary = $policy === 'fis' && $field !== SeedingType::FisPoints->value;
 
         $seeded = [];
         $unseeded = [];
         foreach ($athletes as $a) {
-            $key = StartList::sortKey($a['seeding'][$field]);
+            $key = StartList::sortKey(StartList::value($a, $field));
             if ($key === null) {
                 $unseeded[] = $a;
             } else {
-                $secondary = $useSecondary ? StartList::sortKey($a['seeding']['fis_points']) : null;
+                $secondary = $useSecondary ? StartList::sortKey(StartList::value($a, SeedingType::FisPoints->value)) : null;
                 $seeded[] = ['athlete' => $a, 'key' => $key, 'secondary' => $secondary];
             }
         }

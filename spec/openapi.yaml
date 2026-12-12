@@ -266,9 +266,18 @@ paths:
       summary: Published rule-set versions (the seeded ones are examples)
       responses:
         '200': { description: List, content: { application/json: { schema: { type: object } } } }
+  /seeding-types:
+    get:
+      summary: 'Seeding types (points lists and rank) from App\\Enums\\SeedingType'
+      responses:
+        '200': { description: 'List of key, label, default_order and integer', content: { application/json: { schema: { type: object } } } }
   /athletes:
     get:
-      summary: Imported example athletes (FIS fixture or FIS API)
+      summary: 'Imported athletes with their current points per seeding type (from athlete_seedings)'
+      parameters:
+        - { name: discipline, in: query, schema: { type: string }, description: 'Prefer values for this discipline (GS, SL...) over overall values' }
+        - { name: sector, in: query, schema: { type: string } }
+        - { name: gender, in: query, schema: { type: string } }
       responses:
         '200': { description: List, content: { application/json: { schema: { type: object } } } }
   /health/live:
@@ -367,6 +376,10 @@ components:
         wc_points: { type: [number, 'null'], minimum: 0, description: Higher is better }
         wcsl_points: { type: [number, 'null'], minimum: 0, description: 'World Cup Starting List points, higher is better' }
         rank: { type: [integer, 'null'], minimum: 1, description: 'Explicit seeding rank, lower is better' }
+        seeding:
+          type: object
+          description: 'Alternative to the flat fields: values keyed by seeding type (GET /seeding-types). A flat field wins over the same key here.'
+          additionalProperties: { type: [number, 'null'] }
     GroupInput:
       type: object
       required: [from]

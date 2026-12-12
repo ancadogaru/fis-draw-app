@@ -24,6 +24,7 @@ Route::get('/draws', [DrawController::class, 'index']);
 Route::get('/draws/{id}/verify', [DrawController::class, 'verify'])->where('id', $id);
 Route::get('/signing-key', [MetaController::class, 'signingKey']);
 Route::get('/athletes', [MetaController::class, 'athletes']);
+Route::get('/seeding-types', [MetaController::class, 'seedingTypes']);
 Route::get('/rule-sets', [MetaController::class, 'ruleSets']);
 Route::get('/ceremonies/{id}', [CeremonyController::class, 'show'])->where('id', $id);
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Domain\Draw\RuleSet;
+use App\Enums\SeedingType;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreDrawRequest extends FormRequest
@@ -17,7 +18,15 @@ class StoreDrawRequest extends FormRequest
         $year = (int) date('Y');
         $points = ['nullable', 'numeric', 'min:0', 'max:999999', 'decimal:0,2'];
 
-        return [
+        // One rule per seeding type, at the top level of the athlete (as in the brief) or under "seeding".
+        $seeding = [];
+        foreach (SeedingType::cases() as $type) {
+            $rule = $type->isInteger() ? ['nullable', 'integer', 'min:1'] : $points;
+            $seeding["athletes.*.{$type->value}"] = $rule;
+            $seeding["athletes.*.seeding.{$type->value}"] = $rule;
+        }
+
+        return $seeding + [
             'mode' => ['sometimes', 'in:official,test'],
             'competition' => ['sometimes', 'nullable', 'array'],
             'competition.name' => ['sometimes', 'string', 'max:200'],
@@ -32,10 +41,7 @@ class StoreDrawRequest extends FormRequest
             'athletes.*.name' => ['required', 'string', 'max:200'],
             'athletes.*.birth_year' => ['required', 'integer', 'between:1900,'.$year],
             'athletes.*.nation' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
-            'athletes.*.fis_points' => $points,
-            'athletes.*.wc_points' => $points,
-            'athletes.*.wcsl_points' => $points,
-            'athletes.*.rank' => ['nullable', 'integer', 'min:1'],
+            'athletes.*.seeding' => ['sometimes', 'nullable', 'array'],
 
             'groups' => ['sometimes', 'array', 'min:1', 'max:20'],
             'groups.*.from' => ['required_with:groups', 'integer', 'min:1'],
@@ -45,7 +51,7 @@ class StoreDrawRequest extends FormRequest
             'rule_set_id' => ['sometimes', 'nullable', 'integer'],
             'rule_set' => ['sometimes', 'array'],
             'rule_set.name' => ['sometimes', 'string', 'max:100'],
-            'rule_set.seeding_field' => ['sometimes', 'in:fis_points,wc_points,wcsl_points,rank'],
+            'rule_set.seeding_field' => ['sometimes', 'in:'.implode(',', SeedingType::values())],
             'rule_set.seeding_order' => ['sometimes', 'in:asc,desc'],
             'rule_set.tie_policy' => ['sometimes', 'in:'.implode(',', RuleSet::TIE_POLICIES)],
             'rule_set.groups' => ['sometimes', 'array', 'min:1', 'max:20'],

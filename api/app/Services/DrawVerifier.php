@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\Seed;
+use App\Domain\Draw\StartList;
 use App\Models\Draw;
 use App\Services\Signing\Signer;
 
@@ -16,10 +17,9 @@ class DrawVerifier
     public function verify(Draw $draw): array
     {
         $checks = [];
-        $start = $draw->results->sortBy('fis_code')->map(fn ($r) => [
-            'fis_code' => $r->fis_code, 'name' => $r->name, 'nation' => $r->nation,
-            'birth_year' => $r->birth_year, 'seeding' => $r->seeding,
-        ])->values()->all();
+        $start = $draw->results->sortBy('fis_code')->map(fn ($r) => StartList::fromStored(
+            $r->fis_code, $r->name, $r->nation, (int) $r->birth_year, $r->seeding
+        ))->values()->all();
 
         $checks['start_list_hash'] = CanonicalJson::hash($start) === $draw->start_list_hash;
         $checks['rule_set_hash'] = CanonicalJson::hash($draw->rule_set) === $draw->rule_set_hash;

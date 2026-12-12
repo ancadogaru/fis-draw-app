@@ -152,8 +152,8 @@
                 "randomness": "46c06dd5dd4e080b922e4dc899bab8d09eb11a01580d0c1f372e6591ed17202a"
             },
             "expected": {
-                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"3.50\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"5.75\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"8.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"10.25\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"12.50\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"14.75\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"17.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"19.25\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"21.50\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"23.75\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"26.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"28.25\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1997,\"fis_code\":\"6530184\",\"name\":\"ATHLETE M12\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"30.50\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1998,\"fis_code\":\"6530191\",\"name\":\"ATHLETE N13\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"32.75\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1999,\"fis_code\":\"6530198\",\"name\":\"ATHLETE O14\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"35.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2000,\"fis_code\":\"6530205\",\"name\":\"ATHLETE P15\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"37.25\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2001,\"fis_code\":\"6530212\",\"name\":\"ATHLETE Q16\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"39.50\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2002,\"fis_code\":\"6530219\",\"name\":\"ATHLETE R17\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"41.75\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2003,\"fis_code\":\"6530226\",\"name\":\"ATHLETE S18\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"44.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2004,\"fis_code\":\"6530233\",\"name\":\"ATHLETE T19\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"46.25\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}}]",
-                "start_list_hash": "f9174442e1b8103a3a6ca7587928de5f91c35e329b42fcc0b576795c4f72331e",
+                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"3.50\"}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"5.75\"}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"8.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"10.25\"}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"12.50\"}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"14.75\"}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"17.00\"}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"19.25\"}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"21.50\"}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"23.75\"}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"26.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"28.25\"}},{\"birth_year\":1997,\"fis_code\":\"6530184\",\"name\":\"ATHLETE M12\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"30.50\"}},{\"birth_year\":1998,\"fis_code\":\"6530191\",\"name\":\"ATHLETE N13\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"32.75\"}},{\"birth_year\":1999,\"fis_code\":\"6530198\",\"name\":\"ATHLETE O14\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"35.00\"}},{\"birth_year\":2000,\"fis_code\":\"6530205\",\"name\":\"ATHLETE P15\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"37.25\"}},{\"birth_year\":2001,\"fis_code\":\"6530212\",\"name\":\"ATHLETE Q16\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"39.50\"}},{\"birth_year\":2002,\"fis_code\":\"6530219\",\"name\":\"ATHLETE R17\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"41.75\"}},{\"birth_year\":2003,\"fis_code\":\"6530226\",\"name\":\"ATHLETE S18\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"44.00\"}},{\"birth_year\":2004,\"fis_code\":\"6530233\",\"name\":\"ATHLETE T19\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"46.25\"}}]",
+                "start_list_hash": "ee569328a642bb04f8fbb589c62f36930f09b99b0b39ed27cdaf744b1922cb5a",
                 "rule_set": {
                     "version": 1,
                     "name": "Request groups",
@@ -182,28 +182,28 @@
                 "rule_set_hash": "46cfcc25043a15df36f1f5e5d1dc7690c77cf882bbc5286d311079328b1da8f3",
                 "commitment": "3ecac4bee9823eac5696e0d9ab487668b1509c59b2c9a3a34cd5c7bea664509b",
                 "external_randomness": "46c06dd5dd4e080b922e4dc899bab8d09eb11a01580d0c1f372e6591ed17202a",
-                "seed": "1cf328a48a3043b7b2c684ce8cae5aaf54cdd825d90b2e29e429df3d165e8aa8",
+                "seed": "90df4b51d7a7d589cd6a4d359e6626f6c21eb7862d7ff494f7aa0b11bade9bf8",
                 "start_order": [
-                    "6530121",
-                    "6530107",
-                    "6530128",
-                    "6530100",
-                    "6530114",
-                    "6530135",
                     "6530142",
-                    "6530177",
-                    "6530149",
-                    "6530191",
-                    "6530198",
-                    "6530184",
+                    "6530128",
+                    "6530107",
+                    "6530114",
+                    "6530121",
+                    "6530100",
+                    "6530135",
                     "6530170",
-                    "6530156",
+                    "6530198",
                     "6530163",
-                    "6530233",
-                    "6530205",
+                    "6530177",
+                    "6530184",
+                    "6530149",
+                    "6530156",
+                    "6530191",
                     "6530219",
                     "6530226",
-                    "6530212"
+                    "6530212",
+                    "6530205",
+                    "6530233"
                 ],
                 "groups": [
                     {
@@ -328,8 +328,8 @@
                 "randomness": "c50cbb71a6ae12e8caeb6e597124da3bcf76b691907e8ac02aca595ea1e66545"
             },
             "expected": {
-                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"1.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"3.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"5.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"7.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"9.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"11.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"15.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"15.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"17.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"19.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"21.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"23.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}}]",
-                "start_list_hash": "e811d4dbd2d5895bbd1f3573a00c89930d93db1480305f84c552d377f5601b92",
+                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"1.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"3.00\"}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"5.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"7.00\"}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"9.00\"}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"11.00\"}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"15.00\"}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"15.00\"}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"17.00\"}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"19.00\"}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"21.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"23.00\"}}]",
+                "start_list_hash": "df03494e145c483ca1c067bd3d14bcb764ac11c60bed0861e56a7ccde076195b",
                 "rule_set": {
                     "version": 1,
                     "name": "Request groups",
@@ -358,19 +358,19 @@
                 "rule_set_hash": "46cfcc25043a15df36f1f5e5d1dc7690c77cf882bbc5286d311079328b1da8f3",
                 "commitment": "50938fc0499a29da389060a7ca6901958da4505f2c7c5e64f0a6fa6e7ef683f4",
                 "external_randomness": "c50cbb71a6ae12e8caeb6e597124da3bcf76b691907e8ac02aca595ea1e66545",
-                "seed": "89388f6f04fb2d7788b89d7686cf94415da18ca013de04f48d8d3f974fe7337f",
+                "seed": "48d38915822e3dca1a687ab912201885991b7507e10a19d0449b80821540e7f5",
                 "start_order": [
-                    "6530128",
-                    "6530135",
-                    "6530114",
-                    "6530100",
-                    "6530121",
-                    "6530107",
                     "6530149",
+                    "6530121",
+                    "6530135",
+                    "6530100",
+                    "6530114",
+                    "6530128",
+                    "6530107",
                     "6530142",
-                    "6530163",
-                    "6530170",
                     "6530177",
+                    "6530170",
+                    "6530163",
                     "6530156"
                 ],
                 "groups": [
@@ -553,8 +553,8 @@
                 "randomness": "eb9412f61ccc2b63edf3d48ae71b3bae09bc10ba4a5b695bdf0dae1341956c60"
             },
             "expected": {
-                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"5.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"900.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"9.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"640.00\"}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"13.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"640.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"6.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"500.00\"}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"10.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"420.00\"}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"14.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"420.00\"}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"7.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"420.00\"}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"11.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"300.00\"}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"15.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"250.00\"}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"8.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"200.00\"}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"12.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"180.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"5.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"150.00\"}},{\"birth_year\":1997,\"fis_code\":\"6530184\",\"name\":\"ATHLETE M12\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"9.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"90.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530191\",\"name\":\"ATHLETE N13\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"13.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":\"40.00\"}},{\"birth_year\":1999,\"fis_code\":\"6530198\",\"name\":\"ATHLETE O14\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"6.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2000,\"fis_code\":\"6530205\",\"name\":\"ATHLETE P15\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"10.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2001,\"fis_code\":\"6530212\",\"name\":\"ATHLETE Q16\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"14.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2002,\"fis_code\":\"6530219\",\"name\":\"ATHLETE R17\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"7.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}}]",
-                "start_list_hash": "5acc5508fcc8182770f34c2098aaa6fd192d33c4fe6d6b6604b9c052a2649ac5",
+                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"5.00\",\"wcsl_points\":\"900.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"9.00\",\"wcsl_points\":\"640.00\"}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"13.00\",\"wcsl_points\":\"640.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"6.00\",\"wcsl_points\":\"500.00\"}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"10.00\",\"wcsl_points\":\"420.00\"}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"14.00\",\"wcsl_points\":\"420.00\"}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"7.00\",\"wcsl_points\":\"420.00\"}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"11.00\",\"wcsl_points\":\"300.00\"}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"15.00\",\"wcsl_points\":\"250.00\"}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"8.00\",\"wcsl_points\":\"200.00\"}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"12.00\",\"wcsl_points\":\"180.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"5.00\",\"wcsl_points\":\"150.00\"}},{\"birth_year\":1997,\"fis_code\":\"6530184\",\"name\":\"ATHLETE M12\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"9.00\",\"wcsl_points\":\"90.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530191\",\"name\":\"ATHLETE N13\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"13.00\",\"wcsl_points\":\"40.00\"}},{\"birth_year\":1999,\"fis_code\":\"6530198\",\"name\":\"ATHLETE O14\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"6.00\"}},{\"birth_year\":2000,\"fis_code\":\"6530205\",\"name\":\"ATHLETE P15\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"10.00\"}},{\"birth_year\":2001,\"fis_code\":\"6530212\",\"name\":\"ATHLETE Q16\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"14.00\"}},{\"birth_year\":2002,\"fis_code\":\"6530219\",\"name\":\"ATHLETE R17\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"7.00\"}}]",
+                "start_list_hash": "d7b81bd95d18ca4bc699a497aa246d72394fc1290d3d57f943e5f178ae60d8a6",
                 "rule_set": {
                     "version": 1,
                     "name": "WCSL example",
@@ -583,26 +583,26 @@
                 "rule_set_hash": "19c95f99ef7ac8f4a46c1bcc1160f03402ae33f40012a61f66651451e809bb25",
                 "commitment": "2b7b21b938ec394a2fc527b553614df9b23c160bb208c6aee4bf58497fd94594",
                 "external_randomness": "eb9412f61ccc2b63edf3d48ae71b3bae09bc10ba4a5b695bdf0dae1341956c60",
-                "seed": "e96b3e6506b7a3833288767b0e15f3205f2f2e649ba6b3afdb734c5bbb5906ce",
+                "seed": "2750a8e5c27985788ff15482ca3415b531ba9d757157f2769e0b465198a19f0d",
                 "start_order": [
-                    "6530121",
-                    "6530142",
-                    "6530114",
-                    "6530107",
                     "6530128",
+                    "6530107",
                     "6530135",
+                    "6530142",
                     "6530100",
+                    "6530114",
+                    "6530121",
                     "6530149",
-                    "6530163",
-                    "6530156",
                     "6530191",
                     "6530177",
                     "6530184",
+                    "6530156",
                     "6530170",
-                    "6530212",
+                    "6530163",
                     "6530198",
-                    "6530219",
-                    "6530205"
+                    "6530205",
+                    "6530212",
+                    "6530219"
                 ],
                 "groups": [
                     {
@@ -761,8 +761,8 @@
                 "randomness": "ddd9cfe2de6d2a976f1c5863df46ffa9fb10d15888559326076ab063d3c84f4d"
             },
             "expected": {
-                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"2.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"4.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"6.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"8.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"10.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"10.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"12.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"14.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"16.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"18.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"20.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"22.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1997,\"fis_code\":\"6530184\",\"name\":\"ATHLETE M12\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"24.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1998,\"fis_code\":\"6530191\",\"name\":\"ATHLETE N13\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"26.00\",\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}}]",
-                "start_list_hash": "9f60455ed61a66f158963db0d0cd8a68a57533cb6760c0694112772e190b8c9b",
+                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"2.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"4.00\"}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"6.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"8.00\"}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"10.00\"}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"10.00\"}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"12.00\"}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"14.00\"}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"16.00\"}},{\"birth_year\":2004,\"fis_code\":\"6530163\",\"name\":\"ATHLETE J9\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":\"18.00\"}},{\"birth_year\":1995,\"fis_code\":\"6530170\",\"name\":\"ATHLETE K10\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":\"20.00\"}},{\"birth_year\":1996,\"fis_code\":\"6530177\",\"name\":\"ATHLETE L11\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":\"22.00\"}},{\"birth_year\":1997,\"fis_code\":\"6530184\",\"name\":\"ATHLETE M12\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":\"24.00\"}},{\"birth_year\":1998,\"fis_code\":\"6530191\",\"name\":\"ATHLETE N13\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":\"26.00\"}}]",
+                "start_list_hash": "19ad6efb1484aa9656b10890b5d7a2d3363981b711a42f04049397256baabfbb",
                 "rule_set": {
                     "version": 1,
                     "name": "Request groups",
@@ -791,17 +791,17 @@
                 "rule_set_hash": "d4f2627981d5162fe430df00b65119ce0f90316938fb09703257c0729514c651",
                 "commitment": "328a46a406e137abbbe6515f93b22b10e624c58805d6013417e112d4b9cd09d9",
                 "external_randomness": "ddd9cfe2de6d2a976f1c5863df46ffa9fb10d15888559326076ab063d3c84f4d",
-                "seed": "17505db1572c578b0a855e4208dbd0db339985c20e3afd6f13d7d901d24ba144",
+                "seed": "6732d5a8b8c5bd2b551d1d8ad948cb5db522de997b6bbdf814be5be2724d2f78",
                 "start_order": [
-                    "6530128",
-                    "6530121",
-                    "6530114",
+                    "6530135",
                     "6530107",
                     "6530100",
+                    "6530121",
+                    "6530114",
                     "6530149",
-                    "6530135",
-                    "6530142",
                     "6530156",
+                    "6530128",
+                    "6530142",
                     "6530163",
                     "6530170",
                     "6530177",
@@ -901,8 +901,8 @@
                 "dice": "3870142596"
             },
             "expected": {
-                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\",\"seeding\":{\"fis_points\":null,\"rank\":null,\"wc_points\":null,\"wcsl_points\":null}}]",
-                "start_list_hash": "57e60750781310544bf2314ceece51340b51f51f86dbfa51a023b61844efc0c8",
+                "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\"},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\"},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\"},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\"},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\"},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\"},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\"},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\"},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\"}]",
+                "start_list_hash": "04dbfe9226313b6ca9f9cd158ac607b4401580462e2984cbe2c689fae91d02fe",
                 "rule_set": {
                     "version": 1,
                     "name": "Request groups",
@@ -931,17 +931,17 @@
                 "rule_set_hash": "46cfcc25043a15df36f1f5e5d1dc7690c77cf882bbc5286d311079328b1da8f3",
                 "commitment": "af52076ea8101428667613d0b64854e79b156f0e1de6e6f94b899d3c168849ee",
                 "external_randomness": "d8fd020a995d4c120b3f0ebbea3c3b66acd91c7a9e2ffdca43c61c85c3f96428",
-                "seed": "263bfdc5ef12484c8d9bfacd24da10cef216ac89e5e85b08e5ec00a2639fa676",
+                "seed": "05c6703acdf3b688ef8fee6535314090e360e3be4830972aacfd593c0c62737c",
                 "start_order": [
-                    "6530128",
                     "6530142",
-                    "6530107",
-                    "6530121",
                     "6530114",
-                    "6530156",
                     "6530135",
-                    "6530100",
-                    "6530149"
+                    "6530107",
+                    "6530149",
+                    "6530121",
+                    "6530156",
+                    "6530128",
+                    "6530100"
                 ],
                 "groups": [
                     {

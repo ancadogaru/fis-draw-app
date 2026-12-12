@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Draw\RuleSet;
+use App\Enums\SeedingType;
 use App\Models\Athlete;
 use App\Models\RuleSetVersion;
 use App\Services\Audit\AuditLogger;
@@ -25,13 +26,25 @@ class MetaController extends Controller
 
     public function athletes(Request $request): JsonResponse
     {
-        return response()->json(['data' => Athlete::query()
+        $discipline = $request->query('discipline');
+        $athletes = Athlete::with('seedings')
             ->when($request->query('sector'), fn ($q, $v) => $q->where('sector', $v))
             ->when($request->query('gender'), fn ($q, $v) => $q->where('gender', $v))
-            ->orderByRaw('fis_points is null, fis_points')
             ->limit(500)
-            ->get(['fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector', 'fis_points'])
-            ->map(fn ($a) => array_merge($a->toArray(), ['fis_points' => $a->fis_points === null ? null : (float) $a->fis_points]))]);
+            ->get()
+            ->map(fn (Athlete $a) => $a->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $a->currentSeeding($discipline))
+            ->sortBy(fn ($a) => [isset($a['fis_points']) ? 0 : 1, $a['fis_points'] ?? 0])
+            ->values();
+
+        return response()->json(['data' => $athletes]);
+    }
+
+    /** The seeding types the API accepts, from App\Enums\SeedingType. */
+    public function seedingTypes(): JsonResponse
+    {
+        return response()->json(['data' => array_map(fn (SeedingType $t) => [
+            'key' => $t->value, 'label' => $t->label(), 'default_order' => $t->defaultOrder(), 'integer' => $t->isInteger(),
+        ], SeedingType::cases())]);
     }
 
     public function ruleSets(): JsonResponse
@@ -49,7 +62,7 @@ class MetaController extends Controller
             'sector' => ['nullable', 'string', 'max:4'],
             'discipline' => ['nullable', 'string', 'max:16'],
             'definition' => ['required', 'array'],
-            'definition.seeding_field' => ['required', 'in:fis_points,wc_points,wcsl_points,rank'],
+            'definition.seeding_field' => ['required', 'in:'.implode(',', SeedingType::values())],
             'definition.seeding_order' => ['sometimes', 'in:asc,desc'],
             'definition.tie_policy' => ['required', 'in:fis,extend_group,draw_tie,reject'],
             'definition.groups' => ['required', 'array', 'min:1'],
