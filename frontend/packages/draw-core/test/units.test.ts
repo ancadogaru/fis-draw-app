@@ -64,3 +64,30 @@ describe('offline export', () => {
     expect(exportHashMatches({ ...sealed, operator: 'Someone else' })).toBe(false)
   })
 })
+
+describe('validateStartList', () => {
+  const a = { fis_code: '6545810', name: 'A', nation: 'USA', birth_year: 2003, fis_points: 0.73 }
+  const b = { fis_code: '6558648', name: 'B', nation: 'USA', birth_year: 2002 }
+
+  it('refuses the same FIS code twice, naming both rows', () => {
+    try {
+      normalizeStartList([a, b, { ...a, fis_points: 12.5 }])
+      expect.unreachable()
+    } catch (e) {
+      expect(e).toBeInstanceOf(DrawInputError)
+      expect((e as DrawInputError).errors).toEqual({
+        'athletes.2.fis_code': ['FIS code 6545810 appears more than once (athletes 1, 3). Keep one row per athlete.'],
+      })
+    }
+  })
+
+  it('refuses negative points and ranks below 1', () => {
+    expect(() => normalizeStartList([{ ...a, fis_points: -1 }])).toThrow(DrawInputError)
+    expect(() => normalizeStartList([{ ...b, rank: 0 }])).toThrow(DrawInputError)
+    expect(() => normalizeStartList([{ ...b, rank: 2.5 }])).toThrow(DrawInputError)
+  })
+
+  it('treats equal values under different codes as a tie, not a duplicate', () => {
+    expect(normalizeStartList([a, { ...a, fis_code: '1' }])).toHaveLength(2)
+  })
+})

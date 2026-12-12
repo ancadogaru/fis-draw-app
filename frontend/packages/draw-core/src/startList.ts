@@ -1,4 +1,5 @@
 import { canonicalHash } from './canonicalJson'
+import { DrawInputError } from './errors'
 import { INTEGER_TYPES, SEEDING_TYPES } from './seedingTypes'
 
 export type SeedingValue = string | number
@@ -44,6 +45,7 @@ function numberToPlain(n: number): string {
 
 /** The canonical snapshot that is hashed and drawn. Only present seeding values are kept. */
 export function normalizeStartList(athletes: readonly AthleteInput[]): CanonicalAthlete[] {
+  validateStartList(athletes)
   const out = athletes.map((a) => {
     const nested = a.seeding ?? {}
     const seeding: Record<string, SeedingValue> = {}
@@ -77,4 +79,37 @@ export function sortKey(v: SeedingValue | undefined | null): number | null {
   const [int = '0', frac = '00'] = v.split('.')
   const neg = int.startsWith('-')
   return Number(int) * 100 + (neg ? -1 : 1) * Number((frac + '00').slice(0, 2))
+}
+
+/**
+ * Mistakes the API refuses with 422, checked here too because the offline app has no server:
+ * the same FIS code twice (often one athlete with two rankings), a negative points value,
+ * or a rank below 1. Nothing is hashed or drawn when this throws.
+ */
+export function validateStartList(athletes: readonly AthleteInput[]): void {
+  const errors: Record<string, string[]> = {}
+  const rows = new Map<string, number[]>()
+  athletes.forEach((a, i) => {
+    const code = String(a.fis_code ?? '')
+    rows.set(code, [...(rows.get(code) ?? []), i])
+    const nested = a.seeding ?? {}
+    for (const type of new Set<string>([...SEEDING_TYPES, ...Object.keys(nested)])) {
+      const v = (a[type] as number | string | null | undefined) ?? nested[type]
+      if (v === null || v === undefined || v === '') continue
+      const n = Number(v)
+      if (!Number.isFinite(n)) errors[`athletes.${i}.${type}`] = [`Not a number: ${v}`]
+      else if (INTEGER_TYPES.includes(type) ? n < 1 || !Number.isInteger(n) : n < 0)
+        errors[`athletes.${i}.${type}`] = [INTEGER_TYPES.includes(type) ? 'A rank must be a whole number from 1.' : 'Points cannot be negative.']
+    }
+  })
+  for (const [code, at] of rows) {
+    if (at.length < 2) continue
+    const list = at.map((i) => i + 1).join(', ')
+    for (const i of at.slice(1))
+      errors[`athletes.${i}.fis_code`] = [`FIS code ${code} appears more than once (athletes ${list}). Keep one row per athlete.`]
+  }
+  if (Object.keys(errors).length > 0) {
+    const dup = Object.keys(errors).some((k) => k.endsWith('.fis_code'))
+    throw new DrawInputError(dup ? 'The start list has the same FIS code more than once.' : 'The start list has invalid seeding values.', errors)
+  }
 }

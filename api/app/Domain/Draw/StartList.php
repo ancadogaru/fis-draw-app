@@ -20,6 +20,8 @@ final class StartList
      */
     public static function normalize(array $athletes): array
     {
+        self::rejectDuplicates($athletes);
+
         $out = [];
         foreach ($athletes as $a) {
             $seeding = [];
@@ -44,6 +46,33 @@ final class StartList
         usort($out, fn ($x, $y) => strcmp($x['fis_code'], $y['fis_code']));
 
         return $out;
+    }
+
+    /**
+     * The same FIS code twice is a mistake in the list (often the same athlete with
+     * two different rankings). Refuse it before anything is hashed or drawn: there
+     * is no right way to pick one of the rows.
+     *
+     * @param  list<array<string, mixed>>  $athletes
+     */
+    public static function rejectDuplicates(array $athletes): void
+    {
+        $rows = [];
+        foreach (array_values($athletes) as $i => $a) {
+            $rows[(string) ($a['fis_code'] ?? '')][] = $i;
+        }
+        $errors = [];
+        foreach ($rows as $code => $at) {
+            if (count($at) > 1) {
+                $list = implode(', ', array_map(fn ($i) => $i + 1, $at));
+                foreach (array_slice($at, 1) as $i) {
+                    $errors["athletes.$i.fis_code"] = ["FIS code $code appears more than once (athletes $list). Keep one row per athlete."];
+                }
+            }
+        }
+        if ($errors !== []) {
+            throw new DrawInputException('The start list has the same FIS code more than once.', $errors);
+        }
     }
 
     /**

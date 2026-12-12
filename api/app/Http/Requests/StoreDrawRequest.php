@@ -61,6 +61,11 @@ class StoreDrawRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return ['athletes.*.fis_code.distinct' => 'This FIS code appears more than once in the start list. Keep one row per athlete.'];
+    }
+
     /** fis_code may arrive as a number; FIS codes are identifiers, so keep them as strings. */
     protected function prepareForValidation(): void
     {

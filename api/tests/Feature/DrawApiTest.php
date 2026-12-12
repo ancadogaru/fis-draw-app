@@ -129,6 +129,36 @@ class DrawApiTest extends TestCase
         $this->assertSame(0, DrawFailure::count()); // a refused input is not a draw failure
     }
 
+    public function test_the_same_athlete_twice_with_different_rankings_is_422_and_spends_no_randomness(): void
+    {
+        Sanctum::actingAs($this->official());
+        $athletes = $this->athletes(10);
+        $athletes[9] = ['fis_points' => 3.5] + $athletes[2]; // athlete 3 again, with other points
+
+        $this->postJson('/draws', ['athletes' => $athletes])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['athletes.9.fis_code' => 'This FIS code appears more than once in the start list.']);
+
+        Http::assertNothingSent();
+        $this->assertSame(0, Draw::count());
+        $this->assertSame(0, DrawFailure::count());
+    }
+
+    public function test_impossible_seeding_values_and_missing_fields_are_422(): void
+    {
+        Sanctum::actingAs($this->official());
+        $athletes = $this->athletes(4);
+        $athletes[0]['fis_points'] = -1;
+        $athletes[1]['rank'] = 0;
+        unset($athletes[2]['nation']);
+
+        $this->postJson('/draws', ['athletes' => $athletes])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['athletes.0.fis_points', 'athletes.1.rank', 'athletes.2.nation']);
+
+        Http::assertNothingSent();
+    }
+
     public function test_drand_unreachable_gives_503_and_no_draw(): void
     {
         Sanctum::actingAs($this->official());

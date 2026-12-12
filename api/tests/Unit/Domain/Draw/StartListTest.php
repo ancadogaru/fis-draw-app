@@ -3,6 +3,7 @@
 namespace Tests\Unit\Domain\Draw;
 
 use App\Domain\Draw\CanonicalJson;
+use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\StartList;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -68,5 +69,24 @@ class StartListTest extends TestCase
         $this->assertSame(5, StartList::sortKey('0.05'));
         $this->assertSame(3, StartList::sortKey(3));
         $this->assertNull(StartList::sortKey(null));
+    }
+
+    public function test_the_same_fis_code_twice_is_refused_naming_both_rows(): void
+    {
+        $a = ['fis_code' => '6545810', 'name' => 'A', 'nation' => 'USA', 'birth_year' => 2003, 'fis_points' => 0.73];
+        $b = ['fis_code' => '6558648', 'name' => 'B', 'nation' => 'USA', 'birth_year' => 2002];
+
+        try {
+            StartList::normalize([$a, $b, ['fis_points' => 12.5] + $a]);
+            $this->fail('Expected a DrawInputException.');
+        } catch (DrawInputException $e) {
+            $this->assertSame(['athletes.2.fis_code' => ['FIS code 6545810 appears more than once (athletes 1, 3). Keep one row per athlete.']], $e->errors);
+        }
+    }
+
+    public function test_different_fis_codes_with_equal_values_are_a_tie_not_a_duplicate(): void
+    {
+        $a = ['fis_code' => '1', 'name' => 'A', 'nation' => 'USA', 'birth_year' => 2003, 'fis_points' => 5];
+        $this->assertCount(2, StartList::normalize([$a, ['fis_code' => '2'] + $a]));
     }
 }
