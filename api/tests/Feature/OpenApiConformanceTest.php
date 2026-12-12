@@ -1,0 +1,52 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Sanctum;
+use League\OpenAPIValidation\PSR7\OperationAddress;
+use League\OpenAPIValidation\PSR7\ResponseValidator;
+use League\OpenAPIValidation\PSR7\ValidatorBuilder;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
+use Tests\TestCase;
+
+/** Every response is checked against spec/openapi.yaml, so the spec cannot drift from the code. */
+class OpenApiConformanceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private ResponseValidator $validator;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fakeDrand();
+        $this->validator = (new ValidatorBuilder)->fromYamlFile(base_path('../spec/openapi.yaml'))->getResponseValidator();
+    }
+
+    public function test_draw_responses_match_the_spec(): void
+    {
+        Sanctum::actingAs($this->official());
+        $created = $this->postJson('/draws', ['athletes' => $this->athletes(18), 'mode' => 'official']);
+        $this->assertMatchesSpec('/draws', 'post', $created->assertCreated());
+
+        $this->assertMatchesSpec('/draws/{id}', 'get', $this->getJson('/draws/'.$created->json('id'))->assertOk());
+        $this->assertMatchesSpec('/draws/{id}', 'get', $this->getJson('/draws/01JZZZZZZZZZZZZZZZZZZZZZZZ')->assertNotFound());
+        $this->assertMatchesSpec('/draws', 'post', $this->postJson('/draws', ['athletes' => []])->assertUnprocessable());
+    }
+
+    public function test_health_matches_the_spec(): void
+    {
+        $this->assertMatchesSpec('/health/ready', 'get', $this->getJson('/health/ready')->assertOk());
+    }
+
+    private function assertMatchesSpec(string $path, string $method, TestResponse $response): void
+    {
+        $f = new Psr17Factory;
+        $psr = (new PsrHttpFactory($f, $f, $f, $f))->createResponse($response->baseResponse);
+        $this->validator->validate(new OperationAddress($path, $method), $psr);
+        $this->addToAssertionCount(1);
+    }
+}

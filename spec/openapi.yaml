@@ -1,0 +1,277 @@
+openapi: 3.1.0
+info:
+  title: FIS Competition Draw API
+  version: 1.0.0
+  description: |
+    Draws a start order within seeded groups and stores every draw immutably,
+    with the evidence anyone needs to recompute it. The algorithm is specified
+    in docs/ALGORITHM.md; spec/test-vectors.json holds reference results.
+
+    POST /draws is the one-shot draw from the brief. Its seed mixes a server
+    secret with the latest public drand round, so the order can be recomputed by
+    anyone ("verification: reproducible"). Because no commitment was published
+    beforehand, it does not prove the operator did not retry; ceremony draws do.
+servers:
+  - url: http://localhost:8080
+security: []
+paths:
+  /draws:
+    post:
+      summary: Draw a start order
+      operationId: createDraw
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: |
+            Recommended. A retry with the same key (same user, same body) returns the stored
+            draw with 200 instead of drawing again, so a lost response never becomes a second draw.
+            The same key with a different body is refused with 409.
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DrawRequest' }
+            example:
+              mode: test
+              competition: { name: "Example GS", codex: "0042", place: "Adelboden", date: "2027-01-09", discipline: GS }
+              groups:
+                - { from: 1, to: 7 }
+                - { from: 8, to: 15 }
+                - { from: 16, to: null }
+              athletes:
+                - { fis_code: "6545810", name: "BRENNER Lukas", birth_year: 2003, nation: USA, fis_points: 0.73 }
+                - { fis_code: "6558648", name: "KESSLER Marco", birth_year: 2002, nation: USA, fis_points: 1.95 }
+      responses:
+        '201':
+          description: The draw was stored. Every athlete carries start_order.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Draw' }
+        '200':
+          description: Replay of an earlier request with the same Idempotency-Key; the stored draw.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Draw' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: No draw was stored (for example drand unreachable or the database failed before commit).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /draws/{id}:
+    get:
+      summary: Fetch a stored draw
+      operationId: getDraw
+      description: Public. Test draws are visible only with an official's token; anyone else gets 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[0-9A-Za-z]{26}$' }
+      responses:
+        '200':
+          description: The stored draw, identical to the 201 response of POST /draws.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Draw' }
+        '404': { $ref: '#/components/responses/Error' }
+  /health/live:
+    get:
+      summary: Process is up
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
+  /health/ready:
+    get:
+      summary: Database and storage reachable
+      responses:
+        '200': { description: Ready, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+        '503': { description: Not ready, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Sanctum token, created with `php artisan user:create <email> --role=official`.
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: The input cannot be drawn. Not a draw failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ok, failing] }
+        checks: { type: object, additionalProperties: { type: string } }
+    AthleteInput:
+      type: object
+      required: [fis_code, name, birth_year, nation]
+      additionalProperties: true
+      properties:
+        fis_code: { type: [string, integer], description: 'FIS code, digits only' }
+        name: { type: string }
+        birth_year: { type: integer, minimum: 1900 }
+        nation: { type: string, pattern: '^[A-Za-z]{3}$' }
+        fis_points: { type: [number, 'null'], minimum: 0, description: Lower is better }
+        wc_points: { type: [number, 'null'], minimum: 0, description: Higher is better }
+        wcsl_points: { type: [number, 'null'], minimum: 0, description: 'World Cup Starting List points, higher is better' }
+        rank: { type: [integer, 'null'], minimum: 1, description: 'Explicit seeding rank, lower is better' }
+    GroupInput:
+      type: object
+      required: [from]
+      properties:
+        from: { type: integer, minimum: 1, description: 'First rank in the group: 1 for the first group, then the previous to + 1' }
+        to: { type: [integer, 'null'], minimum: 1, description: Last rank; null for the open-ended last group }
+        order: { type: string, enum: [random, by_seeding, reverse_seeding], default: random }
+    RuleSetInput:
+      type: object
+      properties:
+        name: { type: string }
+        seeding_field: { type: string, enum: [fis_points, wc_points, wcsl_points, rank], default: fis_points }
+        seeding_order: { type: string, enum: [asc, desc], description: 'Default: asc for fis_points and rank, desc for wc_points and wcsl_points' }
+        tie_policy:
+          type: string
+          enum: [fis, extend_group, draw_tie, reject]
+          default: fis
+          description: |
+            What happens when athletes tie on the seeding value across a group boundary.
+            fis: extend the group to all tied athletes, order ties by FIS points, then draw.
+            extend_group: extend, ties ordered by FIS code. draw_tie: a draw decides who goes up.
+            reject: 422, the official resolves it first.
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/GroupInput' }
+    DrawRequest:
+      type: object
+      required: [athletes]
+      additionalProperties: true
+      properties:
+        mode: { type: string, enum: [official, test], default: official }
+        competition:
+          type: object
+          properties:
+            name: { type: string }
+            codex: { type: [string, 'null'] }
+            place: { type: [string, 'null'] }
+            date: { type: [string, 'null'], format: date }
+            discipline: { type: [string, 'null'] }
+        athletes:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: '#/components/schemas/AthleteInput' }
+        groups:
+          type: array
+          description: 'Draw groups. Default: ranks 1-7, 8-15, then everyone else, all drawn.'
+          items: { $ref: '#/components/schemas/GroupInput' }
+        rule_set: { $ref: '#/components/schemas/RuleSetInput' }
+    AthleteResult:
+      allOf:
+        - $ref: '#/components/schemas/AthleteInput'
+        - type: object
+          required: [start_order, group, position_in_group, rank]
+          properties:
+            start_order: { type: integer, minimum: 1 }
+            group: { type: integer, minimum: 1 }
+            position_in_group: { type: integer, minimum: 1 }
+            rank: { type: [integer, 'null'], description: 'Seeding rank; null for unseeded athletes' }
+    GroupResult:
+      type: object
+      required: [group, from_rank, to_rank, order, size, extended]
+      properties:
+        group: { type: integer }
+        from_rank: { type: integer }
+        to_rank: { type: integer }
+        order: { type: string, enum: [random, by_seeding, reverse_seeding] }
+        size: { type: integer }
+        extended: { type: boolean, description: The group was extended because of a tie at its boundary }
+    Draw:
+      type: object
+      required: [id, mode, source, status, verification, created_at, rule_set, groups, athletes, evidence]
+      additionalProperties: true
+      properties:
+        id: { type: string, description: ULID }
+        mode: { type: string, enum: [official, test] }
+        source: { type: string, enum: [automatic, offline, manual] }
+        status: { type: string, enum: [completed, superseded] }
+        verification:
+          type: string
+          enum: [reproducible, committed, offline, manual]
+        created_at: { type: string, format: date-time }
+        created_by: { type: [string, 'null'] }
+        competition: { type: [object, 'null'] }
+        rule_set:
+          type: object
+          required: [version, seeding_field, seeding_order, tie_policy, unseeded, groups]
+          properties:
+            version: { type: integer }
+            name: { type: string }
+            seeding_field: { type: string }
+            seeding_order: { type: string }
+            tie_policy: { type: string }
+            unseeded: { type: string }
+            groups: { type: array, items: { $ref: '#/components/schemas/GroupInput' } }
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/GroupResult' }
+        athletes:
+          type: array
+          description: Ordered by start_order
+          items: { $ref: '#/components/schemas/AthleteResult' }
+        evidence: { $ref: '#/components/schemas/Evidence' }
+        supersedes_draw_id: { type: [string, 'null'] }
+        supersede_reason: { type: [string, 'null'] }
+    Evidence:
+      type: object
+      required: [algorithm, start_list_hash, rule_set_hash, seed, external, start_list]
+      properties:
+        algorithm: { type: string, example: fisher-yates-sha256-v1 }
+        start_list_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        rule_set_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        commitment: { type: [string, 'null'], description: 'SHA-256(server_secret)' }
+        server_secret: { type: [string, 'null'] }
+        seed: { type: [string, 'null'] }
+        external:
+          type: object
+          properties:
+            source: { type: string, enum: [drand, dice, none] }
+            chain_hash: { type: [string, 'null'] }
+            round: { type: [integer, 'null'] }
+            randomness: { type: [string, 'null'] }
+            signature: { type: [string, 'null'] }
+        start_list:
+          type: array
+          description: 'The canonical start list that start_list_hash covers, sorted by FIS code'
+          items:
+            type: object
+            properties:
+              fis_code: { type: string }
+              name: { type: string }
+              nation: { type: string }
+              birth_year: { type: integer }
+              seeding: { type: object }

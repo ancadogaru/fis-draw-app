@@ -174,7 +174,7 @@ final class DrawEngine
                         break;
                     case 'reject':
                         throw new DrawInputException(
-                            "Athletes tie on the boundary of group ".($gi + 1).' at rank '.$end.'; the rule set says to reject.',
+                            'Athletes tie on the boundary of group '.($gi + 1).' at rank '.$end.'; the rule set says to reject.',
                             ['rule_set.tie_policy' => ['Tie at group boundary.']]
                         );
                 }

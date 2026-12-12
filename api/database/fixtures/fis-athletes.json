@@ -1,0 +1,367 @@
+{
+  "_note": "Sample data in the shape of the FIS public API (fiscode, name, nation, birth year, FIS points). Names are fictional. Athletes 1-34 have FIS points, the last 6 have none (unseeded). Ranks 7 and 8 tie on purpose. Replace with live data: php artisan fis:import --api",
+  "sector": "AL",
+  "discipline": "GS",
+  "athletes": [
+    {
+      "fis_code": "6545810",
+      "name": "BRENNER Lukas",
+      "birth_year": 2003,
+      "nation": "USA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 0.73
+    },
+    {
+      "fis_code": "6558648",
+      "name": "KESSLER Marco",
+      "birth_year": 2002,
+      "nation": "USA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 3.97
+    },
+    {
+      "fis_code": "6534844",
+      "name": "LINDQVIST Henrik",
+      "birth_year": 1997,
+      "nation": "NOR",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 4.99
+    },
+    {
+      "fis_code": "6550289",
+      "name": "MOREL Loic",
+      "birth_year": 1995,
+      "nation": "ITA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 5.45
+    },
+    {
+      "fis_code": "6553665",
+      "name": "VARGA Filip",
+      "birth_year": 1998,
+      "nation": "SWE",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 5.89
+    },
+    {
+      "fis_code": "6542719",
+      "name": "PICHLER Alexis",
+      "birth_year": 1995,
+      "nation": "SLO",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 5.96
+    },
+    {
+      "fis_code": "6536972",
+      "name": "HALVORSEN Atle",
+      "birth_year": 1993,
+      "nation": "SLO",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 6.17
+    },
+    {
+      "fis_code": "6545625",
+      "name": "DUFOUR Clement",
+      "birth_year": 1996,
+      "nation": "ITA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 6.17
+    },
+    {
+      "fis_code": "6556990",
+      "name": "GRUBER Manuel",
+      "birth_year": 2005,
+      "nation": "ITA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 14.34
+    },
+    {
+      "fis_code": "6555548",
+      "name": "NOVAK Stefan",
+      "birth_year": 1997,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 15.61
+    },
+    {
+      "fis_code": "6555165",
+      "name": "KRANJC Zan",
+      "birth_year": 2003,
+      "nation": "NOR",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 16.02
+    },
+    {
+      "fis_code": "6539401",
+      "name": "ROSSI Joan",
+      "birth_year": 2000,
+      "nation": "SLO",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 16.21
+    },
+    {
+      "fis_code": "6537386",
+      "name": "AHERN River",
+      "birth_year": 2000,
+      "nation": "USA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 17.69
+    },
+    {
+      "fis_code": "6557724",
+      "name": "BIANCHI Tommaso",
+      "birth_year": 2005,
+      "nation": "CRO",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 18.25
+    },
+    {
+      "fis_code": "6549550",
+      "name": "MOSER Daniel",
+      "birth_year": 2005,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 19.93
+    },
+    {
+      "fis_code": "6548771",
+      "name": "LUNDE Sam",
+      "birth_year": 1999,
+      "nation": "CRO",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 21.99
+    },
+    {
+      "fis_code": "6549309",
+      "name": "FISCHER Albert",
+      "birth_year": 1998,
+      "nation": "GER",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 22.58
+    },
+    {
+      "fis_code": "6544948",
+      "name": "WEBER Hannes",
+      "birth_year": 2001,
+      "nation": "AUT",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 25.43
+    },
+    {
+      "fis_code": "6558050",
+      "name": "STRAND Erik",
+      "birth_year": 1996,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 26.0
+    },
+    {
+      "fis_code": "6539421",
+      "name": "BERGER Jonas",
+      "birth_year": 2003,
+      "nation": "CZE",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 26.01
+    },
+    {
+      "fis_code": "6544654",
+      "name": "LAURENT Victor",
+      "birth_year": 2002,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 27.86
+    },
+    {
+      "fis_code": "6557159",
+      "name": "CONTI Luca",
+      "birth_year": 2004,
+      "nation": "CZE",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 29.55
+    },
+    {
+      "fis_code": "6546366",
+      "name": "MAYER Noel",
+      "birth_year": 2001,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 33.56
+    },
+    {
+      "fis_code": "6546130",
+      "name": "EGGER Matthias",
+      "birth_year": 1996,
+      "nation": "CZE",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 34.65
+    },
+    {
+      "fis_code": "6548540",
+      "name": "HOLM Felix",
+      "birth_year": 1992,
+      "nation": "ITA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 35.32
+    },
+    {
+      "fis_code": "6553437",
+      "name": "NYGAARD Rasmus",
+      "birth_year": 1997,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 37.01
+    },
+    {
+      "fis_code": "6551140",
+      "name": "STEINER Thomas",
+      "birth_year": 2004,
+      "nation": "USA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 38.32
+    },
+    {
+      "fis_code": "6557573",
+      "name": "ROUX Kilian",
+      "birth_year": 1996,
+      "nation": "AUT",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 39.2
+    },
+    {
+      "fis_code": "6547260",
+      "name": "FERRARI Julien",
+      "birth_year": 2005,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 41.32
+    },
+    {
+      "fis_code": "6545017",
+      "name": "OLSEN Giovanni",
+      "birth_year": 2001,
+      "nation": "AUT",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 43.24
+    },
+    {
+      "fis_code": "6543893",
+      "name": "KELLER Leif",
+      "birth_year": 1994,
+      "nation": "AUT",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 44.47
+    },
+    {
+      "fis_code": "6551010",
+      "name": "HAAS Adrian",
+      "birth_year": 1996,
+      "nation": "USA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 46.76
+    },
+    {
+      "fis_code": "6543772",
+      "name": "VIK Ole",
+      "birth_year": 1997,
+      "nation": "FRA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 47.21
+    },
+    {
+      "fis_code": "6554438",
+      "name": "BAUMANN Tim",
+      "birth_year": 1993,
+      "nation": "USA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": 49.12
+    },
+    {
+      "fis_code": "6546081",
+      "name": "LECHNER Simon",
+      "birth_year": 2004,
+      "nation": "CAN",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": null
+    },
+    {
+      "fis_code": "6552067",
+      "name": "SANDBERG Nils",
+      "birth_year": 1997,
+      "nation": "NOR",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": null
+    },
+    {
+      "fis_code": "6543410",
+      "name": "GIRARD Pierre",
+      "birth_year": 1997,
+      "nation": "ITA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": null
+    },
+    {
+      "fis_code": "6543750",
+      "name": "HUBER Andreas",
+      "birth_year": 2000,
+      "nation": "ITA",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": null
+    },
+    {
+      "fis_code": "6543343",
+      "name": "COLOMBO Mattia",
+      "birth_year": 2006,
+      "nation": "CZE",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": null
+    },
+    {
+      "fis_code": "6556640",
+      "name": "WAGNER Jakob",
+      "birth_year": 2005,
+      "nation": "GER",
+      "gender": "M",
+      "sector": "AL",
+      "fis_points": null
+    }
+  ]
+}

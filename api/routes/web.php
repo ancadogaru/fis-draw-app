@@ -8,5 +8,8 @@ Route::get('/', fn () => response()->json([
     'docs' => url('/docs'),
 ]));
 
-Route::get('/openapi.yaml', fn () => response(file_get_contents(base_path('spec/openapi.yaml')), 200, ['Content-Type' => 'application/yaml']));
+// spec/ sits next to api/ in the repository and inside the app directory in the image.
+Route::get('/openapi.yaml', fn () => response(file_get_contents(
+    is_file(base_path('spec/openapi.yaml')) ? base_path('spec/openapi.yaml') : base_path('../spec/openapi.yaml')
+), 200, ['Content-Type' => 'application/yaml']));
 Route::view('/docs', 'swagger');
