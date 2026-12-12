@@ -59,22 +59,30 @@ database always ready, which is the point.
 
 ## 2. From Git to production
 
-GitHub Actions. One image is built once per commit and promoted by its Git SHA; nothing is
-rebuilt between environments.
+GitHub Actions, three long-lived branches and one server per environment (plain Linux:
+nginx, PHP-FPM, MySQL and two systemd services; no Docker outside local development).
 
-| Stage | Trigger | What runs |
+| Branch / trigger | Workflow | What runs |
 | --- | --- | --- |
-| Pull request | every push | Pint, PHPUnit against a MySQL 8.4 service (includes the uniformity tests and OpenAPI conformance), the test vectors in PHP, TypeScript and Python, `vue-tsc` and Vitest for the frontends, `docker compose build` and a smoke test, Trivy image scan (fails on HIGH or CRITICAL). Branch protection: all green and 1 review. |
-| `main` | merge | Push `fis-draw-app:<sha>` and `fis-draw-nginx:<sha>` to ECR; deploy to **dev** automatically; smoke test: `/health/ready` and one test draw. |
-| **staging** | automatic after dev | Same tag. Migrations as a one-off ECS task, then a full ceremony against real drand (commit, open, press, verify) and an offline-export import. |
-| **production** | manual approval | GitHub Environment with 2 required reviewers and a deploy window. Same tag, migrations first, then a rolling ECS deploy with `minimumHealthyPercent: 100`, `maximumPercent: 200`. |
+| Pull request into `dev`, `staging` or `master` | `ci.yml` | Lint: Pint (PHP), `vue-tsc`/`tsc` (TypeScript). Tests: PHPUnit against MySQL 8.4 (includes the uniformity tests and OpenAPI conformance), Vitest for draw-core (shared test vectors), the online and the offline app, the Python verifier on the test vectors. Builds both frontends. |
+| Merge into `dev` | `deploy.yml` | All of CI again on the merged commit, then one release is built and deployed to the **dev** server. |
+| Merge into `staging` | `deploy.yml` | The same, to the **staging** server. |
+| `master` | ruleset | No direct pushes, no force pushes, no deletion. Changes arrive only as pull requests that pass every CI check, are up to date with master, and have one approval from someone other than the author and the last pusher. Nobody can bypass it, admins included (`.github/rulesets/master.json`, applied by `scripts/github/protect-master.sh`). |
+| **production** | `deploy-production.yml`, manual only | Actions > Deploy production > Run workflow, on master, typing "production" and a reason. CI runs again, then the GitHub Environment `production` waits for a required reviewer before the release is deployed. Nothing triggers it automatically. |
 
-**Rollback.** The ECS deployment circuit breaker rolls back automatically when new tasks fail
-their health checks. Manually: `aws ecs update-service --service fis-draw-web --task-definition
-fis-draw:<previous>` (about 3 minutes). Migrations are expand-then-contract only (add a column,
-deploy, backfill, remove the old one in a later release), so the previous image always works
-with the current schema. A database restore is the last resort: RDS point-in-time recovery to a
-new instance (RPO 5 min).
+Each deploy (`deploy-release.yml`) builds a tarball once (Composer without dev packages, both
+frontends built), uploads it with its SHA-256 over SSH, and runs `deploy/linux/deploy.sh`
+on the server: migrations, an atomic switch of the `current` symlink, reload, a health check
+and automatic return to the previous release if the check fails. The pipeline then checks
+`/health/ready` from outside. Server setup and the GitHub secrets each environment needs are
+in `deploy/linux/SERVER_SETUP.md`.
+
+**Rollback.** `deploy.sh` returns to the previous release by itself when the health check
+fails. Manually: point `/srv/fis-draw/current` at one of the last 5 releases in
+`/srv/fis-draw/releases`, reload PHP-FPM and restart the two services (under a minute), or
+re-run the production workflow on an older master commit. Migrations are expand-then-contract only (add a column,
+deploy, backfill, remove the old one in a later release), so the previous release always works
+with the current schema. A database restore is the last resort: from the nightly dump plus the binary log.
 
 **Change freeze.** No production deploys from 18:00 the day before a race until the last race
 of the day has started. The production job checks the FIS race calendar and refuses to run.

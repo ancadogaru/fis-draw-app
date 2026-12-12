@@ -1,13 +1,21 @@
 name: CI
 
+# All tests and linters. Runs on every pull request, and is called by the dev and
+# staging deploy pipeline before anything is deployed. The job names below are the
+# required status checks for master (see .github/rulesets/master.json).
 on:
   pull_request:
-  push:
-    branches: [main]
+    branches: [dev, staging, master]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   api:
-    runs-on: ubuntu-latest
+    name: API tests and lint
+    runs-on: ubuntu-24.04
     services:
       mysql:
         image: mysql:8.4
@@ -32,25 +40,42 @@ jobs:
           php-version: '8.4'
           extensions: pdo_mysql, mbstring, intl
           coverage: none
+      - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - run: vendor/bin/pint --test
-      - run: vendor/bin/phpunit
+      - name: Lint (Pint)
+        run: vendor/bin/pint --test
+      - name: Tests (PHPUnit, includes the uniformity tests and OpenAPI conformance)
+        run: vendor/bin/phpunit
+
+  frontend:
+    name: Frontend tests and lint
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: frontend/package.json }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (type check, vue-tsc and tsc)
+        run: pnpm -r typecheck
+      - name: Tests (Vitest; draw-core runs the shared test vectors)
+        run: pnpm -r test
+      - name: Build (online app and the single-file offline app)
+        run: pnpm --filter @fis-draw/online build && pnpm --filter @fis-draw/offline build
 
   verifier:
-    runs-on: ubuntu-latest
+    name: Independent verifier
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: python3 tools/verify.py --vectors spec/test-vectors.json
-
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker compose build
-      - run: docker compose up -d --wait nginx
-      - run: curl -fsS http://localhost:8080/health/ready
-      - if: failure()
-        run: docker compose logs
