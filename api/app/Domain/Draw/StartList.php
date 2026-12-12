@@ -76,6 +76,37 @@ final class StartList
     }
 
     /**
+     * Mistakes that do not block the draw: the same name, birth year and nation under
+     * different FIS codes is probably one person entered twice, but can be two people.
+     *
+     * @param  iterable<array<string, mixed>>  $athletes  canonical or request athletes
+     * @return list<array{code: string, fis_codes: list<string>, message: string}>
+     */
+    public static function warnings(iterable $athletes): array
+    {
+        $byPerson = [];
+        foreach ($athletes as $a) {
+            $name = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) ($a['name'] ?? ''))));
+            $key = $name.'|'.(int) ($a['birth_year'] ?? 0).'|'.strtoupper((string) ($a['nation'] ?? ''));
+            $byPerson[$key][] = (string) $a['fis_code'];
+        }
+        $warnings = [];
+        foreach ($byPerson as $codes) {
+            if (count(array_unique($codes)) > 1) {
+                sort($codes, SORT_STRING);
+                $warnings[] = [
+                    'code' => 'possible_duplicate_person',
+                    'fis_codes' => $codes,
+                    'message' => 'FIS codes '.implode(', ', $codes).' have the same name, birth year and nation. Check that this is not one athlete entered twice.',
+                ];
+            }
+        }
+        usort($warnings, fn ($x, $y) => strcmp($x['fis_codes'][0], $y['fis_codes'][0]));
+
+        return $warnings;
+    }
+
+    /**
      * Rebuilds the canonical athlete from a stored draw_results row.
      *
      * @param  array<string, mixed>|null  $seeding

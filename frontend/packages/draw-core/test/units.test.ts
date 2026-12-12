@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DrawInputError, RandomStream, canonicalJson, draw, exportHashMatches, normalizeStartList,
-  points, resolveRuleSet, sealExport, sortKey, type OfflineExport,
+  points, resolveRuleSet, startListWarnings, sealExport, sortKey, type OfflineExport,
 } from '../src'
 
 const SEED = 'a3f1c2d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
@@ -89,5 +89,19 @@ describe('validateStartList', () => {
 
   it('treats equal values under different codes as a tie, not a duplicate', () => {
     expect(normalizeStartList([a, { ...a, fis_code: '1' }])).toHaveLength(2)
+  })
+})
+
+describe('startListWarnings', () => {
+  it('flags the same name, birth year and nation under two FIS codes, like the API', () => {
+    const a = { fis_code: '6545810', name: 'BRENNER Lukas', nation: 'USA', birth_year: 2003 }
+    const list = [a, { ...a, fis_code: '6599999', name: ' brenner  lukas ', nation: 'usa' }, { ...a, fis_code: '6500001', birth_year: 2004 }]
+    expect(normalizeStartList(list)).toHaveLength(3)
+    expect(startListWarnings(list)).toEqual([{
+      code: 'possible_duplicate_person',
+      fis_codes: ['6545810', '6599999'],
+      message: 'FIS codes 6545810, 6599999 have the same name, birth year and nation. Check that this is not one athlete entered twice.',
+    }])
+    expect(startListWarnings([a])).toEqual([])
   })
 })

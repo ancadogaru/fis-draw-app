@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { draw, DrawInputError, normalizeStartList, resolveRuleSet, type ResolvedRuleSet } from '@fis-draw/draw-core'
+import { draw, DrawInputError, normalizeStartList, resolveRuleSet, startListWarnings, type ResolvedRuleSet } from '@fis-draw/draw-core'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, ApiError, newIdempotencyKey } from '../lib/api'
@@ -51,9 +51,14 @@ const preflight = computed(() => {
     draw(normalizeStartList(athletes.value as never), resolved.value, '0'.repeat(64))
     return ''
   } catch (e) {
-    return e instanceof DrawInputError ? e.message : String(e)
+    if (!(e instanceof DrawInputError)) return String(e)
+    const details = Object.values(e.errors).flat()
+    return details.length ? `${e.message} ${details.join(' ')}` : e.message
   }
 })
+
+/** Probable mistakes that do not block the draw (the API returns the same warnings). */
+const warnings = computed(() => startListWarnings(athletes.value as never))
 
 function body() {
   const c = Object.fromEntries(Object.entries(competition.value).filter(([, v]) => v !== ''))
@@ -157,6 +162,7 @@ function submit() {
     </table>
   </section>
 
+  <p v-for="w in warnings" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
   <p v-if="preflight" class="notice bad">This list cannot be drawn with these rules: {{ preflight }}</p>
   <p v-if="error" class="notice bad">{{ error }}</p>
   <p><button :disabled="busy || !athletes.length || !!preflight" @click="submit">

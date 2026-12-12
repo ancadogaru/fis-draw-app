@@ -491,6 +491,15 @@ components:
         verification:
           type: string
           enum: [reproducible, committed, offline, manual]
+        warnings:
+          type: array
+          description: 'Probable mistakes in the start list that did not block the draw, for example the same name, birth year and nation under different FIS codes (possible_duplicate_person). The same FIS code twice is a 422 instead.'
+          items:
+            type: object
+            properties:
+              code: { type: string, enum: [possible_duplicate_person] }
+              fis_codes: { type: array, items: { type: string } }
+              message: { type: string }
         created_at: { type: string, format: date-time }
         created_by: { type: [string, 'null'] }
         competition: { type: [object, 'null'] }

@@ -89,4 +89,19 @@ class StartListTest extends TestCase
         $a = ['fis_code' => '1', 'name' => 'A', 'nation' => 'USA', 'birth_year' => 2003, 'fis_points' => 5];
         $this->assertCount(2, StartList::normalize([$a, ['fis_code' => '2'] + $a]));
     }
+
+    public function test_the_same_person_under_two_fis_codes_is_a_warning_not_an_error(): void
+    {
+        $a = ['fis_code' => '6545810', 'name' => 'BRENNER Lukas', 'nation' => 'USA', 'birth_year' => 2003];
+        $athletes = [$a, ['fis_code' => '6599999', 'name' => ' brenner  lukas ', 'nation' => 'usa'] + $a,
+            ['fis_code' => '6500001', 'name' => 'BRENNER Lukas', 'nation' => 'USA', 'birth_year' => 2004]];
+
+        $this->assertCount(3, StartList::normalize($athletes));
+        $this->assertSame([[
+            'code' => 'possible_duplicate_person',
+            'fis_codes' => ['6545810', '6599999'],
+            'message' => 'FIS codes 6545810, 6599999 have the same name, birth year and nation. Check that this is not one athlete entered twice.',
+        ]], StartList::warnings($athletes));
+        $this->assertSame([], StartList::warnings([$a]));
+    }
 }

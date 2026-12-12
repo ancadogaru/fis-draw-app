@@ -113,3 +113,29 @@ export function validateStartList(athletes: readonly AthleteInput[]): void {
     throw new DrawInputError(dup ? 'The start list has the same FIS code more than once.' : 'The start list has invalid seeding values.', errors)
   }
 }
+
+export interface StartListWarning {
+  code: 'possible_duplicate_person'
+  fis_codes: string[]
+  message: string
+}
+
+/** Same as the API's warnings: the same name, birth year and nation under different FIS codes. Does not block the draw. */
+export function startListWarnings(athletes: readonly Pick<AthleteInput, 'fis_code' | 'name' | 'nation' | 'birth_year'>[]): StartListWarning[] {
+  const byPerson = new Map<string, string[]>()
+  for (const a of athletes) {
+    const key = [String(a.name ?? '').trim().replace(/\s+/gu, ' ').toLowerCase(), Math.trunc(Number(a.birth_year)), String(a.nation ?? '').toUpperCase()].join('|')
+    byPerson.set(key, [...(byPerson.get(key) ?? []), String(a.fis_code)])
+  }
+  const warnings: StartListWarning[] = []
+  for (const codes of byPerson.values()) {
+    if (new Set(codes).size < 2) continue
+    const sorted = [...codes].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0))
+    warnings.push({
+      code: 'possible_duplicate_person',
+      fis_codes: sorted,
+      message: `FIS codes ${sorted.join(', ')} have the same name, birth year and nation. Check that this is not one athlete entered twice.`,
+    })
+  }
+  return warnings.sort((x, y) => (x.fis_codes[0]! < y.fis_codes[0]! ? -1 : 1))
+}

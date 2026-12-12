@@ -18,6 +18,7 @@ export interface Draw {
   source: 'automatic' | 'offline' | 'manual'
   status: 'completed' | 'superseded'
   acknowledged: boolean
+  warnings?: { code: string; fis_codes: string[]; message: string }[]
   verification: 'reproducible' | 'committed' | 'offline' | 'manual'
   ceremony_id: string | null
   created_at: string

@@ -144,6 +144,21 @@ class DrawApiTest extends TestCase
         $this->assertSame(0, DrawFailure::count());
     }
 
+    public function test_a_probable_duplicate_person_is_drawn_with_a_warning(): void
+    {
+        Sanctum::actingAs($this->official());
+        $athletes = $this->athletes(5);
+        $athletes[4] = ['fis_code' => '9999999'] + $athletes[1];
+
+        $id = $this->postJson('/draws', ['athletes' => $athletes])
+            ->assertCreated()
+            ->assertJsonPath('warnings.0.code', 'possible_duplicate_person')
+            ->assertJsonPath('warnings.0.fis_codes', [(string) $athletes[1]['fis_code'], '9999999'])
+            ->json('id');
+
+        $this->getJson("/draws/$id")->assertOk()->assertJsonCount(1, 'warnings');
+    }
+
     public function test_impossible_seeding_values_and_missing_fields_are_422(): void
     {
         Sanctum::actingAs($this->official());

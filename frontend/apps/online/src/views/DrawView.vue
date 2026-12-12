@@ -60,6 +60,7 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slic
       {{ d.source }}, {{ d.verification }}
     </p>
 
+    <p v-for="w in d.warnings ?? []" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
     <section v-if="!d.acknowledged && d.status === 'completed'" class="notice warn">
       <strong>Not confirmed yet.</strong> This draw is stored but not public until the Technical Delegate confirms it reached their screen.
       <p v-if="mayConfirm"><button :disabled="confirming" @click="confirm">I have this start order on my screen: confirm</button></p>
