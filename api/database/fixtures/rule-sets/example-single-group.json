@@ -1,0 +1,19 @@
+{
+  "key": "example-single-group",
+  "name": "Example: everyone in one drawn group",
+  "description": "No seeding groups: the whole field is drawn.",
+  "sector": null,
+  "discipline": null,
+  "definition": {
+    "seeding_field": "fis_points",
+    "seeding_order": "asc",
+    "tie_policy": "fis",
+    "groups": [
+      {
+        "from": 1,
+        "to": null,
+        "order": "random"
+      }
+    ]
+  }
+}

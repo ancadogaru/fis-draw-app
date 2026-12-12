@@ -1,0 +1,29 @@
+{
+  "key": "example-al-technical",
+  "name": "Example: Alpine technical, WCSL seeding, rest by points",
+  "description": "Seeded by World Cup Starting List points (higher is better), FIS points break ties, the rest start in points order.",
+  "sector": "AL",
+  "discipline": "GS",
+  "definition": {
+    "seeding_field": "wcsl_points",
+    "seeding_order": "desc",
+    "tie_policy": "fis",
+    "groups": [
+      {
+        "from": 1,
+        "to": 7,
+        "order": "random"
+      },
+      {
+        "from": 8,
+        "to": 15,
+        "order": "random"
+      },
+      {
+        "from": 16,
+        "to": null,
+        "order": "by_seeding"
+      }
+    ]
+  }
+}

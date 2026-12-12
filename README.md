@@ -24,6 +24,11 @@ The first start runs the migrations, imports the example athletes and creates tw
 | `admin@fis-draw.local` | admin (can also supersede draws) | `password123!#` |
 | `official@fis-draw.local` | official (can draw) | `password123!#` |
 
+Example rule sets are loaded from `api/database/fixtures/rule-sets/*.json`, one file per rule
+set, with `php artisan rule-sets:load-fixtures` (also refused in production). Running it again
+skips unchanged files and publishes a changed file as a new version, because a published rule
+set is read-only. Add a file there to try other group rules; `--path=` loads another folder or file.
+
 Get a 12-hour token:
 
 ```sh

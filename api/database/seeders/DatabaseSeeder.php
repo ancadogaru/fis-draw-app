@@ -8,6 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([RuleSetSeeder::class, MonitorSeeder::class]);
+        $this->call([MonitorSeeder::class]);
     }
 }

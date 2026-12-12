@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Draw\RuleSet;
 use App\Enums\SeedingType;
 use App\Models\Athlete;
 use App\Models\RuleSetVersion;
-use App\Services\Audit\AuditLogger;
+use App\Services\RuleSets\RuleSetPublisher;
 use App\Services\Signing\Signer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 
 class MetaController extends Controller
 {
@@ -67,15 +65,7 @@ class MetaController extends Controller
             'definition.tie_policy' => ['required', 'in:fis,extend_group,draw_tie,reject'],
             'definition.groups' => ['required', 'array', 'min:1'],
         ]);
-        RuleSet::resolve($data['definition'], null); // validates the groups
-
-        $version = (int) RuleSetVersion::where('key', $data['key'])->max('version') + 1;
-        $rs = DB::transaction(function () use ($data, $version, $request) {
-            $rs = RuleSetVersion::create($data + ['version' => $version, 'created_by' => $request->user()->id, 'published_at' => now()]);
-            app(AuditLogger::class)->record('rule_set.published', $request->user(), 'rule_set', (string) $rs->id, ['key' => $rs->key, 'version' => $version]);
-
-            return $rs;
-        });
+        [$rs] = app(RuleSetPublisher::class)->publish($data, $request->user());
 
         return response()->json($rs, 201);
     }

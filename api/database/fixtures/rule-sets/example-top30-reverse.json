@@ -1,0 +1,24 @@
+{
+  "key": "example-top30-reverse",
+  "name": "Example: top 30 in reverse order, rest by points",
+  "description": "Shows reverse_seeding: no draw for the top 30, they start from 30 down to 1.",
+  "sector": null,
+  "discipline": null,
+  "definition": {
+    "seeding_field": "fis_points",
+    "seeding_order": "asc",
+    "tie_policy": "extend_group",
+    "groups": [
+      {
+        "from": 1,
+        "to": 30,
+        "order": "reverse_seeding"
+      },
+      {
+        "from": 31,
+        "to": null,
+        "order": "by_seeding"
+      }
+    ]
+  }
+}
