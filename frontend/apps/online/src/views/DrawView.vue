@@ -148,7 +148,10 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slic
           <tr><th>Rule set hash</th><td class="hash">{{ d.evidence.rule_set_hash }}</td></tr>
           <tr><th>Commitment</th><td class="hash">{{ d.evidence.commitment ?? '–' }}</td></tr>
           <tr><th>Server secret</th><td class="hash">{{ d.evidence.server_secret ?? '–' }}</td></tr>
-          <tr><th>Outside randomness</th><td class="hash">{{ d.evidence.external.source === 'dice' ? 'dice' : 'drand' }}: {{ d.evidence.external.randomness }}</td></tr>
+          <tr><th>{{ d.evidence.external.source === 'dice' ? 'Dice random value' : 'drand random value' }}</th><td><span class="hash">{{ d.evidence.external.randomness }}</span><br />
+            <span class="muted">{{ d.evidence.external.source === 'dice'
+              ? 'SHA-256 of the dice digits as typed. It goes into the seed.'
+              : 'The random number drand published for this round: SHA-256 of the round\'s signature, so anyone can check it. It goes into the seed.' }}</span></td></tr>
           <tr><th>Seed</th><td class="hash">{{ d.evidence.seed ?? '–' }}</td></tr>
           <tr><th>Signature</th><td class="hash">{{ d.evidence.signature.algorithm }}, key {{ d.evidence.signature.key_id }}</td></tr>
         </tbody>
