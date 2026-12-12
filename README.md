@@ -16,11 +16,19 @@ docker compose up --build
 - Health: http://localhost:8080/health/ready
 - Alert emails (Mailpit): http://localhost:8025
 
-The first start runs the migrations and imports the example athletes. Creating a draw needs a
-token for an official:
+The first start runs the migrations, imports the example athletes and creates two demo users
+(`php artisan users:seed-demo`, refused when `APP_ENV=production`):
+
+| User | Role | Password |
+| --- | --- | --- |
+| `admin@fis-draw.local` | admin (can also supersede draws) | `password123!#` |
+| `official@fis-draw.local` | official (can draw) | `password123!#` |
+
+Get a 12-hour token:
 
 ```sh
-docker compose exec app php artisan user:create td@example.com --role=official
+curl -X POST http://localhost:8080/auth/token -H "Content-Type: application/json" \
+  -d '{"email":"official@fis-draw.local","password":"password123!#"}'
 ```
 
 ```sh

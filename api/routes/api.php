@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CeremonyController;
 use App\Http\Controllers\DrawController;
 use App\Http\Controllers\HealthController;
@@ -12,6 +13,8 @@ $id = '[0-9A-Za-z]{26}';
 
 Route::get('/health/live', [HealthController::class, 'live']);
 Route::get('/health/ready', [HealthController::class, 'ready']);
+
+Route::post('/auth/token', [AuthController::class, 'token'])->middleware('throttle:10,1');
 
 // The brief's endpoints.
 Route::post('/draws', [DrawController::class, 'store'])->middleware('auth:sanctum');
@@ -36,5 +39,6 @@ Route::middleware('auth:sanctum')->group(function () use ($id) {
 
     Route::post('/rule-sets', [MetaController::class, 'storeRuleSet']);
     Route::get('/operations', OperationsController::class);
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', fn (Request $r) => $r->user()->only('id', 'name', 'email', 'role'));
 });
