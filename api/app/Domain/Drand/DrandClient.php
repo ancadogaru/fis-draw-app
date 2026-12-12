@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Domain\Drand;
+
+use Illuminate\Http\Client\Factory as Http;
+use Throwable;
+
+/**
+ * Fetches rounds from the drand quicknet beacon (League of Entropy).
+ * Tries each configured relay in turn, retrying up to 3 times over about 10 seconds.
+ * Checks that randomness = SHA-256(signature), as drand defines it.
+ */
+final class DrandClient
+{
+    public function __construct(
+        private readonly Http $http,
+        /** @var list<string> */
+        private readonly array $relays,
+        private readonly string $chainHash,
+        private readonly int $genesis,
+        private readonly int $period,
+    ) {}
+
+    public static function fromConfig(): self
+    {
+        $c = config('draw.drand');
+
+        return new self(app(Http::class), $c['relays'], $c['chain_hash'], $c['genesis_time'], $c['period']);
+    }
+
+    public function chainHash(): string
+    {
+        return $this->chainHash;
+    }
+
+    /** First round published strictly after the given Unix time (in seconds, may be fractional). */
+    public function roundAfter(float $unixTime): int
+    {
+        return (int) floor(($unixTime - $this->genesis) / $this->period) + 2;
+    }
+
+    public function roundTime(int $round): int
+    {
+        return $this->genesis + ($round - 1) * $this->period;
+    }
+
+    public function latest(): DrandRound
+    {
+        return $this->fetch('latest');
+    }
+
+    public function round(int $round): DrandRound
+    {
+        return $this->fetch((string) $round);
+    }
+
+    private function fetch(string $which): DrandRound
+    {
+        $errors = [];
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            foreach ($this->relays as $relay) {
+                try {
+                    $res = $this->http->timeout(3)->acceptJson()
+                        ->get(rtrim($relay, '/')."/{$this->chainHash}/public/{$which}");
+                    if (! $res->successful()) {
+                        $errors[] = "$relay: HTTP {$res->status()}";
+
+                        continue;
+                    }
+
+                    return DrandRound::fromArray($res->json(), $this->chainHash);
+                } catch (Throwable $e) {
+                    $errors[] = "$relay: ".$e->getMessage();
+                }
+            }
+            if ($attempt < 2) {
+                usleep(500_000);
+            }
+        }
+
+        throw new DrandUnavailable('drand unreachable: '.implode('; ', array_slice($errors, -3)));
+    }
+}
