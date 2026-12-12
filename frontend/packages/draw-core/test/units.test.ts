@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DrawInputError, RandomStream, canonicalJson, draw, exportHashMatches, normalizeStartList,
+  points, resolveRuleSet, sealExport, sortKey, type OfflineExport,
+} from '../src'
+
+const SEED = 'a3f1c2d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
+
+describe('canonicalJson', () => {
+  it('sorts keys, strips whitespace and escapes like PHP', () => {
+    expect(canonicalJson({ b: { c: 'é/"q' }, a: [1, 'x', null, true] })).toBe('{"a":[1,"x",null,true],"b":{"c":"é/\\"q"}}')
+    expect(canonicalJson('a\nb\u001f')).toBe('"a\\nb\\u001f"')
+  })
+  it('refuses floats', () => expect(() => canonicalJson({ p: 1.5 })).toThrow(TypeError))
+})
+
+describe('points', () => {
+  it.each([
+    [0.125, '0.13'], [12.3, '12.30'], [400, '400.00'], ['5.005', '5.01'], [0, '0.00'], [-1.005, '-1.01'], [1e-7, '0.00'],
+  ])('%s -> %s', (input, out) => expect(points(input)).toBe(out))
+  it('sortKey reads hundredths', () => {
+    expect(sortKey('12.30')).toBe(1230)
+    expect(sortKey(3)).toBe(3)
+    expect(sortKey(undefined)).toBeNull()
+  })
+})
+
+describe('normalizeStartList', () => {
+  it('keeps only present values and omits an empty seeding', () => {
+    const [a, b] = normalizeStartList([
+      { fis_code: 2, name: ' B ', nation: 'aut', birth_year: '2001', fis_points: 12.3, wc_points: null },
+      { fis_code: '1', name: 'A', nation: 'SUI', birth_year: 2000 },
+    ])
+    expect(a).toEqual({ fis_code: '1', name: 'A', nation: 'SUI', birth_year: 2000 })
+    expect(b).toEqual({ fis_code: '2', name: 'B', nation: 'AUT', birth_year: 2001, seeding: { fis_points: '12.30' } })
+  })
+})
+
+describe('RandomStream', () => {
+  it('stays in range and keeps every item', () => {
+    const s = RandomStream.fromHex(SEED)
+    for (let i = 0; i < 1000; i++) expect(s.uniform(7)).toBeLessThan(7)
+    expect([...s.shuffle([1, 2, 3, 4, 5])].sort()).toEqual([1, 2, 3, 4, 5])
+  })
+  it('refuses a short seed', () => expect(() => new RandomStream(new Uint8Array(3))).toThrow(RangeError))
+})
+
+describe('resolveRuleSet and draw', () => {
+  it('refuses non-contiguous groups', () => {
+    expect(() => resolveRuleSet(null, [{ from: 1, to: 7 }, { from: 9, to: null }])).toThrow(DrawInputError)
+  })
+  it('reject policy refuses a boundary tie', () => {
+    const athletes = normalizeStartList(Array.from({ length: 10 }, (_, i) => ({
+      fis_code: String(6540001 + i), name: 'A' + i, nation: 'AUT', birth_year: 1999, fis_points: i === 7 ? 21 : (i + 1) * 3,
+    })))
+    expect(() => draw(athletes, resolveRuleSet({ tie_policy: 'reject' }), SEED)).toThrow(/boundary of group 1/)
+  })
+})
+
+describe('offline export', () => {
+  it('seals and detects any change', () => {
+    const sealed = sealExport({ format: 'fis-draw-offline/1', operator: 'TD' } as unknown as Omit<OfflineExport, 'export_hash'>)
+    expect(exportHashMatches(sealed)).toBe(true)
+    expect(exportHashMatches({ ...sealed, operator: 'Someone else' })).toBe(false)
+  })
+})
