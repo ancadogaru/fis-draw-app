@@ -10,16 +10,16 @@ describe('PressClock', () => {
     vi.setSystemTime(new Date(2027, 0, 9, 10, 0, 0, 0)) // the device clock
     const serverTime = new Date(2027, 0, 9, 10, 0, 5, 0).toISOString() // the server is 5 s ahead
     const w = mount(PressClock, { props: { serverTime, pressedAt: null } })
-    expect(w.find('.time').text()).toBe('10:00:05.0')
-    expect(w.find('.label').text()).toBe('Live time')
+    expect(w.find('.time').text()).toBe('10:00:05.000')
+    expect(w.find('.label').text()).toBe('Time of day')
 
-    await vi.advanceTimersByTimeAsync(1300)
-    expect(w.find('.time').text()).toBe('10:00:06.3')
+    await vi.advanceTimersByTimeAsync(1302) // 42 ticks of 31 ms
+    expect(w.find('.time').text()).toBe('10:00:06.302')
 
     const pressedAt = new Date(2027, 0, 9, 10, 0, 6, 420).toISOString()
     await w.setProps({ pressedAt })
     await vi.advanceTimersByTimeAsync(2000)
-    expect(w.find('.time').text()).toBe('10:00:06.4')
+    expect(w.find('.time').text()).toBe('10:00:06.420')
     expect(w.find('.label').text()).toBe('Button pressed at')
     expect(w.text()).toContain('not part of the draw')
   })
