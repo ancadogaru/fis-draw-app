@@ -123,14 +123,14 @@ function submit() {
   <section class="card">
     <h2>Competition</h2>
     <div class="row">
-      <div><label>Name</label><input v-model="competition.name" placeholder="Example GS" /></div>
-      <div><label>Codex</label><input v-model="competition.codex" placeholder="0042" /></div>
-      <div><label>Place</label><input v-model="competition.place" /></div>
-      <div><label>Date</label><input v-model="competition.date" type="date" /></div>
+      <div><label>Competition name</label><input v-model="competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /><small class="hint">As on the FIS calendar. Shown on the big screen and the protocol.</small></div>
+      <div><label>FIS codex</label><input v-model="competition.codex" placeholder="e.g. 0042" /><small class="hint">The race number from the FIS calendar. One official draw per codex and date.</small></div>
+      <div><label>Venue (resort)</label><input v-model="competition.place" placeholder="e.g. Sinaia" /><small class="hint">Where the race is held. For display only.</small></div>
+      <div><label>Race date</label><input v-model="competition.date" type="date" /><small class="hint">The day of the race, not of the draw.</small></div>
     </div>
     <div class="row">
-      <div><label>Mode</label>
-        <select v-model="mode"><option value="test">Test (never public)</option><option value="official">Official</option></select></div>
+      <div><label>Draw type</label>
+        <select v-model="mode"><option value="test">Test: practice only, never public</option><option value="official">Official: the real start order</option></select></div>
       <div><label>Rule set</label>
         <select v-model="ruleSetId">
           <option value="">Default: groups 1-7, 8-15, rest (FIS points)</option>

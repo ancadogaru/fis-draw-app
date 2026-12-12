@@ -25,3 +25,5 @@ input, select, textarea { font: inherit; padding: .4rem .5rem; border: 1px solid
 .notice.warn { background: #fff8e8; border-color: #f0c36d; } .notice.bad { background: #fdecec; border-color: #f0a3a3; } .notice.ok { background: #eaf6ee; border-color: #9fd3ae; }
 .muted { color: var(--muted); }
 tr.group-start td { border-top: 2px solid var(--fis-blue); }
+
+.hint { display: block; color: #6a7584; font-size: .8rem; margin-top: .2rem; }

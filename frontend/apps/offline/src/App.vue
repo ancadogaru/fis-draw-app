@@ -146,18 +146,18 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString() :
     <section v-if="s.phase === 'setup'" class="card">
       <h2>1. Competition and start list</h2>
       <div class="grid">
-        <label>Name <input v-model="s.competition.name" placeholder="Example GS" /></label>
-        <label>Codex <input v-model="s.competition.codex" placeholder="0042" /></label>
-        <label>Place <input v-model="s.competition.place" /></label>
-        <label>Date <input v-model="s.competition.date" type="date" /></label>
-        <label>Mode
-          <select v-model="s.mode"><option value="official">Official</option><option value="test">Test (never public)</option></select>
+        <label>Competition name <input v-model="s.competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /><small>As on the FIS calendar.</small></label>
+        <label>FIS codex <input v-model="s.competition.codex" placeholder="e.g. 0042" /><small>The race number from the FIS calendar.</small></label>
+        <label>Venue (resort) <input v-model="s.competition.place" placeholder="e.g. Sinaia" /><small>Where the race is held. Display only.</small></label>
+        <label>Race date <input v-model="s.competition.date" type="date" /><small>The day of the race, not of the draw.</small></label>
+        <label>Draw type
+          <select v-model="s.mode"><option value="official">Official: the real start order</option><option value="test">Test: practice only, never public</option></select>
         </label>
         <label>Rule set
           <select v-model="ruleSetKey"><option v-for="r in RULE_SETS" :key="r.key" :value="r.key">{{ r.name }}</option></select>
         </label>
-        <label>Operator (TD) <input v-model="s.operator" /></label>
-        <label>Witness <input v-model="s.witness" /></label>
+        <label>Technical Delegate (TD) <input v-model="s.operator" placeholder="Full name" /><small>Signs the protocol.</small></label>
+        <label>Witness <input v-model="s.witness" placeholder="Full name" /><small>Watches the dice and the press; co-signs.</small></label>
       </div>
       <h3>Start list ({{ s.athletes.length }} athletes)</h3>
       <p class="muted">Paste from a spreadsheet, header line first: fis_code; name; nation; birth_year; then fis_points or another seeding column.</p>
@@ -222,7 +222,7 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString() :
 
       <div class="card">
         <h2>Draw protocol <span v-if="s.mode === 'test'" class="tag">TEST</span></h2>
-        <p>{{ s.competition.name }} · {{ s.competition.codex }} · {{ s.competition.place }} · {{ s.competition.date }}</p>
+        <p>{{ s.competition.name }} · Codex {{ s.competition.codex }} · {{ s.competition.place }} · Race date {{ s.competition.date }}</p>
         <table class="kv">
           <tr><th>Rule set</th><td>{{ s.rule_set?.name }}</td></tr>
           <tr><th>Window opened</th><td>{{ time(s.window_opened_at) }}</td></tr>
@@ -270,6 +270,7 @@ main { max-width: 980px; margin: 1.2rem auto; padding: 0 1rem; }
 .card { background: #fff; border: 1px solid #dde3ea; border-radius: 6px; padding: 1rem 1.3rem; margin-bottom: 1rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .7rem 1rem; }
 label { display: flex; flex-direction: column; font-size: .85rem; color: #4a5565; gap: .2rem; }
+label small { color: #6a7584; font-size: .75rem; }
 label.check { flex-direction: row; align-items: center; font-size: 1rem; color: inherit; }
 input, select, textarea { font: inherit; padding: .4rem .5rem; border: 1px solid #c3ccd7; border-radius: 4px; width: 100%; }
 input.short { width: 8rem; }
