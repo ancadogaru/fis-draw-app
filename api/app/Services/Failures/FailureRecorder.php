@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Services\Failures;
+
+use App\Models\DrawFailure;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Records every draw attempt that did not reach a committed row.
+ *
+ * The record goes to the draw_failures table. If the database itself is what
+ * failed, it goes as one JSON line to storage/spool/failures.jsonl (a mounted
+ * volume) and to stderr; the scheduler replays the spool once the database is
+ * back. Nothing about a failed draw lives only in memory.
+ */
+class FailureRecorder
+{
+    public function record(string $stage, Throwable $e, array $context = []): string
+    {
+        $row = [
+            'id' => strtolower((string) Str::ulid()),
+            'occurred_at' => now()->format('Y-m-d H:i:s.u'),
+            'stage' => $stage,
+            'mode' => $context['mode'] ?? null,
+            'request_id' => request()?->attributes->get('request_id'),
+            'user_id' => $context['user_id'] ?? null,
+            'error_class' => $e::class,
+            'message' => Str::limit($e->getMessage(), 2000),
+            'payload_hash' => $context['payload_hash'] ?? null,
+            'ceremony_id' => $context['ceremony_id'] ?? null,
+        ];
+
+        Log::error('draw.failed', $row);
+
+        try {
+            // Callers record after the draw's transaction has rolled back.
+            DrawFailure::create($row);
+        } catch (Throwable $dbError) {
+            $this->spool($row + ['spool_reason' => $dbError->getMessage()]);
+        }
+
+        return $row['id'];
+    }
+
+    public static function spoolPath(): string
+    {
+        return storage_path('spool/failures.jsonl');
+    }
+
+    private function spool(array $row): void
+    {
+        $dir = dirname(self::spoolPath());
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $line = json_encode($row, JSON_UNESCAPED_SLASHES)."\n";
+        $ok = @file_put_contents(self::spoolPath(), $line, FILE_APPEND | LOCK_EX);
+        // stderr always gets it, so the log store has it even if the volume is gone.
+        file_put_contents('php://stderr', 'DRAW_FAILURE_SPOOL '.$line);
+        if ($ok === false) {
+            Log::critical('draw.failure_spool_unwritable', $row);
+        }
+    }
+
+    /** Move spooled failures into the database. Returns the number replayed. */
+    public function replaySpool(): int
+    {
+        $path = self::spoolPath();
+        if (! is_file($path) || filesize($path) === 0) {
+            return 0;
+        }
+        $fh = fopen($path, 'c+');
+        flock($fh, LOCK_EX);
+        $lines = array_filter(explode("\n", stream_get_contents($fh)));
+        $count = 0;
+        foreach ($lines as $line) {
+            $row = json_decode($line, true);
+            unset($row['spool_reason']);
+            DrawFailure::firstOrCreate(['id' => $row['id']], $row + ['replayed_from_spool' => true]);
+            $count++;
+        }
+        ftruncate($fh, 0);
+        flock($fh, LOCK_UN);
+        fclose($fh);
+
+        return $count;
+    }
+}

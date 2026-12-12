@@ -17,6 +17,8 @@ class Draw extends Model
 
     protected $guarded = [];
 
+    protected $dateFormat = 'Y-m-d H:i:s.u';
+
     protected $hidden = [];
 
     protected function casts(): array
@@ -28,6 +30,8 @@ class Draw extends Model
             'groups' => 'array',
             'external_round' => 'integer',
             'created_at' => 'datetime:Y-m-d\TH:i:s.uP',
+            'drawn_at' => 'datetime',
+            'details' => 'array',
         ];
     }
 

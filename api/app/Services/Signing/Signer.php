@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Services\Signing;
+
+use App\Domain\Draw\CanonicalJson;
+use RuntimeException;
+
+/**
+ * Signs the evidence bundle of a draw with ECDSA P-256 (SHA-256).
+ *
+ * Locally the key is a PEM file generated on first use in storage/app/keys.
+ * In production the private key lives in AWS KMS (ECC_NIST_P256, SIGN_VERIFY)
+ * and never leaves it; a KMS-backed implementation replaces this class.
+ * The signature proves FIS issued the record; the commit-reveal proves the record is fair.
+ */
+class Signer
+{
+    private ?\OpenSSLAsymmetricKey $key = null;
+
+    public function __construct(private readonly string $keyPath) {}
+
+    public static function fromConfig(): self
+    {
+        return new self(config('draw.signing.key_path'));
+    }
+
+    /** @return array{signature: string, key_id: string} */
+    public function sign(array $bundle): array
+    {
+        $ok = openssl_sign(CanonicalJson::encode($bundle), $sig, $this->privateKey(), OPENSSL_ALGO_SHA256);
+        if (! $ok) {
+            throw new RuntimeException('Signing failed: '.openssl_error_string());
+        }
+
+        return ['signature' => base64_encode($sig), 'key_id' => $this->keyId()];
+    }
+
+    public function verify(array $bundle, string $signatureB64): bool
+    {
+        return openssl_verify(CanonicalJson::encode($bundle), base64_decode($signatureB64), $this->publicKeyPem(), OPENSSL_ALGO_SHA256) === 1;
+    }
+
+    public function publicKeyPem(): string
+    {
+        return openssl_pkey_get_details($this->privateKey())['key'];
+    }
+
+    public function keyId(): string
+    {
+        $pem = $this->publicKeyPem();
+        $der = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $pem));
+
+        return substr(hash('sha256', $der), 0, 16);
+    }
+
+    private function privateKey(): \OpenSSLAsymmetricKey
+    {
+        if ($this->key) {
+            return $this->key;
+        }
+        if (! is_file($this->keyPath)) {
+            $this->generate();
+        }
+        $key = openssl_pkey_get_private(file_get_contents($this->keyPath));
+        if (! $key) {
+            throw new RuntimeException('Cannot read the signing key.');
+        }
+
+        return $this->key = $key;
+    }
+
+    private function generate(): void
+    {
+        $dir = dirname($this->keyPath);
+        if (! is_dir($dir)) {
+            mkdir($dir, 0700, true);
+        }
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        openssl_pkey_export($key, $pem);
+        $tmp = $this->keyPath.'.'.getmypid();
+        file_put_contents($tmp, $pem);
+        chmod($tmp, 0600);
+        // If two processes race, the first rename wins and both then read the same key.
+        if (! is_file($this->keyPath)) {
+            rename($tmp, $this->keyPath);
+        } else {
+            unlink($tmp);
+        }
+    }
+}

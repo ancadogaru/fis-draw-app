@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Services\Audit;
+
+use App\Domain\Draw\CanonicalJson;
+use App\Models\AuditEvent;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Appends to the hash-chained audit trail. Call it inside the same transaction as
+ * the action it records, so the action and its audit event commit or fail together.
+ */
+class AuditLogger
+{
+    public const GENESIS = '0000000000000000000000000000000000000000000000000000000000000000';
+
+    public function record(string $action, ?User $actor, ?string $subjectType = null, ?string $subjectId = null, array $details = [], ?string $actorLabel = null): AuditEvent
+    {
+        return DB::transaction(function () use ($action, $actor, $subjectType, $subjectId, $details, $actorLabel) {
+            // Lock the chain head so two writers cannot both chain onto it.
+            $prev = DB::table('audit_events')->orderByDesc('id')->lockForUpdate()->value('row_hash') ?? self::GENESIS;
+
+            $row = [
+                'occurred_at' => now()->format('Y-m-d H:i:s.u'),
+                'actor_id' => $actor?->id,
+                'actor_label' => $actorLabel ?? $actor?->email,
+                'action' => $action,
+                'subject_type' => $subjectType,
+                'subject_id' => $subjectId,
+                'details' => $details === [] ? null : $details,
+                'request_id' => request()?->attributes->get('request_id'),
+            ];
+            $row['prev_hash'] = $prev;
+            $row['row_hash'] = self::hashRow($prev, $row);
+
+            return AuditEvent::create($row);
+        });
+    }
+
+    public static function hashRow(string $prevHash, array $row): string
+    {
+        $payload = [
+            'occurred_at' => (string) $row['occurred_at'],
+            'actor_id' => $row['actor_id'] === null ? null : (int) $row['actor_id'],
+            'actor_label' => $row['actor_label'],
+            'action' => $row['action'],
+            'subject_type' => $row['subject_type'],
+            'subject_id' => $row['subject_id'],
+            'details' => self::normalize($row['details']),
+            'request_id' => $row['request_id'],
+        ];
+
+        return hash('sha256', $prevHash.CanonicalJson::encode($payload));
+    }
+
+    /** Floats become strings so the canonical form is stable across reads. */
+    private static function normalize(mixed $v): mixed
+    {
+        if (is_array($v)) {
+            return array_map(self::normalize(...), $v);
+        }
+
+        return is_float($v) ? (string) $v : $v;
+    }
+
+    /**
+     * Walk the chain. Returns null when intact, or the id of the first broken row.
+     */
+    public function verify(): ?int
+    {
+        $prev = self::GENESIS;
+        foreach (DB::table('audit_events')->orderBy('id')->lazyById(500) as $row) {
+            $data = (array) $row;
+            $data['details'] = $row->details === null ? null : json_decode($row->details, true);
+            $data['occurred_at'] = (new \DateTimeImmutable($row->occurred_at))->format('Y-m-d H:i:s.u');
+            if ($row->prev_hash !== $prev || self::hashRow($prev, $data) !== $row->row_hash) {
+                return (int) $row->id;
+            }
+            $prev = $row->row_hash;
+        }
+
+        return null;
+    }
+
+    public function head(): ?string
+    {
+        return DB::table('audit_events')->orderByDesc('id')->value('row_hash');
+    }
+}

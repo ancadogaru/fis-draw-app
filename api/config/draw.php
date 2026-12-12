@@ -12,6 +12,16 @@ return [
         )))),
     ],
 
+    'signing' => [
+        'key_path' => env('SIGNING_KEY_PATH', storage_path('app/keys/draw-signing.pem')),
+    ],
+
+    'ceremony' => [
+        'window_minutes' => (int) env('CEREMONY_WINDOW_MINUTES', 10),
+        // How long the press waits for the first drand round after it (rounds come every 3 s).
+        'reveal_wait_seconds' => (int) env('CEREMONY_REVEAL_WAIT_SECONDS', 10),
+    ],
+
     'fis_api' => [
         'base_url' => env('FIS_API_URL', 'https://api.fis-ski.com'),
         'token' => env('FIS_API_TOKEN'),
