@@ -71,6 +71,7 @@ paths:
   /draws/{id}/verify:
     get:
       summary: Recompute a stored draw on the server
+      security: [{}, { bearerAuth: [] }]
       description: The same checks tools/verify.py runs. Manual draws report verified false, with the reason.
       parameters:
         - { $ref: '#/components/parameters/Id' }
@@ -196,6 +197,7 @@ paths:
   /ceremonies/{id}:
     get:
       summary: Ceremony state for the big screen (public; poll every second)
+      security: [{}, { bearerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/Id' }
       responses:
@@ -242,6 +244,7 @@ paths:
     get:
       summary: Fetch a stored draw
       operationId: getDraw
+      security: [{}, { bearerAuth: [] }]
       description: Public. Test draws are visible only with an official's token; anyone else gets 404.
       parameters:
         - name: id
@@ -321,7 +324,7 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      description: Sanctum token, created with `php artisan user:create <email> --role=official`.
+      description: 'Sanctum token from POST /auth/token. Optional on public reads: with it, the person who can draw also sees unconfirmed and test draws.'
   responses:
     Error:
       description: Error

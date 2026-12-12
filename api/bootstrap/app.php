@@ -20,7 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(RequestId::class);
-        $middleware->statefulApi();
+        // Bearer tokens only, no cookie sessions: no statefulApi(), so a browser
+        // calling from the same origin (Swagger UI, the Vue app) needs no CSRF token.
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => true);
