@@ -146,16 +146,16 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString() :
     <section v-if="s.phase === 'setup'" class="card">
       <h2>1. Competition and start list</h2>
       <div class="grid">
-        <label>Competition name <input v-model="s.competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /><small>As on the FIS calendar.</small></label>
-        <label>FIS codex <input v-model="s.competition.codex" placeholder="e.g. 0042" /><small>The race number from the FIS calendar.</small></label>
+        <label>Competition name <input v-model="s.competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /></label>
+        <label>FIS codex <input v-model="s.competition.codex" placeholder="e.g. 0042" /></label>
         <label>Draw type
           <select v-model="s.mode"><option value="official">Official: the real start order</option><option value="test">Test: practice only, never public</option></select>
         </label>
         <label>Rule set
           <select v-model="ruleSetKey"><option v-for="r in RULE_SETS" :key="r.key" :value="r.key">{{ r.name }}</option></select>
         </label>
-        <label>Technical Delegate (TD) <input v-model="s.operator" placeholder="Full name" /><small>Signs the protocol.</small></label>
-        <label>Witness <input v-model="s.witness" placeholder="Full name" /><small>Watches the dice and the press; co-signs.</small></label>
+        <label>Technical Delegate (TD) <input v-model="s.operator" placeholder="Full name" /></label>
+        <label>Witness <input v-model="s.witness" placeholder="Full name" /></label>
       </div>
       <h3>Start list ({{ s.athletes.length }} athletes)</h3>
       <p class="muted">Paste from a spreadsheet, header line first: fis_code; name; nation; birth_year; then fis_points or another seeding column.</p>

@@ -134,8 +134,8 @@ function submit() {
   <section class="card">
     <h2>Competition</h2>
     <div class="row">
-      <div><label>Competition name</label><input v-model="competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /><small class="hint">As on the FIS calendar. Shown on the big screen and the protocol.</small></div>
-      <div><label>FIS codex</label><input v-model="competition.codex" placeholder="e.g. 0042" /><small class="hint">The race number from the FIS calendar. One official draw per codex per season.</small></div>
+      <div><label>Competition name</label><input v-model="competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /></div>
+      <div><label>FIS codex</label><input v-model="competition.codex" placeholder="e.g. 0042" /></div>
     </div>
     <div class="row">
       <div><label>Draw type</label>
@@ -176,13 +176,13 @@ function submit() {
   <p v-if="error" class="notice bad">{{ error }}</p>
   <p v-if="ceremony" class="start-row">
     <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
-    <small class="hint">Locks the start list and the rule set and publishes the commitment.</small>
+    
   </p>
   <template v-else>
     <PressClock :server-time="null" :pressed-at="pressedAt" large />
     <p class="start-row">
       <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
-      <small class="hint">One press draws the start order.</small>
+      
     </p>
   </template>
 </template>
