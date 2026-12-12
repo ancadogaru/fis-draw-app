@@ -136,7 +136,7 @@ function submit() {
     </div>
     <div class="row">
       <div><label>Draw type</label>
-        <select v-model="mode"><option value="test">Test: practice only, never public</option><option value="official">Official: the real start order</option></select></div>
+        <select v-model="mode"><option value="test">Test</option><option value="official">Official</option></select></div>
       <div><label>Rule set</label>
         <select v-model="ruleSetId">
           <option value="">Default: groups 1-7, 8-15, rest (FIS points)</option>

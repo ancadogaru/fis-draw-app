@@ -149,7 +149,7 @@ const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString() :
         <label>Competition name <input v-model="s.competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /></label>
         <label>FIS codex <input v-model="s.competition.codex" placeholder="e.g. 0042" /></label>
         <label>Draw type
-          <select v-model="s.mode"><option value="official">Official: the real start order</option><option value="test">Test: practice only, never public</option></select>
+          <select v-model="s.mode"><option value="official">Official</option><option value="test">Test</option></select>
         </label>
         <label>Rule set
           <select v-model="ruleSetKey"><option v-for="r in RULE_SETS" :key="r.key" :value="r.key">{{ r.name }}</option></select>
