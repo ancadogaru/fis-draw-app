@@ -7,7 +7,6 @@ use App\Http\Controllers\DrawController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MetaController;
 use App\Http\Controllers\OperationsController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 $id = '[0-9A-Za-z]{26}';
@@ -45,5 +44,4 @@ Route::middleware('auth:sanctum')->group(function () use ($id) {
     Route::get('/audit-events', [AuditEventController::class, 'index']);
     Route::get('/audit-events/actors', [AuditEventController::class, 'actors']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
-    Route::get('/me', fn (Request $r) => $r->user()->only('id', 'name', 'email', 'role'));
 });

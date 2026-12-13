@@ -49,9 +49,9 @@ log "switching current -> $SHA"
 ln -sfn "$REL" "$ROOT/current.next"
 mv -Tf "$ROOT/current.next" "$ROOT/current"
 
-log "reloading PHP-FPM and restarting the worker and scheduler"
+log "reloading PHP-FPM and restarting the scheduler"
 sudo /usr/bin/systemctl reload "$PHP-fpm"
-sudo /usr/bin/systemctl restart fis-draw-worker fis-draw-scheduler
+sudo /usr/bin/systemctl restart fis-draw-scheduler
 
 log "health check"
 ok=0
@@ -65,7 +65,7 @@ if [ "$ok" != 1 ]; then
     log "rolling back to $(basename "$PREVIOUS")"
     ln -sfn "$PREVIOUS" "$ROOT/current.next" && mv -Tf "$ROOT/current.next" "$ROOT/current"
     sudo /usr/bin/systemctl reload "$PHP-fpm"
-    sudo /usr/bin/systemctl restart fis-draw-worker fis-draw-scheduler
+    sudo /usr/bin/systemctl restart fis-draw-scheduler
   fi
   exit 1
 fi

@@ -1,4 +1,4 @@
-# One image for the API, the queue worker and the scheduler: one build, one version per deploy.
+# One image for the API and the scheduler: one build, one version per deploy.
 FROM composer:2 AS vendor
 WORKDIR /app
 COPY api/composer.json api/composer.lock ./

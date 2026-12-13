@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PressClock from '../components/PressClock.vue'
 import { api, ApiError, newIdempotencyKey } from '../lib/api'
-import { parseStartList } from '../lib/csv'
+import { parseStartList } from '@fis-draw/draw-core'
 import { forget, loadPending, remember, type PendingRequest } from '../lib/pending'
 import type { AthleteRow, RuleSetVersion } from '../lib/types'
 

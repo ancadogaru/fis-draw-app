@@ -40,7 +40,7 @@ DB_HOST=127.0.0.1           # production: the Infomaniak MySQL host
 DB_DATABASE=fis_draw
 DB_USERNAME=fis_app
 DB_PASSWORD=...
-QUEUE_CONNECTION=database
+QUEUE_CONNECTION=sync       # no jobs are queued; there is no queue worker
 MAIL_MAILER=smtp            # plus the SMTP settings for alert emails
 ```
 
@@ -54,13 +54,13 @@ cp deploy/linux/php-fpm-fis-draw.conf /etc/php/8.4/fpm/pool.d/fis-draw.conf
 cp deploy/linux/nginx-fis-draw.conf /etc/nginx/sites-available/fis-draw
 ln -s /etc/nginx/sites-available/fis-draw /etc/nginx/sites-enabled/ && rm -f /etc/nginx/sites-enabled/default
 cp deploy/linux/systemd/*.service /etc/systemd/system/ && systemctl daemon-reload
-systemctl enable fis-draw-worker fis-draw-scheduler
+systemctl enable fis-draw-scheduler
 visudo -cf deploy/linux/sudoers-fisdraw && install -m 440 deploy/linux/sudoers-fisdraw /etc/sudoers.d/fisdraw
 systemctl restart php8.4-fpm nginx
 ```
 
 TLS: `apt-get install -y certbot python3-certbot-nginx && certbot --nginx -d <host>`.
-The worker and scheduler start working after the first deploy creates `/srv/fis-draw/current`.
+The scheduler starts working after the first deploy creates `/srv/fis-draw/current`.
 
 ## 5. GitHub
 
@@ -81,6 +81,6 @@ environments, limits production to master, and protects master.
 
 `deploy/linux/deploy.sh <sha>`: unpack into `releases/<sha>`, link the shared `.env` and
 storage, cache config and routes, migrate, switch the `current` symlink atomically, reload
-PHP-FPM, restart the worker and scheduler, check `/health/ready`, and put the previous
+PHP-FPM, restart the scheduler, check `/health/ready`, and put the previous
 release back if the check fails. The last 5 releases are kept for a manual rollback:
 `ln -sfn /srv/fis-draw/releases/<old-sha> /srv/fis-draw/current` and the same reload.

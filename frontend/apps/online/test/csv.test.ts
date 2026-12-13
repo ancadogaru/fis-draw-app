@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseStartList } from '../src/lib/csv'
+import { parseStartList } from '@fis-draw/draw-core'
 
 describe('parseStartList', () => {
   it('reads semicolon, tab or comma lists with a header', () => {

@@ -12,8 +12,8 @@ one plain Ubuntu 24.04 instance per environment (dev, staging, production), set 
 draws a season, so one machine is plenty.
 
 - Data and company stay in Switzerland: no US parent, so the US CLOUD Act does not reach it.
-- Each instance runs nginx (TLS from Let's Encrypt), PHP-FPM 8.4 and two systemd services, the
-  queue worker and the scheduler. systemd restarts them if they stop.
+- Each instance runs nginx (TLS from Let's Encrypt), PHP-FPM 8.4 and one systemd service, the
+  scheduler (monitors, alerts, failure replay, audit anchors). systemd restarts it if it stops.
 - Each instance has a floating IP, so the DNS name stays the same if the machine is replaced.
 - **Production database:** Infomaniak Database Service, MySQL Essential (1 vCPU, 4 GB, 80 GB,
   one node, automatic backups). Dev and staging run MySQL on the instance itself.
@@ -40,7 +40,7 @@ flowchart LR
   Teams[Teams / public verify page] -->|HTTPS| VM
   Uptime[Better Stack Uptime<br/>3 locations, 30 s] -->|GET /health/ready + test draw| VM
   subgraph Infomaniak Public Cloud, Switzerland
-    VM[Production instance<br/>nginx, PHP-FPM, worker, scheduler<br/>floating IP] --> DB[(MySQL Essential<br/>automatic backups)]
+    VM[Production instance<br/>nginx, PHP-FPM, scheduler<br/>floating IP] --> DB[(MySQL Essential<br/>automatic backups)]
     VM -->|hourly audit head, nightly dump| S3[(S3 object storage<br/>Object Lock)]
   end
   VM -->|logs| BSL[Better Stack Logs]
@@ -163,7 +163,7 @@ nginx and Laravel logs, CPU, memory and disk) plus the app's own monitors.
 
 The app's monitors (`php artisan monitors:check`, every 30 s from the scheduler) deduplicate:
 2 failures open one incident, each recipient gets one message per channel (enforced by a unique
-index, so two workers cannot both send it), one reminder follows after 30 minutes if nobody
+index, so two scheduler runs cannot both send it), one reminder follows after 30 minutes if nobody
 acknowledged it, and 3 consecutive passes resolve it with one "resolved" message. The next
 failure opens a new incident.
 
@@ -174,7 +174,7 @@ network, their login and the whole path end to end.
 
 | Failure | Detected by | Effect | Response |
 | --- | --- | --- | --- |
-| PHP-FPM, worker or scheduler stops | systemd, Better Stack | Seconds | systemd restarts it |
+| PHP-FPM or the scheduler stops | systemd, Better Stack | Seconds | systemd restarts it |
 | Production instance fails | External monitor | Service down | Rebuild from the last snapshot and move the floating IP (about 30 min). On race day the TD uses the offline backup |
 | Bad deploy | `deploy.sh` health check, pipeline smoke test, synthetic draw | Draws fail | Automatic return to the previous release; the change freeze prevents this on race mornings |
 | Database unreachable | `/health/ready` | Errors until it is back | Infomaniak restores the single node, or we restore from backup; the TD's client retries with the same `Idempotency-Key`, so a lost response never becomes a second draw |

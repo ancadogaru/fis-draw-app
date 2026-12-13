@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Ceremony extends Model
 {
@@ -27,11 +26,6 @@ class Ceremony extends Model
             'triggered_at' => 'datetime',
             'drand_round' => 'integer',
         ];
-    }
-
-    public function draw(): BelongsTo
-    {
-        return $this->belongsTo(Draw::class);
     }
 
     public function isTest(): bool
