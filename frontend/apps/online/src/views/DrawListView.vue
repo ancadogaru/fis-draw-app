@@ -23,7 +23,6 @@ onMounted(load)
 
 <template>
   <h1>Draws</h1>
-  <p class="muted" v-if="!canDraw()">Only draws the Technical Delegate has confirmed are listed here.</p>
   <section class="card">
     <form class="row" @submit.prevent="load">
       <input v-model="codex" placeholder="Filter by competition codex" />
