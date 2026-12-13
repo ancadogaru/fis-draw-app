@@ -59,7 +59,7 @@ services:
     depends_on:
       init: { condition: service_completed_successfully }
 
-  # Scheduler (same image): monitors every 30 s, failure spool replay, ceremony windows, audit anchors.
+  # Scheduler (same image): monitors every 30 s, failure spool replay, audit anchors.
   scheduler:
     image: fis-draw-app:local
     restart: unless-stopped

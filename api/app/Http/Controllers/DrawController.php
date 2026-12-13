@@ -7,7 +7,6 @@ use App\Http\Requests\StoreManualDrawRequest;
 use App\Http\Requests\SupersedeDrawRequest;
 use App\Http\Resources\DrawResource;
 use App\Models\Draw;
-use App\Services\Ceremony\CeremonyService;
 use App\Services\DrawAcknowledger;
 use App\Services\DrawConflict;
 use App\Services\DrawService;
@@ -65,8 +64,8 @@ class DrawController extends Controller
         return response()->json(['id' => $draw->id] + $verifier->verify($draw));
     }
 
-    /** Redraw: one-shot by default, or a new ceremony (new commitment and window) with "ceremony": true. */
-    public function supersede(SupersedeDrawRequest $request, string $id, DrawService $draws, CeremonyService $ceremonies): JsonResponse
+    /** Redraw: a new draw with the corrected start list, linked to the old one by a public reason. */
+    public function supersede(SupersedeDrawRequest $request, string $id, DrawService $draws): JsonResponse
     {
         $old = Draw::findOrFail($id);
         if ($old->status !== 'completed') {
@@ -78,12 +77,6 @@ class DrawController extends Controller
         $input = $request->validated() + ['mode' => 'official', 'competition' => $old->competition];
         $input['mode'] = 'official';
         $supersede = ['draw_id' => $old->id, 'reason' => "[{$input['reason_code']}] {$input['reason']}"];
-
-        if ($request->boolean('ceremony')) {
-            $ceremony = $ceremonies->create($input, $request->user(), $supersede);
-
-            return response()->json(['ceremony_id' => $ceremony->id, 'commitment' => $ceremony->commitment], 201);
-        }
 
         return $this->created($draws->create($input, $request->all() + ['athletes' => $input['athletes']], $request->user(), $this->idempotencyKey($request), $supersede));
     }

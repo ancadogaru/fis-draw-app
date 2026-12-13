@@ -10,7 +10,6 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('draws', function (Blueprint $table) {
-            $table->string('ceremony_id', 26)->nullable()->after('verification');
             $table->timestamp('drawn_at', 6)->nullable()->after('created_at'); // official time of the draw (press, or race clock offline)
             $table->json('details')->nullable();         // source-specific: offline event log and times, manual method
             $table->text('signature')->nullable();       // ECDSA P-256 over the canonical evidence bundle
@@ -33,7 +32,7 @@ return new class extends Migration
                         AND NEW.external_randomness <=> OLD.external_randomness
                         AND NEW.created_at <=> OLD.created_at AND NEW.created_by <=> OLD.created_by
                         AND NEW.drawn_at <=> OLD.drawn_at AND NEW.signature <=> OLD.signature
-                        AND NEW.ceremony_id <=> OLD.ceremony_id AND NEW.details <=> OLD.details) THEN
+                        AND NEW.details <=> OLD.details) THEN
                     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draws are immutable';
                 END IF;
             END
@@ -43,7 +42,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('draws', function (Blueprint $table) {
-            $table->dropColumn(['ceremony_id', 'drawn_at', 'details', 'signature', 'signing_key_id']);
+            $table->dropColumn(['drawn_at', 'details', 'signature', 'signing_key_id']);
         });
     }
 };

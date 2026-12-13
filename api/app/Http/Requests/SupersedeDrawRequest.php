@@ -19,7 +19,6 @@ class SupersedeDrawRequest extends StoreDrawRequest
         return parent::rules() + [
             'reason_code' => ['required', 'in:factual_error,postponement'],
             'reason' => ['required', 'string', 'min:10', 'max:2000'],
-            'ceremony' => ['sometimes', 'boolean'],
         ];
     }
 }

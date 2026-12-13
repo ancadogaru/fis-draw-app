@@ -40,7 +40,7 @@ return new class extends Migration
                         AND NEW.drawn_at <=> OLD.drawn_at AND NEW.signature <=> OLD.signature
                         AND NEW.supersedes_draw_id <=> OLD.supersedes_draw_id
                         AND NEW.supersede_reason <=> OLD.supersede_reason
-                        AND NEW.ceremony_id <=> OLD.ceremony_id AND NEW.details <=> OLD.details) THEN
+                        AND NEW.details <=> OLD.details) THEN
                     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draws are immutable';
                 END IF;
             END

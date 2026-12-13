@@ -90,7 +90,7 @@ paths:
       summary: 'The TD confirms the draw reached their screen. Until then the draw is not public (404 for anyone who cannot draw).'
       description: |
         An online draw is stored before the response is sent, so a lost response never loses a draw.
-        The TD's screen reloads it (GET /draws/{id} or GET /ceremonies/{id} with the token) and confirms it here.
+        The TD's screen reloads it (GET /draws/{id} with the token) and confirms it here.
         If the connection was lost and the TD ran the offline backup instead, importing it supersedes the
         unconfirmed online draw; that draw stays public, marked superseded, and support is alerted every time.
         Repeating the call is harmless. Only the official who made the draw, or an admin.
@@ -107,8 +107,7 @@ paths:
       summary: Redraw (admin), keeping the first draw on record
       description: |
         Allowed only for a factual error (such as a wrong start list) or a postponement of a day or
-        more (FIS ICR 217.5). The old draw becomes "superseded" and links to the new one. With
-        "ceremony": true a new ceremony (new commitment and window) is created instead of a one-shot draw.
+        more (FIS ICR 217.5). The old draw becomes "superseded" and links to the new one.
       security: [{ bearerAuth: [] }]
       parameters:
         - { $ref: '#/components/parameters/Id' }
@@ -124,9 +123,8 @@ paths:
                   properties:
                     reason_code: { type: string, enum: [factual_error, postponement] }
                     reason: { type: string, minLength: 10 }
-                    ceremony: { type: boolean, default: false }
       responses:
-        '201': { description: The new draw (or the new ceremony), content: { application/json: { schema: { type: object } } } }
+        '201': { description: The new draw, content: { application/json: { schema: { type: object } } } }
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -180,69 +178,6 @@ paths:
       responses:
         '201': { description: The stored manual draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
         '422': { $ref: '#/components/responses/ValidationError' }
-  /ceremonies:
-    post:
-      summary: Lock the start list and publish the commitment
-      security: [{ bearerAuth: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/DrawRequest'
-                - type: object
-                  properties:
-                    window_minutes: { type: integer, minimum: 1, maximum: 60, default: 10 }
-      responses:
-        '201': { description: Committed, content: { application/json: { schema: { $ref: '#/components/schemas/Ceremony' } } } }
-        '422': { $ref: '#/components/responses/ValidationError' }
-  /ceremonies/{id}:
-    get:
-      summary: Ceremony state for the big screen (public; poll every second)
-      security: [{}, { bearerAuth: [] }]
-      parameters:
-        - { $ref: '#/components/parameters/Id' }
-      responses:
-        '200': { description: State, content: { application/json: { schema: { $ref: '#/components/schemas/Ceremony' } } } }
-        '404': { $ref: '#/components/responses/Error' }
-  /ceremonies/{id}/open:
-    post:
-      summary: Open the draw window
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { $ref: '#/components/parameters/Id' }
-      responses:
-        '200': { description: Window open, content: { application/json: { schema: { $ref: '#/components/schemas/Ceremony' } } } }
-        '409': { $ref: '#/components/responses/Error' }
-  /ceremonies/{id}/trigger:
-    post:
-      summary: The one press
-      description: |
-        The first press inside the window draws. The drand round used is the first one published
-        after the press. A second press is refused with 409; a retry with the same Idempotency-Key
-        returns the stored draw. If drand is unreachable the press stays recorded (503 with a
-        failure_id) and POST /ceremonies/{id}/reveal completes it with the same round.
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { $ref: '#/components/parameters/Id' }
-        - name: Idempotency-Key
-          in: header
-          schema: { type: string, maxLength: 100 }
-      responses:
-        '201': { description: The stored draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
-        '409': { $ref: '#/components/responses/Error' }
-        '503': { $ref: '#/components/responses/Error' }
-  /ceremonies/{id}/reveal:
-    post:
-      summary: Retry the reveal after a press whose drand fetch failed
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - { $ref: '#/components/parameters/Id' }
-      responses:
-        '201': { description: The stored draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
-        '409': { $ref: '#/components/responses/Error' }
-        '503': { $ref: '#/components/responses/Error' }
   /draws/{id}:
     get:
       summary: Fetch a stored draw
@@ -422,24 +357,6 @@ components:
         level: { type: string, enum: [reproducible, committed, offline, manual] }
         checks: { type: object, additionalProperties: { type: boolean } }
         note: { type: string }
-    Ceremony:
-      type: object
-      required: [id, mode, status, start_list_hash, rule_set_hash, commitment]
-      properties:
-        id: { type: string }
-        mode: { type: string, enum: [official, test] }
-        status: { type: string, enum: [committed, open, pressed, completed, abandoned] }
-        draw_acknowledged: { type: [boolean, 'null'], description: 'Without a token, draw_id and server_secret stay null until this is true' }
-        start_list_hash: { type: string }
-        rule_set_hash: { type: string }
-        commitment: { type: string, description: 'SHA-256(server_secret), published before the window opens' }
-        server_secret: { type: [string, 'null'], description: Revealed only once the draw is stored }
-        window_opens_at: { type: [string, 'null'], format: date-time }
-        window_closes_at: { type: [string, 'null'], format: date-time }
-        triggered_at: { type: [string, 'null'], format: date-time }
-        drand_round: { type: [integer, 'null'] }
-        draw_id: { type: [string, 'null'] }
-        server_time: { type: string, format: date-time }
     OfflineExport:
       type: object
       description: 'The .fisdraw.json file from the offline app; full schema in spec/offline-export.schema.json'
@@ -592,7 +509,6 @@ components:
           description: Ordered by start_order
           items: { $ref: '#/components/schemas/AthleteResult' }
         evidence: { $ref: '#/components/schemas/Evidence' }
-        ceremony_id: { type: [string, 'null'] }
         drawn_at: { type: [string, 'null'], format: date-time, description: 'Official draw time: the press, or the race-clock time entered offline' }
         details: { type: [object, 'null'], description: 'Offline: dice, both times, gap warning, event log. Manual: method and witnesses' }
         superseded_by: { type: [string, 'null'] }

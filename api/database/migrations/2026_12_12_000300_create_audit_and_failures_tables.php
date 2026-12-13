@@ -39,7 +39,6 @@ return new class extends Migration
             $table->string('error_class');
             $table->text('message');
             $table->char('payload_hash', 64)->nullable();
-            $table->string('ceremony_id', 26)->nullable();
             $table->boolean('replayed_from_spool')->default(false);
             $table->index('occurred_at');
         });

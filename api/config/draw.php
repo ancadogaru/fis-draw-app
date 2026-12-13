@@ -20,11 +20,8 @@ return [
     // Object Lock (needs league/flysystem-aws-s3-v3 and the AWS_* settings for the s3 disk).
     'audit_anchor_disk' => env('AUDIT_ANCHOR_DISK', 'local'),
 
-    'ceremony' => [
-        'window_minutes' => (int) env('CEREMONY_WINDOW_MINUTES', 10),
-        // How long the press waits for the first drand round after it (rounds come every 3 s).
-        'reveal_wait_seconds' => (int) env('CEREMONY_REVEAL_WAIT_SECONDS', 10),
-    ],
+    // How long a draw waits for the first drand round after the request (rounds come every 3 s).
+    'drand_wait_seconds' => (int) env('DRAND_WAIT_SECONDS', 10),
 
     'fis_api' => [
         'base_url' => env('FIS_API_URL', 'https://api.fis-ski.com'),

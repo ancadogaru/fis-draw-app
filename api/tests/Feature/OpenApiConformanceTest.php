@@ -38,17 +38,10 @@ class OpenApiConformanceTest extends TestCase
         $this->assertMatchesSpec('/draws', 'post', $this->postJson('/draws', ['athletes' => []])->assertUnprocessable());
     }
 
-    public function test_ceremony_and_verify_responses_match_the_spec(): void
+    public function test_verify_matches_the_spec(): void
     {
-        config(['draw.ceremony.reveal_wait_seconds' => 0]);
         Sanctum::actingAs($this->official());
-        $c = $this->postJson('/ceremonies', ['athletes' => $this->athletes(9)]);
-        $this->assertMatchesSpec('/ceremonies', 'post', $c->assertCreated());
-        $id = $c->json('id');
-        $this->assertMatchesSpec('/ceremonies/{id}/open', 'post', $this->postJson("/ceremonies/$id/open")->assertOk());
-        $draw = $this->postJson("/ceremonies/$id/trigger");
-        $this->assertMatchesSpec('/ceremonies/{id}/trigger', 'post', $draw->assertCreated());
-        $this->assertMatchesSpec('/ceremonies/{id}', 'get', $this->getJson("/ceremonies/$id")->assertOk());
+        $draw = $this->postJson('/draws', ['athletes' => $this->athletes(9)])->assertCreated();
         $this->assertMatchesSpec('/draws/{id}/verify', 'get', $this->getJson('/draws/'.$draw->json('id').'/verify')->assertOk());
     }
 

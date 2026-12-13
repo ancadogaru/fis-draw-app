@@ -187,8 +187,8 @@ network, their login and the whole path end to end.
 **The rule for the TD:** if the online system is not usable at T−15 min, switch to the backup
 laptop. Do not wait for a fix.
 
-The backup is `fis-draw-offline.html` (download it from `/app/offline/fis-draw-offline.html`), a single file on the TD laptop and a USB stick. It runs the
-same ceremony with the same algorithm (shared `draw-core` package, checked against the same test
+The backup is `fis-draw-offline.html` (download it from `/app/offline/fis-draw-offline.html`), a single file on the TD laptop and a USB stick. It runs a
+ceremony with the same algorithm as the online draw (shared `draw-core` package, checked against the same test
 vectors in CI): lock the start list, show the sealed commitment, two team captains roll ten
 ten-sided dice, a 10-minute window, one press. The TD types the race-clock time; a gap over 60
 seconds from the laptop clock asks for a reason. It prints a signable protocol with every

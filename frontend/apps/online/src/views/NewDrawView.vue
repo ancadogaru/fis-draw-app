@@ -8,7 +8,6 @@ import { parseStartList } from '@fis-draw/draw-core'
 import { forget, loadPending, remember, type PendingRequest } from '../lib/pending'
 import type { AthleteRow, RuleSetVersion } from '../lib/types'
 
-const props = defineProps<{ ceremony?: boolean }>()
 const router = useRouter()
 
 const competition = ref({ name: '', codex: '' })
@@ -17,7 +16,6 @@ const pressedAt = ref<string | null>(null)
 const mode = ref<'official' | 'test'>('test')
 const ruleSets = ref<RuleSetVersion[]>([])
 const ruleSetId = ref<number | ''>('')
-const windowMinutes = ref(10)
 const csv = ref('fis_code;name;nation;birth_year;fis_points\n')
 const athletes = ref<Record<string, unknown>[]>([])
 const csvErrors = ref<string[]>([])
@@ -70,7 +68,6 @@ function body() {
     mode: mode.value,
     ...(Object.keys(c).length ? { competition: c } : {}),
     ...(ruleSetId.value !== '' ? { rule_set_id: ruleSetId.value } : {}),
-    ...(props.ceremony ? { window_minutes: windowMinutes.value } : {}),
   }
 }
 
@@ -81,7 +78,7 @@ async function send(p: PendingRequest) {
   try {
     const { data } = await api<{ id: string }>(p.path, { body: p.body, idempotencyKey: p.key })
     forget(p.key)
-    router.push(p.path === '/ceremonies' ? `/ceremonies/${data.id}` : `/draws/${data.id}`)
+    router.push(`/draws/${data.id}`)
   } catch (e) {
     if (e instanceof ApiError && e.unknownOutcome) {
       error.value = 'No answer from the server. The draw may already be stored. Retry: the same request key is sent, so it cannot be drawn twice.'
@@ -100,10 +97,10 @@ async function send(p: PendingRequest) {
 function submit() {
   const p: PendingRequest = {
     key: newIdempotencyKey(),
-    path: props.ceremony ? '/ceremonies' : '/draws',
+    path: '/draws',
     body: body(),
     startedAt: new Date().toISOString(),
-    label: `${props.ceremony ? 'Ceremony' : 'Draw'}: ${competition.value.name || athletes.value.length + ' athletes'}`,
+    label: `Draw: ${competition.value.name || athletes.value.length + ' athletes'}`,
   }
   remember(p)
   send(p)
@@ -111,12 +108,8 @@ function submit() {
 </script>
 
 <template>
-  <h1>{{ ceremony ? 'New draw ceremony' : 'New draw' }}</h1>
-  <p class="muted" v-if="ceremony">
-    The server commits to a secret now and publishes its fingerprint. You then open a draw window and press once;
-    the randomness comes from the drand beacon round published after your press.
-  </p>
-  <p class="muted" v-else>
+  <h1>New draw</h1>
+  <p class="muted">
     The randomness comes from drand, a public randomness beacon run by independent organisations (League of Entropy):
     <a href="https://drand.love" target="_blank" rel="noopener">https://drand.love</a>
   </p>
@@ -142,7 +135,6 @@ function submit() {
           <option value="">Default: groups 1-7, 8-15, rest (FIS points)</option>
           <option v-for="r in ruleSets" :key="r.id" :value="r.id">{{ r.name }} (v{{ r.version }})</option>
         </select></div>
-      <div v-if="ceremony"><label>Draw window (minutes)</label><input v-model.number="windowMinutes" type="number" min="1" max="60" /></div>
     </div>
     <p v-if="resolved" class="muted">
       Seeding by {{ resolved.seeding_field }} ({{ resolved.seeding_order }}), ties: {{ resolved.tie_policy }}.
@@ -171,15 +163,8 @@ function submit() {
   <p v-for="w in warnings" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
   <p v-if="preflight" class="notice bad">This list cannot be drawn with these rules: {{ preflight }}</p>
   <p v-if="error" class="notice bad">{{ error }}</p>
-  <p v-if="ceremony" class="start-row">
+  <PressClock :server-time="null" :pressed-at="pressedAt" large />
+  <p class="start-row">
     <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
-    
   </p>
-  <template v-else>
-    <PressClock :server-time="null" :pressed-at="pressedAt" large />
-    <p class="start-row">
-      <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
-      
-    </p>
-  </template>
 </template>

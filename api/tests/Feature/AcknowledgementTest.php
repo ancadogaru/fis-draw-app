@@ -84,25 +84,6 @@ class AcknowledgementTest extends TestCase
         $this->postJson("/draws/$id/acknowledge")->assertUnauthorized();
     }
 
-    public function test_the_ceremony_page_hides_the_draw_and_secret_until_confirmed(): void
-    {
-        config(['draw.ceremony.reveal_wait_seconds' => 0]);
-        $c = $this->postJson('/ceremonies', ['athletes' => $this->athletes(8)])->json('id');
-        $this->postJson("/ceremonies/$c/open")->assertOk();
-        $draw = $this->postJson("/ceremonies/$c/trigger")->assertCreated()->json('id');
-
-        $this->asAnonymous();
-        $this->getJson("/ceremonies/$c")->assertOk()->assertJsonPath('status', 'completed')
-            ->assertJsonPath('draw_id', null)->assertJsonPath('server_secret', null)->assertJsonPath('draw_acknowledged', false);
-
-        Sanctum::actingAs($this->td);
-        $this->getJson("/ceremonies/$c")->assertJsonPath('draw_id', $draw); // the TD's control screen recovers it
-        $this->postJson("/draws/$draw/acknowledge")->assertOk();
-
-        $this->asAnonymous();
-        $this->getJson("/ceremonies/$c")->assertJsonPath('draw_id', $draw)->assertJsonPath('draw_acknowledged', true);
-    }
-
     public function test_an_offline_import_replaces_an_unconfirmed_online_draw_and_alerts_support(): void
     {
         Event::fake([MessageSent::class]);

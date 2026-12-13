@@ -30,7 +30,7 @@
         <env name="DB_DATABASE" value="fis_draw_test"/>
         <env name="DB_URL" value=""/>
         <env name="DRAND_RELAYS" value="https://drand.test"/>
-        <env name="CEREMONY_REVEAL_WAIT_SECONDS" value="0"/>
+        <env name="DRAND_WAIT_SECONDS" value="0"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

@@ -20,7 +20,7 @@ use Throwable;
  *
  * There is no prior public commitment, so the draw is labelled
  * "reproducible": anyone can recompute it from the published evidence, but it
- * does not prove the operator did not retry. Ceremony draws are "committed".
+ * does not prove the operator did not retry.
  */
 class DrawService
 {
@@ -64,7 +64,7 @@ class DrawService
 
         $context = ['mode' => $mode, 'user_id' => $user->id, 'payload_hash' => $requestHash, 'drand_round' => $roundNumber];
         try {
-            $round = $this->drand->waitForRound($roundNumber, config('draw.ceremony.reveal_wait_seconds'));
+            $round = $this->drand->waitForRound($roundNumber, config('draw.drand_wait_seconds'));
         } catch (DrandUnavailable $e) {
             $failureId = $this->failures->record('randomness', $e, $context);
             throw new DrawFailed($failureId, 'The public randomness beacon (drand) is not reachable, so no draw was made. Retry, or use the offline backup.', $e);

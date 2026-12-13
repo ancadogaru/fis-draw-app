@@ -59,12 +59,13 @@ seed = SHA-256( "FIS-DRAW-v1"                        11 ASCII bytes
               || uint64_be(external_round) )          8 bytes
 ```
 
-- `server_secret`: 32 bytes from a CSPRNG. In a ceremony, `commitment = SHA-256(server_secret)`
-  is published before the draw window opens and the secret is revealed after the draw.
+- `server_secret`: 32 bytes from a CSPRNG, published with the draw. In the offline app,
+  `commitment = SHA-256(server_secret)` is shown before the dice are rolled and the secret is
+  revealed after the draw.
 - `external_randomness`: the `randomness` of a drand quicknet round
   (chain `52db9ba7…e971`, `randomness = SHA-256(signature)`) and `external_round` its round
-  number. In the ceremony, the round is the first one published after the press, so nobody
-  knew it when the secret was fixed. Offline, `external_randomness = SHA-256("DICE:" || digits)`
+  number. Online, the round is the first one published after the request (`POST /draws`), so
+  nobody could know it when the draw was requested. Offline, `external_randomness = SHA-256("DICE:" || digits)`
   for the dice digits as typed, and `external_round = 0`.
 - No timestamp is part of the seed. The press time is recorded, never mixed in.
 
@@ -112,8 +113,7 @@ The stream is consumed in this order: tie blocks during ranking, then the groups
 | Draw | `verification` | Proves |
 | --- | --- | --- |
 | `POST /draws` | `reproducible` | Anyone can recompute the order from the evidence. The randomness is the first drand round published after the request arrived (`round_after(request time)`), so it was unknown at the request. A second official draw for the same codex in a season is refused; a redraw is an admin supersede with a public reason. |
-| Ceremony | `committed` | The secret was fixed and published before the drand round existed, so neither FIS nor anyone else could choose the outcome. |
-| Offline | `offline` | As the ceremony, with dice rolled in public as the outside randomness; recomputed by the server on import. |
+| Offline | `offline` | The secret was fixed and its fingerprint shown before the dice were rolled in public as the outside randomness; recomputed by the server on import. |
 | Manual | `manual` | Nothing cryptographic; the signed paper protocol is the evidence. |
 
 Check a draw yourself: `python3 tools/verify.py --url https://<host>/draws/<id>`.

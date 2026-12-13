@@ -58,7 +58,6 @@ class DrawWriter
                 'verification' => $attributes['verification'],
                 'seed' => $attributes['seed'] ?? null,
                 'start_list_hash' => $attributes['start_list_hash'],
-                'ceremony_id' => $attributes['ceremony_id'] ?? null,
                 'supersedes_draw_id' => $attributes['supersedes_draw_id'] ?? null,
                 'supersede_reason' => $attributes['supersede_reason'] ?? null,
             ], fn ($v) => $v !== null));

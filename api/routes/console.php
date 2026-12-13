@@ -1,7 +1,6 @@
 <?php
 
 use App\Services\Audit\AuditLogger;
-use App\Services\Ceremony\CeremonyService;
 use App\Services\Failures\FailureRecorder;
 use App\Services\Monitoring\MonitorRunner;
 use Illuminate\Support\Facades\Artisan;
@@ -37,11 +36,6 @@ Artisan::command('audit:anchor', function (AuditLogger $audit) {
     }
 })->purpose('Copy the audit chain head to write-once storage');
 
-Artisan::command('ceremonies:expire', function (CeremonyService $service) {
-    $this->info('Abandoned '.$service->expireWindows().' ceremony window(s).');
-})->purpose('Record ceremonies whose window ended without a press');
-
 Schedule::command('failures:replay')->everyMinute()->withoutOverlapping();
 Schedule::command('monitors:check')->everyThirtySeconds()->withoutOverlapping();
-Schedule::command('ceremonies:expire')->everyMinute();
 Schedule::command('audit:anchor')->hourly();

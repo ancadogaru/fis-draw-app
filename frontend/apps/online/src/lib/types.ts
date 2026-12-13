@@ -20,7 +20,6 @@ export interface Draw {
   acknowledged: boolean
   warnings?: { code: string; fis_codes: string[]; message: string }[]
   verification: 'reproducible' | 'committed' | 'offline' | 'manual'
-  ceremony_id: string | null
   created_at: string
   drawn_at: string | null
   created_by: string | null
@@ -43,27 +42,6 @@ export interface Draw {
   superseded_by: string | null
   supersedes_draw_id: string | null
   supersede_reason: string | null
-}
-
-export interface Ceremony {
-  id: string
-  mode: 'official' | 'test'
-  status: 'committed' | 'open' | 'pressed' | 'completed' | 'abandoned'
-  competition: Draw['competition']
-  start_list_hash: string
-  rule_set_hash: string
-  rule_set: ResolvedRuleSet
-  commitment: string
-  athletes: number
-  window_minutes: number
-  window_opens_at: string | null
-  window_closes_at: string | null
-  triggered_at: string | null
-  drand_round: number | null
-  draw_id: string | null
-  draw_acknowledged: boolean | null
-  server_secret: string | null
-  server_time: string
 }
 
 export interface RuleSetVersion { id: number; key: string; version: number; name: string; sector: string | null; discipline: string | null; definition: Record<string, unknown>; is_example: boolean }

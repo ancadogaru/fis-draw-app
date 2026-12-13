@@ -29,7 +29,6 @@ class FailureRecorder
             'error_class' => $e::class,
             'message' => Str::limit($e->getMessage(), 2000),
             'payload_hash' => $context['payload_hash'] ?? null,
-            'ceremony_id' => $context['ceremony_id'] ?? null,
         ];
 
         Log::error('draw.failed', $row);

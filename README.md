@@ -53,7 +53,7 @@ The draw mixes a public drand beacon round into the seed, so the API needs outbo
 A draw is stored before the response is sent, so a dropped connection never loses one. An online
 draw starts with `acknowledged: false` and is not public (404 for anyone who cannot draw) until the
 TD confirms on their screen that they received it: `POST /draws/{id}/acknowledge`. The TD's screen
-recovers it by reloading `GET /ceremonies/{id}` or `GET /draws/{id}` with their token, and a retried
+recovers it by reloading `GET /draws/{id}` with their token, and a retried
 request with the same `Idempotency-Key` returns the stored draw instead of drawing again.
 
 The offline backup is one HTML file built from `frontend/apps/offline` (`pnpm --filter @fis-draw/offline build`,
