@@ -6,61 +6,57 @@ the offline backup at T−15 min and nothing is lost.
 
 ## 1. Hosting
 
-**AWS, Zurich region (`eu-central-2`)**: ECS Fargate for the containers, RDS for MySQL Multi-AZ,
-KMS for the signing key.
+**AWS EC2, Zurich region (`eu-central-2`)**: one plain Ubuntu 24.04 server per environment
+(dev, staging, production), set up as in `deploy/linux/SERVER_SETUP.md`. No containers and no
+load balancer: the load is a few hundred draws a season, so one machine is plenty.
 
 - Data stays in Switzerland, next to FIS headquarters.
-- RDS Multi-AZ fails over to the standby in 60–120 s without anyone awake.
-- The signing key is a KMS asymmetric key (`ECC_NIST_P256`, `SIGN_VERIFY`); the private key never
-  leaves KMS, so nobody, including FIS IT, can sign a forged draw record outside the service.
-- Fargate means no servers to patch; the same images run locally with `docker compose up`.
-
-Alternative if FIS prefers a Swiss provider: Exoscale (Geneva and Zurich zones) with its managed
-MySQL (DBaaS) and SKS Kubernetes. It lacks a KMS-equivalent HSM signing service, so the key would
-live in a secrets store instead.
+- Each server runs nginx (TLS from Let's Encrypt), PHP-FPM 8.4 and two systemd services, the
+  queue worker and the scheduler. systemd restarts them if they stop.
+- Each server has an Elastic IP, so the DNS name stays the same if the machine is replaced.
+- **Production database:** RDS MySQL 8.4, single zone, with automated backups and 7-day
+  point-in-time recovery. The data then survives the loss of the EC2 machine, and backups need
+  no work from us. Dev and staging run MySQL on the server itself.
+- **If the production machine fails:** EC2 auto-recovery (a CloudWatch alarm on the system
+  status check) restarts it on healthy hardware with the same disk and IP, usually within a few
+  minutes. A full rebuild from the setup page plus a deploy takes about 30 minutes. On race day
+  the offline backup covers the gap either way (section 5).
 
 ```mermaid
 flowchart LR
-  TD[TD laptop at the venue] -->|HTTPS| ALB
-  Teams[Teams / public verify page] -->|HTTPS| CF[CloudFront] --> ALB
-  Uptime[Better Stack Uptime<br/>3 locations, 30 s] -->|GET /health/ready + test draw| ALB
+  TD[TD laptop at the venue] -->|HTTPS| EC2
+  Teams[Teams / public verify page] -->|HTTPS| EC2
+  Uptime[Better Stack Uptime<br/>3 locations, 30 s] -->|GET /health/ready + test draw| EC2
   subgraph AWS eu-central-2
-    ALB[Application Load Balancer + ACM] --> N1[nginx + app task AZ a]
-    ALB --> N2[nginx + app task AZ b]
-    W[worker task] & S[scheduler task]
-    N1 & N2 & W & S --> RDS[(RDS MySQL 8.4<br/>Multi-AZ)]
-    N1 & N2 -->|Sign| KMS[KMS P-256 key]
-    S -->|hourly audit head| S3[(S3 Object Lock)]
-    N1 & N2 & W & S -->|stdout JSON| CW[CloudWatch Logs]
-    W --> SES[SES email] & TW[Twilio SMS]
+    EC2[EC2 production<br/>nginx, PHP-FPM, worker, scheduler<br/>Elastic IP] --> RDS[(RDS MySQL 8.4<br/>automated backups)]
+    EC2 -->|hourly audit head| S3[(S3 Object Lock)]
+    EC2 -->|logs, metrics| CW[CloudWatch]
+    EC2 --> SES[SES email]
   end
-  N1 & N2 -->|first round after the press| DR[drand quicknet relays]
-  Offline[Offline backup app<br/>on TD laptop + USB] -. upload within 24 h .-> ALB
+  EC2 --> TW[Twilio SMS]
+  EC2 -->|first round after the request| DR[drand quicknet relays]
+  Offline[Offline backup app<br/>on TD laptop + USB] -. upload within 24 h .-> EC2
 ```
 
 ### Monthly cost (approximate, list prices, December 2026)
 
 | Item | Production setting | USD / month |
 | --- | --- | --- |
-| ECS Fargate | 2 web tasks (nginx + app, 0.5 vCPU, 1 GB) in 2 AZs, 1 worker, 1 scheduler (0.25 vCPU, 0.5 GB) | 70 |
-| RDS MySQL 8.4 | `db.t4g.small`, Multi-AZ, 20 GB gp3, 7-day point-in-time recovery | 85 |
-| Application Load Balancer | 1, with ACM certificate | 25 |
-| Networking | VPC endpoints for ECR, Secrets Manager, KMS, Logs instead of a NAT gateway | 30 |
-| CloudWatch | Logs kept 30 days, metrics, alarms | 15 |
-| Secrets Manager, KMS, S3 Object Lock | 5 secrets, 1 key, audit anchors | 10 |
+| EC2 production | `t4g.small` (2 vCPU, 2 GB), 20 GB gp3, Elastic IP | 20 |
+| RDS MySQL 8.4 | `db.t4g.micro`, single zone, 20 GB gp3, 7-day point-in-time recovery | 20 |
+| EC2 dev and staging | `t4g.small` each, MySQL on the server, dev stopped at night | 30 |
+| CloudWatch | Agent logs kept 30 days, metrics, alarms | 10 |
+| Secrets Manager, S3 Object Lock | a few secrets, audit anchors | 5 |
 | Better Stack Uptime | 30 s checks from 3 locations, SMS and email | 30 |
 | SES and Twilio SMS | Low volume | 10 |
-| Staging and dev | Single-AZ, smallest sizes, dev stopped at night | 110 |
-| **Total** | | **about 385** |
+| **Total** | | **about 125** |
 
-These figures need confirming in the AWS Pricing Calculator before a budget is fixed. Load is
-tiny (a few hundred draws a season); the cost is driven by keeping two AZs and a standby
-database always ready, which is the point.
+These figures need confirming in the AWS Pricing Calculator before a budget is fixed.
 
 ## 2. From Git to production
 
-GitHub Actions, three long-lived branches and one server per environment (plain Linux:
-nginx, PHP-FPM, MySQL and two systemd services; no Docker outside local development).
+GitHub Actions, three long-lived branches and one EC2 server per environment (plain Linux:
+nginx, PHP-FPM and two systemd services; no Docker outside local development).
 
 | Branch / trigger | Workflow | What runs |
 | --- | --- | --- |
@@ -80,12 +76,12 @@ in `deploy/linux/SERVER_SETUP.md`.
 **Rollback.** `deploy.sh` returns to the previous release by itself when the health check
 fails. Manually: point `/srv/fis-draw/current` at one of the last 5 releases in
 `/srv/fis-draw/releases`, reload PHP-FPM and restart the two services (under a minute), or
-re-run the production workflow on an older master commit. Migrations are expand-then-contract only (add a column,
+revert the change on master and run the production workflow again. Migrations are expand-then-contract only (add a column,
 deploy, backfill, remove the old one in a later release), so the previous release always works
-with the current schema. A database restore is the last resort: from the nightly dump plus the binary log.
+with the current schema. A database restore is the last resort: RDS point-in-time recovery in production.
 
 **Change freeze.** No production deploys from 18:00 the day before a race until the last race
-of the day has started. The production job checks the FIS race calendar and refuses to run.
+of the day has started. The production approver checks the FIS race calendar before approving.
 
 The offline backup HTML file is a release artefact of the same pipeline, published with its
 SHA-256 (`fis-draw-offline.html.sha256`, written by the build). A file cannot hash itself, so the TD
@@ -96,16 +92,16 @@ protocol shows the app version.
 
 | What | Where |
 | --- | --- |
-| Non-secret settings (`APP_ENV`, `DRAND_RELAYS`, `DRAND_CHAIN_HASH`, `CEREMONY_WINDOW_MINUTES`, thresholds) | ECS task definition, per environment, in Git (Terraform) |
-| `APP_KEY`, DB password for `fis_app`, Twilio and Better Stack tokens | AWS Secrets Manager, injected through the task definition's `secrets` block; DB password rotated every 30 days by the RDS rotation Lambda |
-| Draw signing key | KMS asymmetric key, used through `kms:Sign` only; the task role may sign but not export or delete. The public key is published at `/signing-key` and in the repository |
-| CI access to AWS | GitHub OIDC to an IAM role per environment; no long-lived AWS keys anywhere |
+| Non-secret settings (`APP_ENV`, `APP_URL`, `DRAND_RELAYS`, `DRAND_CHAIN_HASH`, thresholds) | `/srv/fis-draw/shared/.env` on each server, from `api/.env.example` |
+| `APP_KEY`, the database password for `fis_app`, Twilio and Better Stack tokens | AWS Secrets Manager, one secret per environment. The server's instance role may read only its own secret; a small script writes it into `shared/.env` (mode 600, owner `fisdraw`) when it changes |
+| Draw signing key (ECDSA P-256) | `shared/storage/app/keys/draw-signing.pem` on the server, created on first start, mode 600. A copy is kept in Secrets Manager so a rebuilt server signs with the same key. The public key is published at `/signing-key` and in the repository. Moving the key into AWS KMS, so it can never be copied, is a possible later step: only `Signer` changes |
+| Deploy access | One SSH key per environment, held as a GitHub Environment secret and allowed only as the `fisdraw` user; port 22 open to GitHub's runners and the FIS office only. No AWS keys in GitHub |
 | Local | `api/.env.example` committed, `.env` ignored; Compose generates an `APP_KEY` and a signing key on first start |
 
-The production database has separate users: a migrator (DDL, used only by the migration task)
-and `fis_app` (data only). Draws, results and audit events are protected by triggers that refuse
-UPDATE and DELETE, so even the application user cannot rewrite them; the hourly audit anchor in
-S3 Object Lock (compliance mode, 10 years) catches anyone who drops the triggers.
+The production database has separate users: a migrator (DDL, used only by `deploy.sh`) and
+`fis_app` (data only). Draws, results and audit events are protected by triggers that refuse
+UPDATE and DELETE, so even the application user cannot rewrite them. The hourly audit anchor
+in S3 Object Lock (compliance mode, 10 years) catches anyone who drops the triggers.
 
 ## 4. Monitoring and alerting: knowing before the TD does
 
@@ -120,12 +116,16 @@ are equivalent).
 | Synthetic test draw (`POST /draws` with `"mode":"test"`) | 1 failure; every 5 min, every 1 min from 06:00 on race days | SMS + email |
 | TLS certificate expiry | under 21 days | email |
 
-**Inside (is it working correctly):** CloudWatch alarms plus the app's own monitors.
+**Inside (is it working correctly):** CloudWatch (the CloudWatch agent on the server ships the
+nginx and Laravel logs and memory and disk metrics) plus the app's own monitors.
 
 | Signal | Threshold | Alert |
 | --- | --- | --- |
-| ALB HTTP 5xx rate | over 1 % for 5 min | email; SMS on race days |
-| p95 latency of `POST /draws` | over 2 s for 5 min | email |
+| EC2 system or instance status check failed | 2 min | auto-recovery, then SMS + email |
+| nginx HTTP 5xx rate (log metric filter) | over 1 % for 5 min | email; SMS on race days |
+| p95 latency of `POST /draws` (from the access log) | over 2 s for 5 min | email |
+| CPU, memory, free disk on the server | 80 %, 90 %, under 2 GB | email |
+| Worker or scheduler service not running | 2 min | email |
 | Any `draw_failures` row in official mode (monitor `draw_failures`) | 1 | SMS + email at once |
 | drand fetch failures (monitor `drand`) | 2 consecutive checks | email |
 | Audit chain or anchor mismatch (monitor `audit_chain`) | 1 | SMS + email |
@@ -145,12 +145,13 @@ network, their login and the whole path end to end.
 
 | Failure | Detected by | Effect | Response |
 | --- | --- | --- | --- |
-| One web task dies | ALB health check | None, the other AZ serves | ECS replaces it in about 1 min |
-| Bad deploy | Circuit breaker, synthetic draw | Draws fail | Automatic rollback; the change freeze prevents this on race mornings |
-| RDS primary fails | RDS event, `/health/ready` | 60–120 s of errors | Multi-AZ failover; the TD's client retries with the same `Idempotency-Key`, so a lost response never becomes a second draw |
+| PHP-FPM, worker or scheduler stops | systemd, CloudWatch | Seconds | systemd restarts it |
+| Production server fails | EC2 status check, external monitor | Service down for a few minutes | EC2 auto-recovery on new hardware, same disk and IP; otherwise rebuild and deploy (about 30 min). On race day the TD uses the offline backup |
+| Bad deploy | `deploy.sh` health check, pipeline smoke test, synthetic draw | Draws fail | Automatic return to the previous release; the change freeze prevents this on race mornings |
+| Database unreachable | `/health/ready` | Errors until it is back | RDS restarts or is restored from point-in-time backup; the TD's client retries with the same `Idempotency-Key`, so a lost response never becomes a second draw |
 | Database fails during a draw | Exception handler | 503 with a `failure_id`, no draw stored | The failure is in `draw_failures`, or in the spool file and the logs if the database is the problem; replayed automatically; SMS to on-call |
-| drand unreachable | `drand` monitor, 503 on the press | The press is recorded, the round is fixed | Retry the reveal (same round, same order); after 2 min the TD switches to the offline backup |
-| Region outage or AWS account problem | External monitor | Service down | Offline backup on the day; restore in `eu-central-1` from the cross-region snapshot copy (RTO 4 h, RPO 5 min) |
+| drand unreachable | `drand` monitor, 503 on the request | No draw is made | Retry; after 2 min the TD switches to the offline backup |
+| Region outage or AWS account problem | External monitor | Service down | Offline backup on the day; restore in `eu-central-1` from the daily snapshot copy (RTO 4 h, RPO 24 h) |
 | Venue internet down | TD | API unreachable from the venue | Offline backup on the TD laptop; upload within 24 h |
 | Laptop dead too | TD | Nothing electronic | Bag draw with numbered tokens and two witnesses; entered later as `source = manual` with the signed form scanned |
 

@@ -1,6 +1,6 @@
 # Setting up a dev, staging or production server (no Docker)
 
-One Ubuntu 24.04 server per environment. The pipelines in `.github/workflows` deploy to it
+One Ubuntu 24.04 EC2 server per environment (`t4g.small`, Elastic IP, auto-recovery alarm on). The pipelines in `.github/workflows` deploy to it
 over SSH; this page is the one-time setup. Run the commands as root.
 
 ## 1. Packages
@@ -11,7 +11,8 @@ apt-get install -y nginx mysql-server-8.0 curl unzip \
   php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-intl php8.4-xml php8.4-curl php8.4-bcmath
 ```
 
-(MySQL 8.4 from the MySQL APT repository is preferred, to match CI; 8.0 works.)
+(MySQL 8.4 from the MySQL APT repository is preferred, to match CI; 8.0 works. Production uses
+RDS instead, so leave `mysql-server` out there and install `mysql-client` for the migrator.)
 
 ## 2. The deploy user and the folders
 
@@ -34,7 +35,7 @@ APP_DEBUG=false
 APP_KEY=base64:...          # php artisan key:generate --show
 APP_URL=https://draw-dev.example.org
 DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
+DB_HOST=127.0.0.1           # production: the RDS endpoint
 DB_DATABASE=fis_draw
 DB_USERNAME=fis_app
 DB_PASSWORD=...
