@@ -1,7 +1,6 @@
 # Setting up a dev, staging or production server (no Docker)
 
-One Ubuntu 24.04 instance per environment on Infomaniak Public Cloud (2 vCPU, 4 GB, floating IP,
-security group allowing 80 and 443 from anywhere and 22 from GitHub's runners and the FIS office). The pipelines in `.github/workflows` deploy to it
+One Ubuntu 24.04 EC2 server per environment (`t4g.small`, Elastic IP, auto-recovery alarm on). The pipelines in `.github/workflows` deploy to it
 over SSH; this page is the one-time setup. Run the commands as root.
 
 ## 1. Packages
@@ -13,7 +12,7 @@ apt-get install -y nginx mysql-server-8.0 curl unzip \
 ```
 
 (MySQL 8.4 from the MySQL APT repository is preferred, to match CI; 8.0 works. Production uses
-Infomaniak's MySQL service instead, so leave `mysql-server` out there and install `mysql-client` for the migrator.)
+RDS instead, so leave `mysql-server` out there and install `mysql-client` for the migrator.)
 
 ## 2. The deploy user and the folders
 
@@ -36,7 +35,7 @@ APP_DEBUG=false
 APP_KEY=base64:...          # php artisan key:generate --show
 APP_URL=https://draw-dev.example.org
 DB_CONNECTION=mysql
-DB_HOST=127.0.0.1           # production: the Infomaniak MySQL host
+DB_HOST=127.0.0.1           # production: the RDS endpoint
 DB_DATABASE=fis_draw
 DB_USERNAME=fis_app
 DB_PASSWORD=...

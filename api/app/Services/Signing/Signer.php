@@ -9,8 +9,8 @@ use RuntimeException;
  * Signs the evidence bundle of a draw with ECDSA P-256 (SHA-256).
  *
  * The key is a PEM file generated on first use in storage/app/keys (on the servers:
- * shared/storage, with an encrypted offline copy). A KMS- or HSM-backed implementation
- * could replace this class later so the private key can never be copied.
+ * shared/storage, backed up in AWS Secrets Manager). A KMS-backed implementation
+ * could replace this class later so the private key never leaves AWS KMS.
  * The signature proves FIS issued the record; the commit-reveal proves the record is fair.
  */
 class Signer
