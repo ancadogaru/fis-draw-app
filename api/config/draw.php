@@ -16,6 +16,10 @@ return [
         'key_path' => env('SIGNING_KEY_PATH', storage_path('app/keys/draw-signing.pem')),
     ],
 
+    // Where audit:anchor writes the hourly audit-chain head. Production: an S3 bucket with
+    // Object Lock (needs league/flysystem-aws-s3-v3 and the AWS_* settings for the s3 disk).
+    'audit_anchor_disk' => env('AUDIT_ANCHOR_DISK', 'local'),
+
     'ceremony' => [
         'window_minutes' => (int) env('CEREMONY_WINDOW_MINUTES', 10),
         // How long the press waits for the first drand round after it (rounds come every 3 s).
