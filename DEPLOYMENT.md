@@ -157,7 +157,7 @@ nginx and Laravel logs, CPU, memory and disk) plus the app's own monitors.
 | CPU, memory, free disk on the server | 80 %, 90 %, under 2 GB | email |
 | Worker or scheduler service not running | 2 min | email |
 | Any `draw_failures` row in official mode (monitor `draw_failures`) | 1 | SMS + email at once |
-| drand fetch failures (monitor `drand`) | 2 consecutive checks | email |
+| Randomness beacon (drand) fetch failures (monitor `beacon`) | 2 consecutive checks | email |
 | Audit chain or anchor mismatch (monitor `audit_chain`) | 1 | SMS + email |
 | Failure spool not empty (monitor `spool`) | 2 consecutive checks | email |
 
@@ -179,7 +179,7 @@ network, their login and the whole path end to end.
 | Bad deploy | `deploy.sh` health check, pipeline smoke test, synthetic draw | Draws fail | Automatic return to the previous release; the change freeze prevents this on race mornings |
 | Database unreachable | `/health/ready` | Errors until it is back | Infomaniak restores the single node, or we restore from backup; the TD's client retries with the same `Idempotency-Key`, so a lost response never becomes a second draw |
 | Database fails during a draw | Exception handler | 503 with a `failure_id`, no draw stored | The failure is in `draw_failures`, or in the spool file and the logs if the database is the problem; replayed automatically; SMS to on-call |
-| drand unreachable | `drand` monitor, 503 on the request | No draw is made | Retry; after 2 min the TD switches to the offline backup |
+| Randomness beacon (drand) unreachable | `beacon` monitor, 503 on the request | No draw is made | Retry; after 2 min the TD switches to the offline backup |
 | Data centre outage | External monitor | Service down | Offline backup on the day; restore in the other Swiss region from the object-storage copy (RTO 4 h, RPO 24 h) |
 | Venue internet down | TD | API unreachable from the venue | Offline backup on the TD laptop; upload within 24 h |
 | Laptop dead too | TD | Nothing electronic | Bag draw with numbered tokens and two witnesses; entered later as `source = manual` with the signed form scanned |

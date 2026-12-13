@@ -1,7 +1,7 @@
 <?php
 
-use App\Domain\Drand\DrandUnavailable;
 use App\Domain\Draw\DrawInputException;
+use App\Domain\Randomness\BeaconUnavailable;
 use App\Http\Middleware\RequestId;
 use App\Services\DrawConflict;
 use App\Services\Failures\DrawFailed;
@@ -43,7 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'failure_id' => $e->failureId,
         ], 503));
 
-        $exceptions->render(fn (DrandUnavailable $e) => response()->json([
-            'message' => 'The public randomness beacon (drand) is not reachable, so no draw was made. Retry, or use the offline backup.',
+        $exceptions->render(fn (BeaconUnavailable $e) => response()->json([
+            'message' => 'The public randomness beacon is not reachable, so no draw was made. Retry, or use the offline backup.',
         ], 503));
     })->create();

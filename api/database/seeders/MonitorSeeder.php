@@ -12,7 +12,7 @@ class MonitorSeeder extends Seeder
     {
         foreach ([
             ['key' => 'database', 'name' => 'Database reachable', 'severity' => 'critical'],
-            ['key' => 'drand', 'name' => 'drand beacon reachable', 'severity' => 'warning'],
+            ['key' => 'beacon', 'name' => 'Randomness beacon reachable', 'severity' => 'warning'],
             ['key' => 'draw_failures', 'name' => 'No failed official draws in the last 10 minutes', 'severity' => 'critical', 'failure_threshold' => 1],
             ['key' => 'audit_chain', 'name' => 'Audit chain intact', 'severity' => 'critical', 'failure_threshold' => 1],
             ['key' => 'spool', 'name' => 'Failure spool empty', 'severity' => 'warning'],

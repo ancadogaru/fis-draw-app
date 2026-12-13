@@ -22,7 +22,8 @@ class UnitTestPerClassTest extends TestCase
 
     private const EXEMPT_CLASSES = [
         'Providers/AppServiceProvider.php' => 'container bindings only',
-        'Domain/Drand/DrandUnavailable.php' => 'exception',
+        'Domain/Randomness/BeaconUnavailable.php' => 'exception',
+        'Domain/Randomness/RandomnessBeacon.php' => 'interface; tested through DrandBeaconTest and RandomnessBeaconsTest',
         'Domain/Draw/DrawInputException.php' => 'exception',
         'Services/DrawConflict.php' => 'exception',
         'Services/IdempotencyConflict.php' => 'exception',

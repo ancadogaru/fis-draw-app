@@ -2,7 +2,7 @@
 
 namespace App\Services\Monitoring;
 
-use App\Domain\Drand\DrandClient;
+use App\Domain\Randomness\RandomnessBeacon;
 use App\Models\DrawFailure;
 use App\Services\Audit\AuditLogger;
 use App\Services\Failures\FailureRecorder;
@@ -12,13 +12,13 @@ use RuntimeException;
 /** The in-app checks: what only the application itself can know. Each throws on failure. */
 class HealthChecks
 {
-    public function __construct(private readonly DrandClient $drand, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly RandomnessBeacon $beacon, private readonly AuditLogger $audit) {}
 
     public function run(string $key): void
     {
         match ($key) {
             'database' => DB::select('select 1'),
-            'drand' => $this->drand->latest(),
+            'beacon' => $this->beacon->latest(),
             'draw_failures' => $this->drawFailures(),
             'audit_chain' => $this->auditChain(),
             'spool' => $this->spool(),

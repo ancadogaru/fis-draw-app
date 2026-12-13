@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Monitoring;
 
-use App\Domain\Drand\DrandUnavailable;
+use App\Domain\Randomness\BeaconUnavailable;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
 use App\Services\Monitoring\HealthChecks;
@@ -25,7 +25,7 @@ class HealthChecksTest extends TestCase
     public function test_healthy_checks_pass(): void
     {
         $this->fakeDrand();
-        foreach (['database', 'drand', 'draw_failures', 'audit_chain', 'spool'] as $key) {
+        foreach (['database', 'beacon', 'draw_failures', 'audit_chain', 'spool'] as $key) {
             app(HealthChecks::class)->run($key);
         }
         $this->addToAssertionCount(5);
@@ -35,8 +35,8 @@ class HealthChecksTest extends TestCase
     {
         $this->fakeDrand();
         $this->drandDown = true;
-        $this->expectException(DrandUnavailable::class);
-        app(HealthChecks::class)->run('drand');
+        $this->expectException(BeaconUnavailable::class);
+        app(HealthChecks::class)->run('beacon');
     }
 
     public function test_a_recent_official_failure_fails_the_check_and_an_old_one_does_not(): void

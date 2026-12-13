@@ -1,20 +1,22 @@
 <?php
 
-namespace Tests\Unit\Domain\Drand;
+namespace Tests\Unit\Domain\Randomness\Drand;
 
-use App\Domain\Drand\DrandClient;
-use App\Domain\Drand\DrandUnavailable;
+use App\Domain\Randomness\BeaconRound;
+use App\Domain\Randomness\BeaconUnavailable;
+use App\Domain\Randomness\Drand\DrandBeacon;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\TestCase;
+use UnexpectedValueException;
 
-#[CoversClass(DrandClient::class)]
-class DrandClientTest extends TestCase
+#[CoversClass(DrandBeacon::class)]
+class DrandBeaconTest extends TestCase
 {
-    private function client(array $relays = ['https://drand.test']): DrandClient
+    private function client(array $relays = ['https://drand.test']): DrandBeacon
     {
-        return new DrandClient(app(Factory::class), $relays, 'chain', 1692803367, 3);
+        return new DrandBeacon(app(Factory::class), $relays, 'chain', 1692803367, 3);
     }
 
     public function test_round_after_and_round_time_follow_quicknet_timing(): void
@@ -42,7 +44,7 @@ class DrandClientTest extends TestCase
 
             return Http::response(['round' => 7, 'signature' => $sig, 'randomness' => hash('sha256', hex2bin($sig))]);
         }]);
-        $this->expectException(DrandUnavailable::class);
+        $this->expectException(BeaconUnavailable::class);
         $this->client()->round(8);
     }
 
@@ -57,7 +59,7 @@ class DrandClientTest extends TestCase
     {
         $this->fakeDrand();
         $this->drandDown = true;
-        $this->expectException(DrandUnavailable::class);
+        $this->expectException(BeaconUnavailable::class);
         $this->client()->round(5);
     }
 
@@ -77,5 +79,42 @@ class DrandClientTest extends TestCase
         }]);
         $this->assertSame($next, $client->waitForRound($next, 5)->round);
         $this->assertGreaterThan(3, $calls);
+    }
+
+    private function payload(int $round = 42): array
+    {
+        $signature = hash('sha512', "sig-$round").hash('sha256', "pad-$round");
+
+        return ['round' => $round, 'signature' => strtoupper($signature), 'randomness' => hash('sha256', hex2bin($signature))];
+    }
+
+    public function test_parse_accepts_a_well_formed_round_and_lowercases_hex(): void
+    {
+        $r = DrandBeacon::parse($this->payload(), 'chain');
+        $this->assertSame(['drand', 'chain', 42], [$r->source, $r->chain, $r->round]);
+        $this->assertSame(strtolower($this->payload()['signature']), $r->proof);
+    }
+
+    public function test_parse_refuses_randomness_that_is_not_the_hash_of_the_signature(): void
+    {
+        $p = $this->payload();
+        $p['randomness'] = str_repeat('0', 64);
+        $this->expectException(UnexpectedValueException::class);
+        DrandBeacon::parse($p, 'chain');
+    }
+
+    public function test_parse_refuses_a_malformed_response(): void
+    {
+        $this->expectException(UnexpectedValueException::class);
+        DrandBeacon::parse(['round' => 0, 'randomness' => 'xyz', 'signature' => ''], 'chain');
+    }
+
+    public function test_verify_checks_a_stored_round_without_the_network(): void
+    {
+        $good = DrandBeacon::parse($this->payload(), 'chain');
+        $this->assertSame('drand', $this->client()->name());
+        $this->assertTrue($this->client()->verify($good));
+        $this->assertFalse($this->client()->verify(new BeaconRound('drand', 'chain', 42, str_repeat('0', 64), $good->proof)));
+        $this->assertFalse($this->client()->verify(new BeaconRound('drand', 'chain', 42, $good->randomness, null)));
     }
 }

@@ -25,7 +25,7 @@ class DrawVerifierTest extends TestCase
 
         $this->assertTrue($result['verified']);
         $this->assertSame('reproducible', $result['level']);
-        $this->assertSame(['start_list_hash', 'rule_set_hash', 'signature', 'commitment', 'drand_randomness', 'seed', 'start_order'], array_keys($result['checks']));
+        $this->assertSame(['start_list_hash', 'rule_set_hash', 'signature', 'commitment', 'beacon_randomness', 'seed', 'start_order'], array_keys($result['checks']));
         $this->assertNotContains(false, $result['checks']);
     }
 
@@ -36,7 +36,7 @@ class DrawVerifierTest extends TestCase
 
         $this->assertTrue($result['verified']);
         $this->assertSame('offline', $result['level']);
-        $this->assertArrayNotHasKey('drand_randomness', $result['checks']);
+        $this->assertArrayNotHasKey('beacon_randomness', $result['checks']);
     }
 
     public function test_a_manual_draw_is_never_verified(): void

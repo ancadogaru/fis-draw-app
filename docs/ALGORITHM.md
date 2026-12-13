@@ -67,6 +67,9 @@ seed = SHA-256( "FIS-DRAW-v1"                        11 ASCII bytes
   number. Online, the round is the first one published after the request (`POST /draws`), so
   nobody could know it when the draw was requested. Offline, `external_randomness = SHA-256("DICE:" || digits)`
   for the dice digits as typed, and `external_round = 0`.
+- The beacon sits behind an interface (`App\Domain\Randomness\RandomnessBeacon`); drand is the one
+  in use (`RANDOMNESS_BEACON=drand`). Each draw stores the beacon's name in `external.source`, and is
+  always checked by that beacon, so changing the beacon later does not affect existing draws.
 - No timestamp is part of the seed. The press time is recorded, never mixed in.
 
 ## 4. Random stream

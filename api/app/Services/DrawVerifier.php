@@ -6,13 +6,15 @@ use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
+use App\Domain\Randomness\BeaconRound;
+use App\Domain\Randomness\RandomnessBeacons;
 use App\Models\Draw;
 use App\Services\Signing\Signer;
 
 /** Server-side recomputation of a stored draw: the same checks tools/verify.py runs. */
 class DrawVerifier
 {
-    public function __construct(private readonly DrawEngine $engine, private readonly Signer $signer) {}
+    public function __construct(private readonly DrawEngine $engine, private readonly Signer $signer, private readonly RandomnessBeacons $beacons) {}
 
     public function verify(Draw $draw): array
     {
@@ -36,8 +38,11 @@ class DrawVerifier
         }
 
         $checks['commitment'] = Seed::commitment($draw->server_secret) === $draw->commitment;
-        if ($draw->external_source === 'drand') {
-            $checks['drand_randomness'] = hash('sha256', hex2bin($draw->external_signature)) === $draw->external_randomness;
+        // A beacon round is checked by the beacon that produced it, whichever beacon is configured now.
+        if ($this->beacons->has((string) $draw->external_source)) {
+            $checks['beacon_randomness'] = $this->beacons->get($draw->external_source)->verify(new BeaconRound(
+                $draw->external_source, $draw->external_chain, (int) $draw->external_round, (string) $draw->external_randomness, $draw->external_signature,
+            ));
         }
         $seed = Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->server_secret, $draw->external_randomness, (int) $draw->external_round);
         $checks['seed'] = $seed === $draw->seed;
@@ -51,8 +56,8 @@ class DrawVerifier
             'level' => $draw->verification,
             'checks' => $checks,
             'note' => match ($draw->verification) {
-                'committed' => 'The secret was committed before the draw window, and the drand round was published after the press.',
-                'reproducible' => 'Single-request draw: the randomness is the first drand round published after the request, and the order is reproducible from the evidence.',
+                'committed' => "The secret was committed before the draw window, and the {$draw->external_source} round was published after the press.",
+                'reproducible' => "Single-request draw: the randomness is the first {$draw->external_source} round published after the request, and the order is reproducible from the evidence.",
                 'offline' => 'Offline backup draw: dice rolled in public were the outside randomness; recomputed on import.',
                 default => '',
             },
