@@ -26,7 +26,6 @@ class OperationsController extends Controller
                 'events' => AuditEvent::count(),
                 'head' => $audit->head(),
                 'first_broken_row' => $audit->verify(),
-                'recent' => AuditEvent::orderByDesc('id')->limit(30)->get(),
             ],
         ]);
     }

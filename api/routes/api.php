@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditEventController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CeremonyController;
 use App\Http\Controllers\DrawController;
@@ -41,6 +42,8 @@ Route::middleware('auth:sanctum')->group(function () use ($id) {
 
     Route::post('/rule-sets', [MetaController::class, 'storeRuleSet']);
     Route::get('/operations', OperationsController::class);
+    Route::get('/audit-events', [AuditEventController::class, 'index']);
+    Route::get('/audit-events/actors', [AuditEventController::class, 'actors']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', fn (Request $r) => $r->user()->only('id', 'name', 'email', 'role'));
 });

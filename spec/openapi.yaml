@@ -311,6 +311,73 @@ paths:
         - { name: gender, in: query, schema: { type: string } }
       responses:
         '200': { description: List, content: { application/json: { schema: { type: object } } } }
+  /audit-events:
+    get:
+      summary: Audit trail, newest first, page by page (admin)
+      operationId: listAuditEvents
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: actor, in: query, schema: { type: string, maxLength: 100 }, description: 'Only events by this actor (as listed by GET /audit-events/actors); "system" means events with no person' }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: One page of events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, occurred_at, action, actor_label]
+                      properties:
+                        id: { type: integer }
+                        occurred_at: { type: string, format: date-time }
+                        action: { type: string }
+                        actor_label: { type: [string, 'null'] }
+                        subject_type: { type: [string, 'null'] }
+                        subject_id: { type: [string, 'null'] }
+                  meta:
+                    type: object
+                    required: [page, last_page, per_page, total]
+                    properties:
+                      page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /audit-events/actors:
+    get:
+      summary: Everyone who appears in the audit trail, with their number of events (admin)
+      operationId: listAuditActors
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Actors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [actor, events]
+                      properties:
+                        actor: { type: string }
+                        events: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /health/live:
     get:
       summary: Process is up

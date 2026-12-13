@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { api } from '../lib/api'
+import AuditTrail from '../components/AuditTrail.vue'
 
 interface Ops {
   incidents: { id: number; severity: string; opened_at: string; resolved_at: string | null; last_error: string; monitor: { name: string } }[]
   draw_failures: { id: string; occurred_at: string; stage: string; mode: string | null; message: string }[]
   spool_lines: number
-  audit: { events: number; head: string | null; first_broken_row: number | null; recent: { id: number; occurred_at: string; action: string; actor_label: string | null; subject_id: string | null }[] }
+  audit: { events: number; head: string | null; first_broken_row: number | null }
 }
 const ops = ref<Ops | null>(null)
 const error = ref('')
@@ -25,12 +26,7 @@ onMounted(async () => {
         <span class="pill" :class="ops.audit.first_broken_row === null ? 'ok' : 'bad'">
           {{ ops.audit.first_broken_row === null ? 'chain intact' : 'chain broken at row ' + ops.audit.first_broken_row }}</span>
         · failure spool: {{ ops.spool_lines }} lines</p>
-      <table>
-        <thead><tr><th>When</th><th>Action</th><th>Who</th><th>Subject</th></tr></thead>
-        <tbody><tr v-for="e in ops.audit.recent" :key="e.id">
-          <td>{{ new Date(e.occurred_at).toLocaleString() }}</td><td>{{ e.action }}</td><td>{{ e.actor_label }}</td><td class="hash">{{ e.subject_id }}</td>
-        </tr></tbody>
-      </table>
+      <AuditTrail />
     </section>
     <section class="card">
       <h2>Incidents</h2>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -49,6 +50,14 @@ class OpenApiConformanceTest extends TestCase
         $this->assertMatchesSpec('/ceremonies/{id}/trigger', 'post', $draw->assertCreated());
         $this->assertMatchesSpec('/ceremonies/{id}', 'get', $this->getJson("/ceremonies/$id")->assertOk());
         $this->assertMatchesSpec('/draws/{id}/verify', 'get', $this->getJson('/draws/'.$draw->json('id').'/verify')->assertOk());
+    }
+
+    public function test_audit_responses_match_the_spec(): void
+    {
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $this->postJson('/draws', ['athletes' => $this->athletes(9), 'mode' => 'test'])->assertCreated();
+        $this->assertMatchesSpec('/audit-events', 'get', $this->getJson('/audit-events?per_page=5')->assertOk());
+        $this->assertMatchesSpec('/audit-events/actors', 'get', $this->getJson('/audit-events/actors')->assertOk());
     }
 
     public function test_health_matches_the_spec(): void
