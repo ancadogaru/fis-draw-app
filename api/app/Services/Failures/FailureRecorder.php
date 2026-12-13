@@ -2,7 +2,7 @@
 
 namespace App\Services\Failures;
 
-use App\Models\DrawFailure;
+use App\Repositories\DrawFailureRepository;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -17,6 +17,8 @@ use Throwable;
  */
 class FailureRecorder
 {
+    public function __construct(private readonly DrawFailureRepository $failures) {}
+
     public function record(string $stage, Throwable $e, array $context = []): string
     {
         $row = [
@@ -35,7 +37,7 @@ class FailureRecorder
 
         try {
             // Callers record after the draw's transaction has rolled back.
-            DrawFailure::create($row);
+            $this->failures->create($row);
         } catch (Throwable $dbError) {
             $this->spool($row + ['spool_reason' => $dbError->getMessage()]);
         }
@@ -77,7 +79,7 @@ class FailureRecorder
         foreach ($lines as $line) {
             $row = json_decode($line, true);
             unset($row['spool_reason']);
-            DrawFailure::firstOrCreate(['id' => $row['id']], $row + ['replayed_from_spool' => true]);
+            $this->failures->createIfMissing($row + ['replayed_from_spool' => true]);
             $count++;
         }
         ftruncate($fh, 0);

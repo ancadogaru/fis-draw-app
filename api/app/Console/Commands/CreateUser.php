@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Repositories\UserRepository;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -12,7 +13,7 @@ class CreateUser extends Command
 
     protected $description = 'Create a user and print an API token for them';
 
-    public function handle(): int
+    public function handle(UserRepository $users): int
     {
         $role = $this->option('role');
         if (! in_array($role, User::ROLES, true)) {
@@ -21,8 +22,8 @@ class CreateUser extends Command
             return self::FAILURE;
         }
 
-        $user = User::firstOrCreate(
-            ['email' => $this->argument('email')],
+        $user = $users->createIfMissing(
+            $this->argument('email'),
             ['name' => $this->option('name') ?: Str::before($this->argument('email'), '@'), 'password' => Str::random(40), 'role' => $role],
         );
 

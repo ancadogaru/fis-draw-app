@@ -10,6 +10,7 @@ use App\Domain\Randomness\BeaconUnavailable;
 use App\Domain\Randomness\RandomnessBeacon;
 use App\Models\Draw;
 use App\Models\User;
+use App\Repositories\DrawRepository;
 use App\Services\Failures\DrawFailed;
 use App\Services\Failures\FailureRecorder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -31,6 +32,7 @@ class DrawService
         private readonly FailureRecorder $failures,
         private readonly RuleSetResolver $ruleSets,
         private readonly OfficialDrawGuard $guard,
+        private readonly DrawRepository $draws,
     ) {}
 
     /**
@@ -120,7 +122,7 @@ class DrawService
      */
     private function replay(User $user, string $key, string $requestHash): ?Draw
     {
-        $draw = Draw::with('results', 'creator')->where('created_by', $user->id)->where('idempotency_key', $key)->first();
+        $draw = $this->draws->findByIdempotencyKey($user->id, $key);
         if ($draw && $draw->request_hash !== $requestHash) {
             throw new IdempotencyConflict('This Idempotency-Key was already used for a different request.');
         }

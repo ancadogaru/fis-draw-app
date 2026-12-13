@@ -4,9 +4,10 @@ namespace App\Services;
 
 use App\Models\Draw;
 use App\Models\User;
+use App\Repositories\Database;
+use App\Repositories\DrawRepository;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\DB;
 
 /**
  * An online draw is stored before the response is sent, so a lost response
@@ -18,7 +19,11 @@ use Illuminate\Support\Facades\DB;
  */
 class DrawAcknowledger
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly DrawRepository $draws,
+        private readonly Database $db,
+    ) {}
 
     /** Confirm a draw. Repeating it is harmless and returns the draw. */
     public function acknowledge(Draw $draw, User $user): Draw
@@ -27,22 +32,21 @@ class DrawAcknowledger
             throw new AuthorizationException('Only the official who made the draw, or an admin, can confirm it.');
         }
 
-        DB::transaction(function () use ($draw, $user) {
+        $this->db->transaction(function () use ($draw, $user) {
             // Locks the same row an offline import locks to supersede it, so only one of them wins.
-            $locked = Draw::lockForUpdate()->findOrFail($draw->id);
+            $locked = $this->draws->findForUpdate($draw->id);
             if ($locked->acknowledged) {
                 return;
             }
             if ($locked->status !== 'completed') {
-                $by = Draw::where('supersedes_draw_id', $locked->id)->value('id');
+                $by = $this->draws->supersededBy($locked->id);
                 throw new DrawConflict('This draw was superseded'.($by ? " by $by" : '').' and can no longer be confirmed.');
             }
-            $locked->acknowledged = true;
-            $locked->save();
+            $this->draws->markAcknowledged($locked->id);
             $this->audit->record('draw.acknowledged', $user, 'draw', $locked->id, ['how' => 'screen']);
         });
 
-        return Draw::with('results', 'creator')->findOrFail($draw->id);
+        return $this->draws->find($draw->id);
     }
 
     /** Audit an acknowledgement given at creation (offline import, manual entry). Call inside the draw's transaction. */

@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
  * app/Services/DrawService.php -> tests/Unit/Services/DrawServiceTest.php.
  *
  * Exempt: the HTTP layer (tested end to end in tests/Feature), exception
- * classes, the service provider, and models with no behaviour of their own.
+ * classes, interfaces, the service provider, and models with no behaviour of their own.
  * A new class either gets a test or a line here with the reason.
  */
 class UnitTestPerClassTest extends TestCase
@@ -23,7 +23,6 @@ class UnitTestPerClassTest extends TestCase
     private const EXEMPT_CLASSES = [
         'Providers/AppServiceProvider.php' => 'container bindings only',
         'Domain/Randomness/BeaconUnavailable.php' => 'exception',
-        'Domain/Randomness/RandomnessBeacon.php' => 'interface; tested through DrandBeaconTest and RandomnessBeaconsTest',
         'Domain/Draw/DrawInputException.php' => 'exception',
         'Services/DrawConflict.php' => 'exception',
         'Services/IdempotencyConflict.php' => 'exception',
@@ -33,6 +32,7 @@ class UnitTestPerClassTest extends TestCase
         'Models/DrawFailure.php' => 'casts only',
         'Models/DrawResult.php' => 'casts only',
         'Models/Incident.php' => 'casts and relations only',
+        'Models/Monitor.php' => 'casts only; open incidents are tested in EloquentMonitoringRepositoryTest',
         'Models/RuleSetVersion.php' => 'casts only; immutability is tested in Concerns/ImmutableTest',
     ];
 
@@ -44,6 +44,10 @@ class UnitTestPerClassTest extends TestCase
         foreach ($files as $file) {
             $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($app) + 1));
             if ($file->getExtension() !== 'php' || isset(self::EXEMPT_CLASSES[$relative])) {
+                continue;
+            }
+            // An interface has no behaviour of its own: its implementation's test covers it.
+            if (preg_match('/^interface\s/m', file_get_contents($file->getPathname()))) {
                 continue;
             }
             foreach (array_keys(self::EXEMPT_DIRECTORIES) as $dir) {

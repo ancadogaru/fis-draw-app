@@ -7,6 +7,7 @@ use App\Http\Requests\StoreManualDrawRequest;
 use App\Http\Requests\SupersedeDrawRequest;
 use App\Http\Resources\DrawResource;
 use App\Models\Draw;
+use App\Repositories\DrawRepository;
 use App\Services\DrawAcknowledger;
 use App\Services\DrawConflict;
 use App\Services\DrawService;
@@ -18,19 +19,16 @@ use Illuminate\Http\Request;
 
 class DrawController extends Controller
 {
+    public function __construct(private readonly DrawRepository $draws) {}
+
     public function index(Request $request): JsonResponse
     {
         $canSeeTests = (bool) $request->user('sanctum')?->canDraw();
-        $draws = Draw::query()
-            ->when(! $canSeeTests, fn ($q) => $q->where('mode', 'official')
-                ->where(fn ($q) => $q->where('acknowledged', true)->orWhere('status', 'superseded')))
-            ->when($request->query('mode'), fn ($q, $v) => $q->where('mode', $v))
-            ->when($request->query('source'), fn ($q, $v) => $q->where('source', $v))
-            ->when($request->query('status'), fn ($q, $v) => $q->where('status', $v))
-            ->when($request->query('codex'), fn ($q, $v) => $q->where('competition->codex', $v))
-            ->withCount('results')
-            ->orderByDesc('created_at')
-            ->paginate(min(100, (int) $request->query('per_page', 25)));
+        $draws = $this->draws->paginate(
+            $request->only('mode', 'source', 'status', 'codex'),
+            publicOnly: ! $canSeeTests,
+            perPage: min(100, (int) $request->query('per_page', 25)),
+        );
 
         return response()->json([
             'data' => $draws->map(fn (Draw $d) => [
@@ -67,7 +65,8 @@ class DrawController extends Controller
     /** Redraw: a new draw with the corrected start list, linked to the old one by a public reason. */
     public function supersede(SupersedeDrawRequest $request, string $id, DrawService $draws): JsonResponse
     {
-        $old = Draw::findOrFail($id);
+        $old = $this->draws->find($id);
+        abort_unless($old, 404, 'Draw not found.');
         if ($old->status !== 'completed') {
             throw new DrawConflict('Only a completed draw can be superseded.');
         }
@@ -115,7 +114,7 @@ class DrawController extends Controller
 
     private function visibleDraw(Request $request, string $id): Draw
     {
-        $draw = Draw::with('results', 'creator', 'supersededBy')->find(strtolower($id));
+        $draw = $this->draws->find($id);
         // Test draws and draws the TD has not confirmed yet are not public:
         // other callers get the same 404 as an unknown ID.
         abort_if(! $draw || (! $draw->isPublic() && ! $request->user('sanctum')?->canDraw()), 404, 'Draw not found.');

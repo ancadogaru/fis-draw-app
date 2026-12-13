@@ -3,8 +3,7 @@
 namespace App\Services;
 
 use App\Models\Draw;
-use Carbon\CarbonInterface;
-use Illuminate\Database\Eloquent\Builder;
+use App\Repositories\DrawRepository;
 
 /**
  * One official draw per competition: its FIS codex within the FIS season (1 July to 30 June),
@@ -14,16 +13,12 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class OfficialDrawGuard
 {
-    /** Completed official draws of the same competition in the season of $at. */
-    public static function sameCompetition(array $competition, ?CarbonInterface $at = null): Builder
-    {
-        $at ??= now();
-        $start = $at->copy()->month >= 7 ? $at->copy()->setDate($at->year, 7, 1)->startOfDay() : $at->copy()->setDate($at->year - 1, 7, 1)->startOfDay();
+    public function __construct(private readonly DrawRepository $draws) {}
 
-        return Draw::where('mode', 'official')->where('status', 'completed')
-            ->where('competition->codex', $competition['codex'])
-            ->where('created_at', '>=', $start)->where('created_at', '<', $start->copy()->addYear())
-            ->when(isset($competition['date']), fn ($q) => $q->where('competition->date', $competition['date']));
+    /** The completed official draw of the same competition in the current season, if any. */
+    public function existingOfficialDraw(array $competition): ?Draw
+    {
+        return $this->draws->officialDrawFor($competition, now());
     }
 
     public function assertNoOfficialDraw(string $mode, ?array $competition, ?string $supersedesDrawId): void
@@ -31,7 +26,7 @@ class OfficialDrawGuard
         if ($mode !== 'official' || empty($competition['codex'])) {
             return;
         }
-        $existing = self::sameCompetition($competition)->value('id');
+        $existing = $this->existingOfficialDraw($competition)?->id;
 
         if ($existing && $existing !== $supersedesDrawId) {
             throw new DrawConflict("An official draw ($existing) already exists for this competition. A redraw goes through POST /draws/$existing/supersede.");

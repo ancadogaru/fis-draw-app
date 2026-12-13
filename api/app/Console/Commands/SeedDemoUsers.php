@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\User;
+use App\Repositories\UserRepository;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 
@@ -15,7 +15,7 @@ class SeedDemoUsers extends Command
 
     protected $description = 'Create the demo admin and official users (password: password123!#)';
 
-    public function handle(): int
+    public function handle(UserRepository $users): int
     {
         if (app()->environment('production') && ! $this->option('force')) {
             $this->error('Refusing to create users with a known password in production.');
@@ -27,7 +27,7 @@ class SeedDemoUsers extends Command
             ['email' => 'admin@fis-draw.local', 'name' => 'Demo Admin', 'role' => 'admin'],
             ['email' => 'official@fis-draw.local', 'name' => 'Demo Official', 'role' => 'official'],
         ] as $u) {
-            User::updateOrCreate(['email' => $u['email']], $u + ['password' => Hash::make(self::PASSWORD)]);
+            $users->saveByEmail($u['email'], $u + ['password' => Hash::make(self::PASSWORD)]);
             $this->line("{$u['role']}: {$u['email']}");
         }
         $this->info('Password for both: '.self::PASSWORD);

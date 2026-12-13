@@ -3,21 +3,26 @@
 namespace App\Services\Monitoring;
 
 use App\Domain\Randomness\RandomnessBeacon;
-use App\Models\DrawFailure;
+use App\Repositories\Database;
+use App\Repositories\DrawFailureRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Failures\FailureRecorder;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /** The in-app checks: what only the application itself can know. Each throws on failure. */
 class HealthChecks
 {
-    public function __construct(private readonly RandomnessBeacon $beacon, private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly RandomnessBeacon $beacon,
+        private readonly AuditLogger $audit,
+        private readonly Database $db,
+        private readonly DrawFailureRepository $failures,
+    ) {}
 
     public function run(string $key): void
     {
         match ($key) {
-            'database' => DB::select('select 1'),
+            'database' => $this->db->ping(),
             'beacon' => $this->beacon->latest(),
             'draw_failures' => $this->drawFailures(),
             'audit_chain' => $this->auditChain(),
@@ -28,7 +33,7 @@ class HealthChecks
 
     private function drawFailures(): void
     {
-        $n = DrawFailure::where('mode', 'official')->where('occurred_at', '>=', now()->subMinutes(10))->count();
+        $n = $this->failures->countOfficialSince(now()->subMinutes(10));
         if ($n > 0) {
             throw new RuntimeException("$n official draw attempt(s) failed in the last 10 minutes.");
         }

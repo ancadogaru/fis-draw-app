@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Enums\SeedingType;
-use App\Models\Athlete;
+use App\Repositories\AthleteRepository;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -30,7 +30,7 @@ class ImportFisAthletes extends Command
     /** @var array{list_name?: string, valid_from?: string, discipline?: string} */
     private array $listMeta = [];
 
-    public function handle(): int
+    public function handle(AthleteRepository $athletes): int
     {
         $rows = $this->option('api') ? $this->fromApi() : $this->fromFile();
         if ($rows === null) {
@@ -44,7 +44,7 @@ class ImportFisAthletes extends Command
 
         $count = 0;
         foreach ($rows as $r) {
-            $athlete = Athlete::updateOrCreate(['fis_code' => (string) $r['fis_code']], [
+            $athlete = $athletes->saveByFisCode((string) $r['fis_code'], [
                 'name' => $r['name'],
                 'birth_year' => (int) $r['birth_year'],
                 'nation' => strtoupper($r['nation']),
@@ -58,7 +58,8 @@ class ImportFisAthletes extends Command
                 if ($v === null || $v === '') {
                     continue;
                 }
-                $athlete->seedings()->updateOrCreate(
+                $athletes->saveSeeding(
+                    $athlete,
                     ['type' => $type->value, 'discipline' => $r['discipline'] ?? $discipline, 'list_name' => $listName],
                     ['value' => $v, 'valid_from' => $validFrom, 'source' => $source],
                 );

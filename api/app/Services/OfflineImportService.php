@@ -9,6 +9,7 @@ use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
 use App\Models\Draw;
 use App\Models\User;
+use App\Repositories\DrawRepository;
 use App\Services\Monitoring\AlertSender;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,7 @@ class OfflineImportService
         private readonly OfficialDrawGuard $guard,
         private readonly DrawAcknowledger $acknowledger,
         private readonly AlertSender $alerts,
+        private readonly DrawRepository $draws,
     ) {}
 
     public const CONNECTION_LOST = '[connection_lost] The connection was lost before the online draw was confirmed on the TD\'s screen; the offline backup draw is the official one.';
@@ -98,7 +100,7 @@ class OfflineImportService
         ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, 'draw.offline_imported', function (Draw $draw) use ($replaces, $overrideReason, $user) {
             // The writer holds the lock on the replaced draw here; a confirmation
             // that slipped in before it means the online draw stands.
-            if ($replaces && $overrideReason === null && Draw::whereKey($replaces->id)->value('acknowledged')) {
+            if ($replaces && $overrideReason === null && $this->draws->isAcknowledged($replaces->id)) {
                 throw new DrawConflict("The online draw {$replaces->id} was confirmed on the TD's screen in the meantime, so the offline draw was not imported.");
             }
             $this->acknowledger->recordAtCreation($draw, $user, 'offline_import');
@@ -125,7 +127,7 @@ class OfflineImportService
         if ($mode !== 'official' || empty($competition['codex'])) {
             return [null, null];
         }
-        $existing = OfficialDrawGuard::sameCompetition($competition)->first();
+        $existing = $this->guard->existingOfficialDraw($competition);
         if (! $existing) {
             return [null, null];
         }

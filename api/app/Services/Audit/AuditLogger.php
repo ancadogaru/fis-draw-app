@@ -5,7 +5,8 @@ namespace App\Services\Audit;
 use App\Domain\Draw\CanonicalJson;
 use App\Models\AuditEvent;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\AuditEventRepository;
+use App\Repositories\Database;
 
 /**
  * Appends to the hash-chained audit trail. Call it inside the same transaction as
@@ -15,11 +16,16 @@ class AuditLogger
 {
     public const GENESIS = '0000000000000000000000000000000000000000000000000000000000000000';
 
+    public function __construct(
+        private readonly AuditEventRepository $events,
+        private readonly Database $db,
+    ) {}
+
     public function record(string $action, ?User $actor, ?string $subjectType = null, ?string $subjectId = null, array $details = [], ?string $actorLabel = null): AuditEvent
     {
-        return DB::transaction(function () use ($action, $actor, $subjectType, $subjectId, $details, $actorLabel) {
+        return $this->db->transaction(function () use ($action, $actor, $subjectType, $subjectId, $details, $actorLabel) {
             // Lock the chain head so two writers cannot both chain onto it.
-            $prev = DB::table('audit_events')->orderByDesc('id')->lockForUpdate()->value('row_hash') ?? self::GENESIS;
+            $prev = $this->events->headForUpdate() ?? self::GENESIS;
 
             $row = [
                 'occurred_at' => now()->format('Y-m-d H:i:s.u'),
@@ -34,7 +40,7 @@ class AuditLogger
             $row['prev_hash'] = $prev;
             $row['row_hash'] = self::hashRow($prev, $row);
 
-            return AuditEvent::create($row);
+            return $this->events->append($row);
         });
     }
 
@@ -70,7 +76,7 @@ class AuditLogger
     public function verify(): ?int
     {
         $prev = self::GENESIS;
-        foreach (DB::table('audit_events')->orderBy('id')->lazyById(500) as $row) {
+        foreach ($this->events->cursor() as $row) {
             $data = (array) $row;
             $data['details'] = $row->details === null ? null : json_decode($row->details, true);
             $data['occurred_at'] = (new \DateTimeImmutable($row->occurred_at))->format('Y-m-d H:i:s.u');
@@ -85,6 +91,6 @@ class AuditLogger
 
     public function head(): ?string
     {
-        return DB::table('audit_events')->orderByDesc('id')->value('row_hash');
+        return $this->events->head();
     }
 }

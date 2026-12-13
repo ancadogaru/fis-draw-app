@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Models\AuditEvent;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+
+interface AuditEventRepository
+{
+    /** The newest row_hash, locked so two writers cannot chain onto it. Call inside a transaction. */
+    public function headForUpdate(): ?string;
+
+    public function head(): ?string;
+
+    public function append(array $row): AuditEvent;
+
+    /**
+     * Every row in id order, as stored (details as JSON text, occurred_at as text).
+     *
+     * @return iterable<object>
+     */
+    public function cursor(): iterable;
+
+    public function count(): int;
+
+    /** Newest first; $actor "system" means events with no person behind them. */
+    public function paginate(?string $actor, int $perPage): LengthAwarePaginator;
+
+    /** @return list<array{actor: string, events: int}> */
+    public function actors(): array;
+}

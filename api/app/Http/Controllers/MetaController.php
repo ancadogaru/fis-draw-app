@@ -4,7 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\SeedingType;
 use App\Models\Athlete;
-use App\Models\RuleSetVersion;
+use App\Repositories\AthleteRepository;
+use App\Repositories\RuleSetRepository;
 use App\Services\RuleSets\RuleSetPublisher;
 use App\Services\Signing\Signer;
 use Illuminate\Http\JsonResponse;
@@ -22,14 +23,10 @@ class MetaController extends Controller
         ]);
     }
 
-    public function athletes(Request $request): JsonResponse
+    public function athletes(Request $request, AthleteRepository $repository): JsonResponse
     {
         $discipline = $request->query('discipline');
-        $athletes = Athlete::with('seedings')
-            ->when($request->query('sector'), fn ($q, $v) => $q->where('sector', $v))
-            ->when($request->query('gender'), fn ($q, $v) => $q->where('gender', $v))
-            ->limit(500)
-            ->get()
+        $athletes = $repository->search($request->only('sector', 'gender'), 500)
             ->map(fn (Athlete $a) => $a->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $a->currentSeeding($discipline))
             ->sortBy(fn ($a) => [isset($a['fis_points']) ? 0 : 1, $a['fis_points'] ?? 0])
             ->values();
@@ -45,9 +42,9 @@ class MetaController extends Controller
         ], SeedingType::cases())]);
     }
 
-    public function ruleSets(): JsonResponse
+    public function ruleSets(RuleSetRepository $ruleSets): JsonResponse
     {
-        return response()->json(['data' => RuleSetVersion::orderBy('key')->orderByDesc('version')->get()]);
+        return response()->json(['data' => $ruleSets->all()]);
     }
 
     /** Publishing a change creates a new version; published versions never change. */

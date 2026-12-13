@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Repositories\UserRepository;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,14 +12,14 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     /** Exchange email and password for a 12-hour API token. */
-    public function token(Request $request, AuditLogger $audit): JsonResponse
+    public function token(Request $request, AuditLogger $audit, UserRepository $users): JsonResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['sometimes', 'string', 'max:100'],
         ]);
-        $user = User::where('email', $data['email'])->first();
+        $user = $users->findByEmail($data['email']);
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['email' => ['These credentials do not match.']]);
         }
@@ -35,9 +35,9 @@ class AuthController extends Controller
         ], 201);
     }
 
-    public function logout(Request $request): JsonResponse
+    public function logout(Request $request, UserRepository $users): JsonResponse
     {
-        $request->user()->currentAccessToken()?->delete();
+        $users->revokeCurrentToken($request->user());
 
         return response()->json(['status' => 'ok']);
     }

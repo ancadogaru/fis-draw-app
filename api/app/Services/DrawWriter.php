@@ -4,10 +4,11 @@ namespace App\Services;
 
 use App\Models\Draw;
 use App\Models\User;
+use App\Repositories\Database;
+use App\Repositories\DrawRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Signing\Signer;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -19,6 +20,8 @@ class DrawWriter
     public function __construct(
         private readonly Signer $signer,
         private readonly AuditLogger $audit,
+        private readonly DrawRepository $draws,
+        private readonly Database $db,
     ) {}
 
     /**
@@ -38,15 +41,11 @@ class DrawWriter
         $attributes['signature'] = $sig['signature'];
         $attributes['signing_key_id'] = $sig['key_id'];
 
-        DB::transaction(function () use ($attributes, $results, $actor, $auditAction, $inTransaction, $id) {
-            $draw = Draw::create($attributes);
-            $rows = array_map(fn ($r) => ['draw_id' => $id] + $r, $results);
-            DB::table('draw_results')->insert($rows);
+        $this->db->transaction(function () use ($attributes, $results, $actor, $auditAction, $inTransaction, $id) {
+            $draw = $this->draws->create($attributes, $results);
 
             if (! empty($attributes['supersedes_draw_id'])) {
-                $old = Draw::lockForUpdate()->findOrFail($attributes['supersedes_draw_id']);
-                $old->status = 'superseded';
-                $old->save();
+                $this->draws->markSuperseded($attributes['supersedes_draw_id']);
             }
             if ($inTransaction) {
                 $inTransaction($draw);
@@ -63,7 +62,7 @@ class DrawWriter
             ], fn ($v) => $v !== null));
         });
 
-        return Draw::with('results', 'creator')->findOrFail($id);
+        return $this->draws->find($id);
     }
 
     /** What the signature covers. Published with the draw so anyone can check it. */

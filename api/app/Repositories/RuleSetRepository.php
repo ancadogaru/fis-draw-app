@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Models\RuleSetVersion;
+use Illuminate\Support\Collection;
+
+interface RuleSetRepository
+{
+    public function find(int $id): ?RuleSetVersion;
+
+    /** The newest version of a key, locked until the transaction ends. */
+    public function latestVersionForUpdate(string $key): ?RuleSetVersion;
+
+    public function create(array $attributes): RuleSetVersion;
+
+    /** @return Collection<int, RuleSetVersion> by key, newest version first */
+    public function all(): Collection;
+}

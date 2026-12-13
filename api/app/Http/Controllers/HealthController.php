@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Repositories\Database;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class HealthController extends Controller
@@ -15,11 +15,11 @@ class HealthController extends Controller
     }
 
     /** Everything a draw needs is reachable. Used by the load balancer and the external uptime monitor. */
-    public function ready(): JsonResponse
+    public function ready(Database $db): JsonResponse
     {
         $checks = [];
         try {
-            DB::select('select 1');
+            $db->ping();
             $checks['database'] = 'ok';
         } catch (Throwable) {
             $checks['database'] = 'failing';

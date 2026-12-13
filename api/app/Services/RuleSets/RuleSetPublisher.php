@@ -4,10 +4,10 @@ namespace App\Services\RuleSets;
 
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\RuleSet;
-use App\Models\RuleSetVersion;
 use App\Models\User;
+use App\Repositories\Database;
+use App\Repositories\RuleSetRepository;
 use App\Services\Audit\AuditLogger;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Publishes rule set versions. A published version is read-only, so a change
@@ -17,7 +17,11 @@ use Illuminate\Support\Facades\DB;
  */
 class RuleSetPublisher
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly RuleSetRepository $ruleSets,
+        private readonly Database $db,
+    ) {}
 
     /**
      * @param  array{key: string, name: string, sector?: ?string, discipline?: ?string, definition: array}  $data
@@ -27,14 +31,14 @@ class RuleSetPublisher
     {
         RuleSet::resolve($data['definition'], null); // throws DrawInputException when invalid
 
-        return DB::transaction(function () use ($data, $actor, $isExample, $actorLabel) {
-            $latest = RuleSetVersion::where('key', $data['key'])->orderByDesc('version')->lockForUpdate()->first();
+        return $this->db->transaction(function () use ($data, $actor, $isExample, $actorLabel) {
+            $latest = $this->ruleSets->latestVersionForUpdate($data['key']);
             if ($latest && $latest->name === $data['name']
                 && CanonicalJson::encode($latest->definition) === CanonicalJson::encode($data['definition'])) {
                 return [$latest, false];
             }
 
-            $rs = RuleSetVersion::create([
+            $rs = $this->ruleSets->create([
                 'key' => $data['key'],
                 'version' => ($latest->version ?? 0) + 1,
                 'name' => $data['name'],

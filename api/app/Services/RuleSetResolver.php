@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\RuleSet;
-use App\Models\RuleSetVersion;
+use App\Repositories\RuleSetRepository;
 
 /**
  * Resolves the rules for a draw request: a stored rule set (rule_set_id), an
@@ -13,11 +13,13 @@ use App\Models\RuleSetVersion;
  */
 class RuleSetResolver
 {
+    public function __construct(private readonly RuleSetRepository $ruleSets) {}
+
     public function resolve(array $input): array
     {
         $base = $input['rule_set'] ?? null;
         if (! empty($input['rule_set_id'])) {
-            $stored = RuleSetVersion::find($input['rule_set_id']);
+            $stored = $this->ruleSets->find((int) $input['rule_set_id']);
             if (! $stored) {
                 throw new DrawInputException('Unknown rule set.', ['rule_set_id' => ['Not found.']]);
             }

@@ -3,9 +3,8 @@
 namespace App\Services\Monitoring;
 
 use App\Models\AlertNotification;
-use App\Models\AlertRecipient;
 use App\Models\Draw;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\MonitoringRepository;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -17,12 +16,14 @@ use Throwable;
  */
 class AlertSender
 {
+    public function __construct(private readonly MonitoringRepository $monitoring) {}
+
     public function sendQueued(): int
     {
         $sent = 0;
-        foreach (AlertNotification::with('incident.monitor', 'recipient')->where('status', 'queued')->get() as $n) {
+        foreach ($this->monitoring->queuedNotifications() as $n) {
             // Claim the row so two workers never send the same message.
-            if (DB::table('alert_notifications')->where('id', $n->id)->where('status', 'queued')->update(['status' => 'sending']) !== 1) {
+            if (! $this->monitoring->claimNotification($n->id)) {
                 continue;
             }
             try {
@@ -32,10 +33,10 @@ class AlertSender
                 } elseif ($n->channel === 'sms' && $n->recipient->phone) {
                     Log::channel(config('logging.sms_channel', 'stderr'))->warning('sms.alert', ['to' => $n->recipient->phone, 'text' => $text]);
                 }
-                $n->update(['status' => 'sent', 'sent_at' => now()]);
+                $this->monitoring->updateNotification($n, ['status' => 'sent', 'sent_at' => now()]);
                 $sent++;
             } catch (Throwable $e) {
-                $n->update(['status' => 'failed', 'error' => $e->getMessage()]);
+                $this->monitoring->updateNotification($n, ['status' => 'failed', 'error' => $e->getMessage()]);
             }
         }
 
@@ -57,7 +58,7 @@ class AlertSender
         Log::warning('draw.replaced_by_offline', ['replaced' => $replaced->id, 'replacement' => $replacement->id, 'reason' => $reason]);
 
         $sent = 0;
-        foreach (AlertRecipient::where('active', true)->get() as $r) {
+        foreach ($this->monitoring->activeRecipients() as $r) {
             try {
                 if (in_array('email', $r->channels, true) && $r->email) {
                     Mail::raw($text, fn ($m) => $m->to($r->email)->subject($subject));

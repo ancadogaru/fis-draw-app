@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Repositories\Eloquent;
+
+use App\Models\Draw;
+use App\Repositories\DrawRepository;
+use Carbon\CarbonInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+
+class EloquentDrawRepository implements DrawRepository
+{
+    public function find(string $id): ?Draw
+    {
+        return Draw::with('results', 'creator', 'supersededBy')->find(strtolower($id));
+    }
+
+    public function findForUpdate(string $id): Draw
+    {
+        return Draw::lockForUpdate()->findOrFail($id);
+    }
+
+    public function isAcknowledged(string $id): bool
+    {
+        return (bool) Draw::whereKey($id)->value('acknowledged');
+    }
+
+    public function supersededBy(string $id): ?string
+    {
+        return Draw::where('supersedes_draw_id', $id)->value('id');
+    }
+
+    public function findByIdempotencyKey(int $userId, string $key): ?Draw
+    {
+        return Draw::with('results', 'creator')->where('created_by', $userId)->where('idempotency_key', $key)->first();
+    }
+
+    public function officialDrawFor(array $competition, CarbonInterface $at): ?Draw
+    {
+        $start = $at->copy()->month >= 7
+            ? $at->copy()->setDate($at->year, 7, 1)->startOfDay()
+            : $at->copy()->setDate($at->year - 1, 7, 1)->startOfDay();
+
+        return Draw::where('mode', 'official')->where('status', 'completed')
+            ->where('competition->codex', $competition['codex'])
+            ->where('created_at', '>=', $start)->where('created_at', '<', $start->copy()->addYear())
+            ->when(isset($competition['date']), fn ($q) => $q->where('competition->date', $competition['date']))
+            ->first();
+    }
+
+    public function paginate(array $filters, bool $publicOnly, int $perPage): LengthAwarePaginator
+    {
+        return Draw::query()
+            ->when($publicOnly, fn ($q) => $q->where('mode', 'official')
+                ->where(fn ($q) => $q->where('acknowledged', true)->orWhere('status', 'superseded')))
+            ->when($filters['mode'] ?? null, fn ($q, $v) => $q->where('mode', $v))
+            ->when($filters['source'] ?? null, fn ($q, $v) => $q->where('source', $v))
+            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
+            ->when($filters['codex'] ?? null, fn ($q, $v) => $q->where('competition->codex', $v))
+            ->withCount('results')
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
+    }
+
+    public function create(array $attributes, array $results): Draw
+    {
+        $draw = Draw::create($attributes);
+        DB::table('draw_results')->insert(array_map(fn ($r) => ['draw_id' => $draw->id] + $r, $results));
+
+        return $draw;
+    }
+
+    public function markSuperseded(string $id): void
+    {
+        $draw = $this->findForUpdate($id);
+        $draw->status = 'superseded';
+        $draw->save();
+    }
+
+    public function markAcknowledged(string $id): void
+    {
+        $draw = $this->findForUpdate($id);
+        $draw->acknowledged = true;
+        $draw->save();
+    }
+}
