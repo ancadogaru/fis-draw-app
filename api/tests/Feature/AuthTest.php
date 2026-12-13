@@ -36,6 +36,12 @@ class AuthTest extends TestCase
         $this->assertNotContains(EnsureFrontendRequestsAreStateful::class, $api);
     }
 
+    public function test_a_request_without_a_token_gets_401_json_even_without_an_accept_header(): void
+    {
+        $this->get('/audit-events')->assertUnauthorized()->assertJsonPath('message', 'Unauthenticated.');
+        $this->post('/draws', [])->assertUnauthorized();
+    }
+
     public function test_demo_users_are_refused_in_production(): void
     {
         $this->app['env'] = 'production';

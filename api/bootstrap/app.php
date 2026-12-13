@@ -20,6 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(RequestId::class);
+        // There is no login page to redirect to: a request without a token gets 401 JSON,
+        // whatever its Accept header (without this, a plain curl got a 500).
+        $middleware->redirectGuestsTo(fn () => null);
         // Bearer tokens only, no cookie sessions: no statefulApi(), so a browser
         // calling from the same origin (Swagger UI, the Vue app) needs no CSRF token.
     })
