@@ -67,6 +67,12 @@ seed = SHA-256( "FIS-DRAW-v1"                        11 ASCII bytes
   number. Online, the round is the first one published after the request (`POST /draws`), so
   nobody could know it when the draw was requested. Offline, `external_randomness = SHA-256("DICE:" || digits)`
   for the dice digits as typed, and `external_round = 0`.
+- When the beacon cannot be reached, `POST /draws` fails with 503, stores nothing, and answers with
+  `dice_fallback`: the commitment to the secret the server already chose. The official rolls dice in
+  front of the jury and sends the same request again to `POST /draws/dice` with the digits, the
+  witnesses and a reason. The seed is computed as offline (dice randomness, round 0) with that
+  committed secret. Only the official whose draw failed, only that exact request, once, within
+  15 minutes; the draw is labelled `witnessed_dice` and the audit trail records who, why and the failure.
 - The beacon sits behind an interface (`App\Domain\Randomness\RandomnessBeacon`); drand is the one
   in use (`RANDOMNESS_BEACON=drand`). Each draw stores the beacon's name in `external.source`, and is
   always checked by that beacon, so changing the beacon later does not affect existing draws.
@@ -116,6 +122,7 @@ The stream is consumed in this order: tie blocks during ranking, then the groups
 | Draw | `verification` | Proves |
 | --- | --- | --- |
 | `POST /draws` | `reproducible` | Anyone can recompute the order from the evidence. The randomness is the first drand round published after the request arrived (`round_after(request time)`), so it was unknown at the request. A second official draw for the same codex in a season is refused; a redraw is an admin supersede with a public reason. |
+| `POST /draws/dice` | `witnessed_dice` | The beacon was unreachable (the recorded failure is linked). The server committed to its secret before the dice were rolled in front of the named witnesses; one entry per failure, so there is no retrying for a better order. Recomputable like any other draw. |
 | Offline | `offline` | The secret was fixed and its fingerprint shown before the dice were rolled in public as the outside randomness; recomputed by the server on import. |
 | Manual | `manual` | Nothing cryptographic; the signed paper protocol is the evidence. |
 

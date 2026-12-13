@@ -2,7 +2,7 @@ import {
   canonicalHash, commitment, computeSeed, diceRandomness, draw as runDraw, sha256Hex, startListHash,
 } from '@fis-draw/draw-core'
 import { hexToBytes } from '@noble/hashes/utils'
-import type { Draw } from './types'
+import { VERIFICATION, type Draw } from './types'
 
 export interface Check { label: string; ok: boolean | null; detail?: string }
 
@@ -13,7 +13,7 @@ export interface Check { label: string; ok: boolean | null; detail?: string }
  */
 export function verifyInBrowser(d: Draw): Check[] {
   const e = d.evidence
-  if (d.verification === 'manual' || !e.seed || !e.server_secret || !e.external.randomness) {
+  if (d.verification === VERIFICATION.manual || !e.seed || !e.server_secret || !e.external.randomness) {
     return [{ label: 'Manual draw: no cryptographic evidence to recompute', ok: null }]
   }
   const checks: Check[] = []

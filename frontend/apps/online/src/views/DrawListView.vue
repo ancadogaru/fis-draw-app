@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { VERIFICATION_LABEL, type Verification } from '../lib/types'
 import { onMounted, ref } from 'vue'
 import { api } from '../lib/api'
 import { canDraw } from '../lib/session'
 
 interface Row {
-  id: string; mode: string; source: string; status: string; acknowledged: boolean; verification: string
+  id: string; mode: string; source: string; status: string; acknowledged: boolean; verification: Verification
   competition: { name?: string; codex?: string; date?: string } | null; created_at: string; drawn_at: string | null; athletes: number
 }
 const rows = ref<Row[]>([])
@@ -41,7 +42,7 @@ onMounted(load)
             <span v-if="d.mode === 'test'" class="pill warn">test</span>
           </td>
           <td>{{ new Date(d.drawn_at ?? d.created_at).toLocaleString() }}</td>
-          <td>{{ d.source }} · {{ d.verification }}</td>
+          <td>{{ d.source }} · {{ VERIFICATION_LABEL[d.verification] ?? d.verification }}</td>
           <td>
             <span class="pill" :class="d.status === 'completed' ? 'ok' : 'bad'">{{ d.status }}</span>
             <span v-if="!d.acknowledged && d.status === 'completed'" class="pill warn">not confirmed</span>

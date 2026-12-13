@@ -12,6 +12,24 @@ export interface DrawAthlete {
   [field: string]: unknown
 }
 
+export const VERIFICATION = {
+  reproducible: 'reproducible',
+  witnessedDice: 'witnessed_dice',
+  offline: 'offline',
+  manual: 'manual',
+} as const
+export type Verification = (typeof VERIFICATION)[keyof typeof VERIFICATION]
+
+export const VERIFICATION_LABEL: Record<Verification, string> = {
+  reproducible: 'reproducible (public beacon)',
+  witnessed_dice: 'witnessed dice (beacon unavailable)',
+  offline: 'offline backup (dice)',
+  manual: 'manual, not verifiable',
+}
+
+/** What a failed draw offers when the randomness beacon was unreachable (POST /draws/dice). */
+export interface DiceFallbackOffer { failure_id: string; commitment: string; expires_at: string; dice_digits: number }
+
 export interface Draw {
   id: string
   mode: 'official' | 'test'
@@ -19,7 +37,7 @@ export interface Draw {
   status: 'completed' | 'superseded'
   acknowledged: boolean
   warnings?: { code: string; fis_codes: string[]; message: string }[]
-  verification: 'reproducible' | 'committed' | 'offline' | 'manual'
+  verification: Verification
   created_at: string
   drawn_at: string | null
   created_by: string | null

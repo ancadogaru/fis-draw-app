@@ -3,11 +3,15 @@ import { computed, onMounted, ref, watch } from 'vue'
 import StartOrderTable from '../components/StartOrderTable.vue'
 import { api, ApiError } from '../lib/api'
 import { canDraw } from '../lib/session'
-import type { Draw } from '../lib/types'
+import { VERIFICATION_LABEL, type Draw } from '../lib/types'
 import { verifyInBrowser, type Check } from '../lib/verify'
 
 const props = defineProps<{ id: string }>()
 const d = ref<Draw | null>(null)
+
+interface DiceFallbackDetails { failure_id: string; beacon: string; reason: string; witnesses: string[]; entered_by: string }
+/** Set when the draw used witnessed dice because the randomness beacon was unreachable. */
+const fallback = computed(() => (d.value?.details?.randomness_fallback as DiceFallbackDetails | undefined) ?? null)
 const error = ref('')
 const browserChecks = ref<Check[] | null>(null)
 const serverCheck = ref<{ verified: boolean; level: string; checks: Record<string, boolean>; note: string } | null>(null)
@@ -84,7 +88,7 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slic
     <p class="muted">
       {{ d.competition?.codex }} {{ d.competition?.place }} {{ d.competition?.date }} ·
       drawn {{ new Date(d.drawn_at ?? d.created_at).toLocaleString() }} by {{ d.created_by }} ·
-      {{ d.source }}, {{ d.verification }}
+      {{ d.source }}, {{ VERIFICATION_LABEL[d.verification] ?? d.verification }}
     </p>
 
     <p v-for="w in d.warnings ?? []" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
@@ -97,6 +101,11 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${props.id.slic
       <strong>Superseded.</strong> This draw was replaced
       <template v-if="d.superseded_by"> by <RouterLink :to="`/draws/${d.superseded_by}`">draw {{ d.superseded_by.slice(-6) }}</RouterLink></template>.
       It stays on record.
+    </section>
+    <section v-if="fallback" class="notice warn">
+      <strong>Witnessed dice.</strong> The randomness beacon ({{ fallback.beacon }}) could not be reached, so dice rolled in front of the jury
+      were the outside randomness. Dice: <span class="hash">{{ d.details?.dice }}</span>.
+      Witnesses: {{ fallback.witnesses.join(', ') }}. Entered by {{ fallback.entered_by }}. Reason: {{ fallback.reason }}
     </section>
     <section v-if="d.supersedes_draw_id" class="notice warn">
       Replaces <RouterLink :to="`/draws/${d.supersedes_draw_id}`">draw {{ d.supersedes_draw_id.slice(-6) }}</RouterLink>.

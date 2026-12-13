@@ -56,6 +56,11 @@ TD confirms on their screen that they received it: `POST /draws/{id}/acknowledge
 recovers it by reloading `GET /draws/{id}` with their token, and a retried
 request with the same `Idempotency-Key` returns the stored draw instead of drawing again.
 
+If drand cannot be reached, nothing is drawn and the New draw screen offers **Draw with dice instead**:
+the server shows the commitment to its secret, the TD rolls a ten-sided die ten times in front of the
+jury, and types the digits (twice), the witnesses and a reason. The draw is made once, from the same
+start list, within 15 minutes, and is labelled "witnessed dice" on the draw page and the protocol.
+
 The offline backup is one HTML file built from `frontend/apps/offline` (`pnpm --filter @fis-draw/offline build`,
 or download it from http://localhost:8080/app/offline/fis-draw-offline.html). Open it from disk on the venue
 laptop: it needs no network and autosaves in the browser. Lock the start list, read out the commitment,

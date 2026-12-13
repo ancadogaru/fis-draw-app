@@ -7,6 +7,7 @@ use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
+use App\Domain\Randomness\Dice;
 use App\Enums\AcknowledgedVia;
 use App\Enums\AuditAction;
 use App\Enums\DrawMode;
@@ -40,13 +41,6 @@ class OfflineImportService
         private readonly AlertSender $alerts,
         private readonly DrawRepository $draws,
     ) {}
-
-    /** The offline app's randomness: ten dice digits, entered as round 0 of the "dice" source. */
-    public const DICE_SOURCE = 'dice';
-
-    public const DICE_ROUND = 0;
-
-    public const DICE_DIGITS = 10;
 
     public const EXPORT_DIRECTORY = 'offline-exports';
 
@@ -86,9 +80,9 @@ class OfflineImportService
             'groups' => $drawn['groups'],
             'server_secret' => $export['server_secret'],
             'commitment' => $export['commitment'],
-            'external_source' => self::DICE_SOURCE,
-            'external_round' => self::DICE_ROUND,
-            'external_randomness' => Seed::diceRandomness($export['dice']),
+            'external_source' => Dice::SOURCE,
+            'external_round' => Dice::ROUND,
+            'external_randomness' => (new Dice($export['dice']))->randomness(),
             'seed' => $export['seed'],
             'algorithm' => $export['algorithm'],
             'created_by' => $user->id,
@@ -178,8 +172,8 @@ class OfflineImportService
         if ($e['algorithm'] !== DrawEngine::ALGORITHM) {
             return ["Unknown algorithm {$e['algorithm']}"];
         }
-        if (! DrawMode::tryFrom((string) $e['mode']) || ! preg_match('/^[0-9]{'.self::DICE_DIGITS.'}$/', (string) $e['dice'])) {
-            return ['mode must be one of '.implode(', ', DrawMode::values()).', and dice exactly '.self::DICE_DIGITS.' digits'];
+        if (! DrawMode::tryFrom((string) $e['mode']) || ! Dice::isValid((string) $e['dice'])) {
+            return ['mode must be one of '.implode(', ', DrawMode::values()).', and dice exactly '.Dice::DIGITS.' digits'];
         }
         foreach (['start_list_hash', 'rule_set_hash', 'commitment', 'server_secret', 'seed', 'export_hash'] as $k) {
             if (! is_string($e[$k]) || ! preg_match('/^[0-9a-f]{64}$/', $e[$k])) {
@@ -210,7 +204,7 @@ class OfflineImportService
         if (Seed::commitment($e['server_secret']) !== $e['commitment']) {
             $errors[] = 'the revealed secret does not match the commitment';
         }
-        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['server_secret'], Seed::diceRandomness((string) $e['dice']), self::DICE_ROUND);
+        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['server_secret'], (new Dice((string) $e['dice']))->randomness(), Dice::ROUND);
         if ($seed !== $e['seed']) {
             $errors[] = 'seed does not match the secret and the dice';
         }

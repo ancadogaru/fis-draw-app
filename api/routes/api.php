@@ -31,6 +31,7 @@ Route::middleware('auth:sanctum')->group(function () use ($id) {
     Route::middleware('can:'.Permission::Draw->value)->group(function () use ($id) {
         Route::post('/draws/offline', [DrawController::class, 'importOffline']);
         Route::post('/draws/manual', [DrawController::class, 'storeManual']);
+        Route::post('/draws/dice', [DrawController::class, 'storeWithDice']);
         Route::post('/draws/{id}/acknowledge', [DrawController::class, 'acknowledge'])->where('id', $id);
     });
     Route::post('/draws/{id}/supersede', [DrawController::class, 'supersede'])->where('id', $id);

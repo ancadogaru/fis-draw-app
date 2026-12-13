@@ -6,9 +6,14 @@ import PressClock from '../components/PressClock.vue'
 import { api, ApiError, newIdempotencyKey } from '../lib/api'
 import { parseStartList } from '@fis-draw/draw-core'
 import { forget, loadPending, remember, type PendingRequest } from '../lib/pending'
-import type { AthleteRow, RuleSetVersion } from '../lib/types'
+import type { AthleteRow, DiceFallbackOffer, RuleSetVersion } from '../lib/types'
 
 const router = useRouter()
+
+const DICE_PATH = '/draws/dice'
+/** As the API requires (StoreDiceDrawRequest). */
+const MIN_WITNESSES = 1
+const MIN_REASON_LENGTH = 10
 
 const competition = ref({ name: '', codex: '' })
 /** The moment START was clicked: the clock stops here; the server's drawn_at is the recorded time. */
@@ -22,6 +27,17 @@ const csvErrors = ref<string[]>([])
 const error = ref('')
 const busy = ref(false)
 const pending = ref<PendingRequest[]>([])
+
+/** The beacon was unreachable: the failed request, and the server's offer to draw it with witnessed dice instead. */
+const diceOffer = ref<{ offer: DiceFallbackOffer; body: unknown } | null>(null)
+const dice = ref('')
+const diceAgain = ref('')
+const witnesses = ref('')
+const diceReason = ref('')
+const witnessList = computed(() => witnesses.value.split('\n').map((w) => w.trim()).filter(Boolean))
+const diceReady = computed(() => !!diceOffer.value && new RegExp(`^[0-9]{${diceOffer.value.offer.dice_digits}}$`).test(dice.value)
+  && dice.value === diceAgain.value
+  && witnessList.value.length >= MIN_WITNESSES && diceReason.value.trim().length >= MIN_REASON_LENGTH)
 
 onMounted(async () => {
   pending.value = loadPending()
@@ -88,13 +104,35 @@ async function send(p: PendingRequest) {
       pending.value = loadPending()
       error.value = (e as Error).message
       pressedAt.value = null // nothing was drawn: the clock runs again
+      const offer = e instanceof ApiError ? (e.body.dice_fallback as DiceFallbackOffer | undefined) : undefined
+      if (offer) diceOffer.value = { offer, body: p.body }
     }
   } finally {
     busy.value = false
   }
 }
 
+async function drawWithDice() {
+  if (!diceOffer.value) return
+  const { offer, body: failed } = diceOffer.value
+  busy.value = true
+  error.value = ''
+  try {
+    const { data } = await api<{ id: string }>(DICE_PATH, {
+      body: { ...(failed as object), dice_fallback: { failure_id: offer.failure_id, dice: dice.value, witnesses: witnessList.value, reason: diceReason.value.trim() } },
+    })
+    router.push(`/draws/${data.id}`)
+  } catch (e) {
+    error.value = e instanceof ApiError && e.unknownOutcome
+      ? 'No answer from the server. Send the same dice again: if the draw was stored, you get it back, never a second draw.'
+      : (e as Error).message
+  } finally {
+    busy.value = false
+  }
+}
+
 function submit() {
+  diceOffer.value = null
   const p: PendingRequest = {
     key: newIdempotencyKey(),
     path: '/draws',
@@ -163,6 +201,29 @@ function submit() {
   <p v-for="w in warnings" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
   <p v-if="preflight" class="notice bad">This list cannot be drawn with these rules: {{ preflight }}</p>
   <p v-if="error" class="notice bad">{{ error }}</p>
+  <section v-if="diceOffer" class="card notice warn">
+    <h2>Draw with dice instead</h2>
+    <p>The randomness beacon could not be reached, so nothing was drawn. You can draw the same start list with dice rolled in front of the jury.
+      The server has already fixed its secret; this is its fingerprint (commitment), shown before anyone rolls:
+      <span class="hash">{{ diceOffer.offer.commitment }}</span></p>
+    <ol>
+      <li>Roll a ten-sided die (0–9) {{ diceOffer.offer.dice_digits }} times in front of the jury, or {{ diceOffer.offer.dice_digits }} dice in a row from left to right.</li>
+      <li>Type the digits in the order rolled. They can be entered once: there is no second try.</li>
+      <li>Available until {{ new Date(diceOffer.offer.expires_at).toLocaleTimeString() }}. After that, start a new draw.</li>
+    </ol>
+    <div class="row">
+      <div><label>Dice ({{ diceOffer.offer.dice_digits }} digits)</label>
+        <input v-model="dice" inputmode="numeric" :maxlength="diceOffer.offer.dice_digits" autocomplete="off" /></div>
+      <div><label>Dice again (to catch a typo)</label>
+        <input v-model="diceAgain" inputmode="numeric" :maxlength="diceOffer.offer.dice_digits" autocomplete="off" /></div>
+    </div>
+    <div class="row">
+      <div><label>Reason</label><input v-model="diceReason" placeholder="e.g. drand unreachable at the team captains' meeting" /></div>
+    </div>
+    <label>Witnesses (one per line)</label>
+    <textarea v-model="witnesses" rows="3" placeholder="Jury member names" />
+    <p><button :disabled="busy || !diceReady" @click="drawWithDice">Draw with these dice</button></p>
+  </section>
   <PressClock :server-time="null" :pressed-at="pressedAt" large />
   <p class="start-row">
     <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>

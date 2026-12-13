@@ -5,9 +5,12 @@ export class ApiError extends Error {
     super(message)
   }
 
-  /** The request never got an answer: the draw may or may not exist on the server. */
+  /**
+   * The request never got an answer: the draw may or may not exist on the server.
+   * A recorded failure (failure_id) is a known outcome: nothing was stored.
+   */
   get unknownOutcome(): boolean {
-    return this.status === 0 || this.status >= 502
+    return (this.status === 0 || this.status >= 502) && !this.body.failure_id
   }
 }
 

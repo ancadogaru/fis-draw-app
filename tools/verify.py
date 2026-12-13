@@ -277,6 +277,9 @@ def check_draw(d):
     if ext["source"] == "drand" and ext.get("signature"):
         if sha256_hex(bytes.fromhex(ext["signature"])) != ext["randomness"]:
             errors.append("drand randomness is not SHA-256(signature)")
+    dice = (d.get("details") or {}).get("dice")
+    if ext["source"] == "dice" and dice and dice_randomness(dice) != ext["randomness"]:
+        errors.append("dice randomness does not match the dice on record")
     seed = compute_seed(e["start_list_hash"], e["rule_set_hash"], e["server_secret"], ext["randomness"], ext["round"] or 0)
     if seed != e["seed"]:
         errors.append("seed does not match its inputs")
@@ -313,6 +316,9 @@ def main():
     errs = check_draw(d)
     if d.get("verification") == "reproducible":
         print("Note: one-shot draw. It is reproducible, but no commitment was published before it.")
+    elif d.get("verification") == "witnessed_dice":
+        fb = (d.get("details") or {}).get("randomness_fallback") or {}
+        print(f"Note: the randomness beacon was unreachable; witnessed dice ({', '.join(fb.get('witnesses', []))}) were used instead.")
     if errs:
         print("NOT VERIFIED:\n  - " + "\n  - ".join(errs))
         sys.exit(1)

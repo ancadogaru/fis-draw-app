@@ -27,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
         Repositories\MonitoringRepository::class => Eloquent\EloquentMonitoringRepository::class,
         Repositories\UserRepository::class => Eloquent\EloquentUserRepository::class,
         Repositories\AthleteRepository::class => Eloquent\EloquentAthleteRepository::class,
+        Repositories\DiceFallbackRepository::class => Eloquent\EloquentDiceFallbackRepository::class,
     ];
 
     public function register(): void

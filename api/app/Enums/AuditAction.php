@@ -10,6 +10,7 @@ enum AuditAction: string
     use HasValues;
 
     case DrawCreated = 'draw.created';
+    case DrawCreatedWithDice = 'draw.created_with_dice';
     case DrawSuperseded = 'draw.superseded';
     case DrawAcknowledged = 'draw.acknowledged';
     case DrawManualRecorded = 'draw.manual_recorded';

@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Randomness\Dice;
 use App\Enums\DrawMode;
 use App\Enums\DrawStatus;
 use App\Http\ApiFormat;
+use App\Http\Requests\StoreDiceDrawRequest;
 use App\Http\Requests\StoreDrawRequest;
 use App\Http\Requests\StoreManualDrawRequest;
 use App\Http\Requests\SupersedeDrawRequest;
@@ -58,6 +60,17 @@ class DrawController extends Controller
         $draw = $service->create($request->validated(), $request->all(), $request->user(), $this->idempotencyKey($request));
 
         return $this->created($draw);
+    }
+
+    /** The beacon was unreachable: the same draw again, with dice rolled in front of the jury. */
+    public function storeWithDice(StoreDiceDrawRequest $request, DrawService $service): JsonResponse
+    {
+        $fallback = $request->validated('dice_fallback');
+
+        return $this->created($service->createWithDice(
+            $request->safe()->except('dice_fallback'), $request->except('dice_fallback'), $request->user(),
+            $fallback['failure_id'], new Dice($fallback['dice']), $fallback['witnesses'], $fallback['reason'],
+        ));
     }
 
     public function show(Request $request, string $id): DrawResource

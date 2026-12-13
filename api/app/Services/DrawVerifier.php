@@ -7,6 +7,7 @@ use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
 use App\Domain\Randomness\BeaconRound;
+use App\Domain\Randomness\Dice;
 use App\Domain\Randomness\RandomnessBeacons;
 use App\Enums\DrawSource;
 use App\Models\Draw;
@@ -39,6 +40,10 @@ class DrawVerifier
             $checks['beacon_randomness'] = $this->beacons->get($draw->external_source)->verify(new BeaconRound(
                 $draw->external_source, $draw->external_chain, (int) $draw->external_round, (string) $draw->external_randomness, $draw->external_signature,
             ));
+        }
+        // Dice (offline draws, and online draws after a beacon failure) are checked against the digits on record.
+        if ($draw->external_source === Dice::SOURCE && Dice::isValid((string) ($draw->details['dice'] ?? ''))) {
+            $checks['dice_randomness'] = (new Dice($draw->details['dice']))->randomness() === $draw->external_randomness;
         }
         $seed = Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->server_secret, $draw->external_randomness, (int) $draw->external_round);
         $checks['seed'] = $seed === $draw->seed;
