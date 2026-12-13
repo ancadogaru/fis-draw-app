@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 
 // Served by nginx at /app/; the API is on the same origin. In dev, Vite proxies
 // API calls to the local stack (docker compose up) on port 8080.
-const api = ['/auth', '/draws', '/ceremonies', '/athletes', '/rule-sets', '/seeding-types', '/signing-key', '/operations', '/me', '/health']
+const api = ['/auth', '/draws', '/ceremonies', '/athletes', '/rule-sets', '/seeding-types', '/signing-key', '/operations', '/audit-events', '/me', '/health']
 
 export default defineConfig({
   base: '/app/',
