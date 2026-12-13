@@ -7,6 +7,12 @@ use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
+use App\Enums\AcknowledgedVia;
+use App\Enums\AuditAction;
+use App\Enums\DrawMode;
+use App\Enums\DrawSource;
+use App\Enums\DrawStatus;
+use App\Enums\Verification;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\DrawRepository;
@@ -35,6 +41,17 @@ class OfflineImportService
         private readonly DrawRepository $draws,
     ) {}
 
+    /** The offline app's randomness: ten dice digits, entered as round 0 of the "dice" source. */
+    public const DICE_SOURCE = 'dice';
+
+    public const DICE_ROUND = 0;
+
+    public const DICE_DIGITS = 10;
+
+    public const EXPORT_DIRECTORY = 'offline-exports';
+
+    public const EXPORT_EXTENSION = '.fisdraw.json';
+
     public const CONNECTION_LOST = '[connection_lost] The connection was lost before the online draw was confirmed on the TD\'s screen; the offline backup draw is the official one.';
 
     /**
@@ -47,21 +64,21 @@ class OfflineImportService
             throw new DrawInputException('The offline draw file does not verify, so it was not imported. Do not edit the file; contact support.', ['export' => $errors]);
         }
 
-        $mode = $export['mode'];
+        $mode = DrawMode::from($export['mode']);
         [$replaces, $reason] = $this->replacedDraw($mode, $export['competition'] ?? null, $user, $overrideReason);
         $this->guard->assertNoOfficialDraw($mode, $export['competition'] ?? null, $replaces?->id);
 
         $athletes = $export['start_list'];
         $drawn = $this->engine->draw($athletes, $export['rule_set'], $export['seed']);
-        $path = 'offline-exports/'.$export['export_hash'].'.fisdraw.json';
+        $path = self::EXPORT_DIRECTORY.'/'.$export['export_hash'].self::EXPORT_EXTENSION;
         Storage::put($path, json_encode($export, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
 
         $draw = $this->writer->write([
             'mode' => $mode,
-            'source' => 'offline',
-            'status' => 'completed',
+            'source' => DrawSource::Offline,
+            'status' => DrawStatus::Completed,
             'acknowledged' => true, // entered by the TD from the venue: confirmed by the import itself
-            'verification' => 'offline',
+            'verification' => Verification::Offline,
             'competition' => $export['competition'] ?? null,
             'rule_set' => $export['rule_set'],
             'rule_set_hash' => $export['rule_set_hash'],
@@ -69,8 +86,8 @@ class OfflineImportService
             'groups' => $drawn['groups'],
             'server_secret' => $export['server_secret'],
             'commitment' => $export['commitment'],
-            'external_source' => 'dice',
-            'external_round' => 0,
+            'external_source' => self::DICE_SOURCE,
+            'external_round' => self::DICE_ROUND,
             'external_randomness' => Seed::diceRandomness($export['dice']),
             'seed' => $export['seed'],
             'algorithm' => $export['algorithm'],
@@ -97,13 +114,13 @@ class OfflineImportService
                 'imported_by' => $user->email,
                 'imported_at' => now()->toIso8601ZuluString(),
             ],
-        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, 'draw.offline_imported', function (Draw $draw) use ($replaces, $overrideReason, $user) {
+        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, AuditAction::DrawOfflineImported, function (Draw $draw) use ($replaces, $overrideReason, $user) {
             // The writer holds the lock on the replaced draw here; a confirmation
             // that slipped in before it means the online draw stands.
             if ($replaces && $overrideReason === null && $this->draws->isAcknowledged($replaces->id)) {
                 throw new DrawConflict("The online draw {$replaces->id} was confirmed on the TD's screen in the meantime, so the offline draw was not imported.");
             }
-            $this->acknowledger->recordAtCreation($draw, $user, 'offline_import');
+            $this->acknowledger->recordAtCreation($draw, $user, AcknowledgedVia::OfflineImport);
         });
 
         if ($replaces) {
@@ -122,16 +139,16 @@ class OfflineImportService
      *
      * @return array{0: Draw|null, 1: string|null}
      */
-    private function replacedDraw(string $mode, ?array $competition, User $user, ?string $overrideReason): array
+    private function replacedDraw(DrawMode $mode, ?array $competition, User $user, ?string $overrideReason): array
     {
-        if ($mode !== 'official' || empty($competition['codex'])) {
+        if ($mode !== DrawMode::Official || empty($competition['codex'])) {
             return [null, null];
         }
         $existing = $this->guard->existingOfficialDraw($competition);
         if (! $existing) {
             return [null, null];
         }
-        if (! $existing->acknowledged && $existing->source === 'automatic') {
+        if (! $existing->acknowledged && $existing->source === DrawSource::Automatic) {
             return [$existing, self::CONNECTION_LOST];
         }
         if ($overrideReason !== null) {
@@ -161,8 +178,8 @@ class OfflineImportService
         if ($e['algorithm'] !== DrawEngine::ALGORITHM) {
             return ["Unknown algorithm {$e['algorithm']}"];
         }
-        if (! in_array($e['mode'], ['official', 'test'], true) || ! preg_match('/^[0-9]{10}$/', (string) $e['dice'])) {
-            return ['mode must be official or test, and dice exactly 10 digits'];
+        if (! DrawMode::tryFrom((string) $e['mode']) || ! preg_match('/^[0-9]{'.self::DICE_DIGITS.'}$/', (string) $e['dice'])) {
+            return ['mode must be one of '.implode(', ', DrawMode::values()).', and dice exactly '.self::DICE_DIGITS.' digits'];
         }
         foreach (['start_list_hash', 'rule_set_hash', 'commitment', 'server_secret', 'seed', 'export_hash'] as $k) {
             if (! is_string($e[$k]) || ! preg_match('/^[0-9a-f]{64}$/', $e[$k])) {
@@ -193,7 +210,7 @@ class OfflineImportService
         if (Seed::commitment($e['server_secret']) !== $e['commitment']) {
             $errors[] = 'the revealed secret does not match the commitment';
         }
-        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['server_secret'], Seed::diceRandomness((string) $e['dice']), 0);
+        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['server_secret'], Seed::diceRandomness((string) $e['dice']), self::DICE_ROUND);
         if ($seed !== $e['seed']) {
             $errors[] = 'seed does not match the secret and the dice';
         }

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Enums;
 
 use App\Enums\SeedingType;
+use App\Enums\SortOrder;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -18,16 +19,16 @@ class SeedingTypeTest extends TestCase
     {
         foreach (SeedingType::cases() as $type) {
             $this->assertNotSame('', $type->label());
-            $this->assertContains($type->defaultOrder(), ['asc', 'desc']);
+            $this->assertInstanceOf(SortOrder::class, $type->defaultOrder());
         }
     }
 
     public function test_lower_is_better_for_fis_points_and_rank(): void
     {
-        $this->assertSame('asc', SeedingType::FisPoints->defaultOrder());
-        $this->assertSame('asc', SeedingType::Rank->defaultOrder());
-        $this->assertSame('desc', SeedingType::WcPoints->defaultOrder());
-        $this->assertSame('desc', SeedingType::WcslPoints->defaultOrder());
+        $this->assertSame(SortOrder::Asc, SeedingType::FisPoints->defaultOrder());
+        $this->assertSame(SortOrder::Asc, SeedingType::Rank->defaultOrder());
+        $this->assertSame(SortOrder::Desc, SeedingType::WcPoints->defaultOrder());
+        $this->assertSame(SortOrder::Desc, SeedingType::WcslPoints->defaultOrder());
     }
 
     public function test_only_rank_is_an_integer(): void

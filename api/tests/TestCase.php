@@ -7,6 +7,7 @@ use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\RuleSet;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
@@ -38,7 +39,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function official(): User
     {
-        return User::factory()->create(['role' => 'official']);
+        return User::factory()->create(['role' => Role::Official]);
     }
 
     /** @return list<array<string, mixed>> */

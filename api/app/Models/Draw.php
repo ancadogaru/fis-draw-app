@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\DrawMode;
+use App\Enums\DrawSource;
+use App\Enums\DrawStatus;
+use App\Enums\Verification;
 use App\Models\Concerns\Immutable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +28,10 @@ class Draw extends Model
     protected function casts(): array
     {
         return [
+            'mode' => DrawMode::class,
+            'source' => DrawSource::class,
+            'status' => DrawStatus::class,
+            'verification' => Verification::class,
             'competition' => 'array',
             'request_meta' => 'array',
             'rule_set' => 'array',
@@ -57,12 +65,12 @@ class Draw extends Model
      */
     public function isPublic(): bool
     {
-        return ! $this->isTest() && ($this->acknowledged || $this->status === 'superseded');
+        return ! $this->isTest() && ($this->acknowledged || $this->status === DrawStatus::Superseded);
     }
 
     public function isTest(): bool
     {
-        return $this->mode === 'test';
+        return $this->mode === DrawMode::Test;
     }
 
     /**
@@ -75,7 +83,7 @@ class Draw extends Model
         if ($dirty === [] || array_diff($dirty, ['status', 'acknowledged']) !== []) {
             return false;
         }
-        if (in_array('status', $dirty, true) && ! ($this->getOriginal('status') === 'completed' && $this->status === 'superseded')) {
+        if (in_array('status', $dirty, true) && ! ($this->getOriginal('status') === DrawStatus::Completed && $this->status === DrawStatus::Superseded)) {
             return false;
         }
 

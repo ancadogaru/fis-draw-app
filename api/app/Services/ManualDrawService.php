@@ -6,6 +6,12 @@ use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\RuleSet;
 use App\Domain\Draw\StartList;
+use App\Enums\AcknowledgedVia;
+use App\Enums\AuditAction;
+use App\Enums\DrawMode;
+use App\Enums\DrawSource;
+use App\Enums\DrawStatus;
+use App\Enums\Verification;
 use App\Models\Draw;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -17,6 +23,11 @@ use Illuminate\Support\Carbon;
  */
 class ManualDrawService
 {
+    /** A manual draw has no algorithm and no randomness source; these mark it. */
+    public const ALGORITHM = 'manual';
+
+    public const NO_RANDOMNESS = 'none';
+
     public function __construct(
         private readonly DrawWriter $writer,
         private readonly OfficialDrawGuard $guard,
@@ -25,7 +36,7 @@ class ManualDrawService
 
     public function record(array $input, array $raw, User $user, ?string $protocolPath): Draw
     {
-        $mode = $input['mode'] ?? 'official';
+        $mode = DrawMode::fromInput($input['mode'] ?? null);
         $this->guard->assertNoOfficialDraw($mode, $input['competition'] ?? null, null);
         $athletes = StartList::normalize($input['athletes']);
         $ruleSet = RuleSet::resolve($input['rule_set'] ?? null, $input['groups'] ?? null);
@@ -53,17 +64,17 @@ class ManualDrawService
 
         return $this->writer->write([
             'mode' => $mode,
-            'source' => 'manual',
-            'status' => 'completed',
+            'source' => DrawSource::Manual,
+            'status' => DrawStatus::Completed,
             'acknowledged' => true, // entered by the TD: confirmed by the entry itself
-            'verification' => 'manual',
+            'verification' => Verification::Manual,
             'competition' => $input['competition'] ?? null,
             'rule_set' => $ruleSet,
             'rule_set_hash' => CanonicalJson::hash($ruleSet),
             'start_list_hash' => StartList::hash($athletes),
             'groups' => [],
-            'external_source' => 'none',
-            'algorithm' => 'manual',
+            'external_source' => self::NO_RANDOMNESS,
+            'algorithm' => self::ALGORITHM,
             'created_by' => $user->id,
             'drawn_at' => Carbon::parse($input['drawn_at'])->utc(),
             'details' => [
@@ -72,7 +83,7 @@ class ManualDrawService
                 'protocol_file' => $protocolPath,
                 'entered_by' => $user->email,
             ],
-        ], DrawWriter::resultRows($results, $athletes, $raw['athletes']), $user, 'draw.manual_recorded',
-            fn (Draw $draw) => $this->acknowledger->recordAtCreation($draw, $user, 'manual_entry'));
+        ], DrawWriter::resultRows($results, $athletes, $raw['athletes']), $user, AuditAction::DrawManualRecorded,
+            fn (Draw $draw) => $this->acknowledger->recordAtCreation($draw, $user, AcknowledgedVia::ManualEntry));
     }
 }

@@ -14,6 +14,9 @@ use App\Enums\SeedingType;
  */
 final class StartList
 {
+    /** The largest start list one draw accepts. */
+    public const MAX_ATHLETES = 500;
+
     /**
      * @param  list<array<string, mixed>>  $athletes  validated request athletes
      * @return list<array<string, mixed>> canonical athletes, sorted by FIS code

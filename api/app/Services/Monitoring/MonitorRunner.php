@@ -2,6 +2,8 @@
 
 namespace App\Services\Monitoring;
 
+use App\Enums\HealthState;
+use App\Enums\NotificationKind;
 use App\Models\Incident;
 use App\Models\Monitor;
 use App\Repositories\Database;
@@ -23,6 +25,9 @@ use Throwable;
  */
 class MonitorRunner
 {
+    /** An open incident nobody acknowledged is sent once more after this long. */
+    public const REMINDER_AFTER_MINUTES = 30;
+
     public function __construct(
         private readonly HealthChecks $checks,
         private readonly AlertSender $sender,
@@ -30,19 +35,19 @@ class MonitorRunner
         private readonly Database $db,
     ) {}
 
-    /** @return array<string, string> monitor key => state */
+    /** @return array<string, HealthState> monitor key => state */
     public function runAll(): array
     {
         $states = [];
         foreach ($this->monitoring->monitors() as $monitor) {
-            $states[$monitor->key] = $this->runOne($monitor);
+            $states[$monitor->key->value] = $this->runOne($monitor);
         }
         $this->sender->sendQueued();
 
         return $states;
     }
 
-    public function runOne(Monitor $monitor): string
+    public function runOne(Monitor $monitor): HealthState
     {
         try {
             $this->checks->run($monitor->key);
@@ -62,11 +67,11 @@ class MonitorRunner
             $m->consecutive_failures = 0;
             $m->consecutive_passes++;
             $m->last_checked_at = now();
-            if ($m->state === 'failing' && $m->consecutive_passes >= $m->recovery_threshold) {
-                $m->state = 'ok';
+            if ($m->state === HealthState::Failing && $m->consecutive_passes >= $m->recovery_threshold) {
+                $m->state = HealthState::Ok;
                 if ($incident = $this->monitoring->openIncident($m->id)) {
                     $this->monitoring->updateIncident($incident, ['open_flag' => null, 'resolved_at' => now()]);
-                    $this->queue($incident, 'resolved');
+                    $this->queue($incident, NotificationKind::Resolved);
                 }
             }
             $this->monitoring->saveMonitor($m);
@@ -86,12 +91,12 @@ class MonitorRunner
             if ($incident) {
                 $this->monitoring->updateIncident($incident, ['last_error' => $error, 'check_failures' => $incident->check_failures + 1]);
             } elseif ($m->consecutive_failures >= $m->failure_threshold) {
-                $m->state = 'failing';
+                $m->state = HealthState::Failing;
                 $incident = $this->monitoring->createIncident([
                     'monitor_id' => $m->id, 'open_flag' => true, 'severity' => $m->severity,
                     'opened_at' => now(), 'last_error' => $error, 'check_failures' => $m->consecutive_failures,
                 ]);
-                $this->queue($incident, 'opened');
+                $this->queue($incident, NotificationKind::Opened);
             }
             $this->monitoring->saveMonitor($m);
         });
@@ -100,12 +105,12 @@ class MonitorRunner
     private function remind(Monitor $monitor): void
     {
         $incident = $this->monitoring->openIncident($monitor->id);
-        if ($incident && ! $incident->acknowledged_at && $incident->opened_at->lt(now()->subMinutes(30))) {
-            $this->queue($incident, 'reminder');
+        if ($incident && ! $incident->acknowledged_at && $incident->opened_at->lt(now()->subMinutes(self::REMINDER_AFTER_MINUTES))) {
+            $this->queue($incident, NotificationKind::Reminder);
         }
     }
 
-    private function queue(Incident $incident, string $kind): void
+    private function queue(Incident $incident, NotificationKind $kind): void
     {
         foreach ($this->monitoring->activeRecipients() as $r) {
             if (! $r->wants($incident->severity)) {

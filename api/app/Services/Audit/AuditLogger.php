@@ -3,6 +3,8 @@
 namespace App\Services\Audit;
 
 use App\Domain\Draw\CanonicalJson;
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Repositories\AuditEventRepository;
@@ -21,7 +23,7 @@ class AuditLogger
         private readonly Database $db,
     ) {}
 
-    public function record(string $action, ?User $actor, ?string $subjectType = null, ?string $subjectId = null, array $details = [], ?string $actorLabel = null): AuditEvent
+    public function record(AuditAction $action, ?User $actor, ?AuditSubject $subjectType = null, ?string $subjectId = null, array $details = [], ?string $actorLabel = null): AuditEvent
     {
         return $this->db->transaction(function () use ($action, $actor, $subjectType, $subjectId, $details, $actorLabel) {
             // Lock the chain head so two writers cannot both chain onto it.
@@ -31,8 +33,8 @@ class AuditLogger
                 'occurred_at' => now()->format('Y-m-d H:i:s.u'),
                 'actor_id' => $actor?->id,
                 'actor_label' => $actorLabel ?? $actor?->email,
-                'action' => $action,
-                'subject_type' => $subjectType,
+                'action' => $action->value,
+                'subject_type' => $subjectType?->value,
                 'subject_id' => $subjectId,
                 'details' => $details === [] ? null : $details,
                 'request_id' => request()?->attributes->get('request_id'),

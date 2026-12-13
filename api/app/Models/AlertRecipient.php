@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\AlertChannel;
+use App\Enums\Severity;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Model;
 
 class AlertRecipient extends Model
@@ -10,11 +13,11 @@ class AlertRecipient extends Model
 
     protected function casts(): array
     {
-        return ['channels' => 'array', 'active' => 'boolean'];
+        return ['channels' => AsEnumCollection::of(AlertChannel::class), 'active' => 'boolean', 'min_severity' => Severity::class];
     }
 
-    public function wants(string $severity): bool
+    public function wants(Severity $severity): bool
     {
-        return $this->min_severity === 'warning' || $severity === 'critical';
+        return $this->min_severity->includes($severity);
     }
 }

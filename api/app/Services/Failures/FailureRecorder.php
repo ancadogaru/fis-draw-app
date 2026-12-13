@@ -2,6 +2,7 @@
 
 namespace App\Services\Failures;
 
+use App\Enums\FailureStage;
 use App\Repositories\DrawFailureRepository;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -17,19 +18,21 @@ use Throwable;
  */
 class FailureRecorder
 {
+    private const MAX_MESSAGE_LENGTH = 2000;
+
     public function __construct(private readonly DrawFailureRepository $failures) {}
 
-    public function record(string $stage, Throwable $e, array $context = []): string
+    public function record(FailureStage $stage, Throwable $e, array $context = []): string
     {
         $row = [
             'id' => strtolower((string) Str::ulid()),
             'occurred_at' => now()->format('Y-m-d H:i:s.u'),
-            'stage' => $stage,
-            'mode' => $context['mode'] ?? null,
+            'stage' => $stage->value,
+            'mode' => ($context['mode'] ?? null)?->value,
             'request_id' => request()?->attributes->get('request_id'),
             'user_id' => $context['user_id'] ?? null,
             'error_class' => $e::class,
-            'message' => Str::limit($e->getMessage(), 2000),
+            'message' => Str::limit($e->getMessage(), self::MAX_MESSAGE_LENGTH),
             'payload_hash' => $context['payload_hash'] ?? null,
         ];
 

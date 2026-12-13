@@ -7,6 +7,7 @@ use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\RuleSet;
 use App\Domain\Draw\StartList;
+use App\Enums\TiePolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -203,7 +204,7 @@ class DrawEngineTest extends TestCase
     {
         $athletes = $this->athletes(12);
         $athletes[2]['fis_points'] = $athletes[3]['fis_points'] = 10; // ranks 3 and 4
-        foreach (RuleSet::TIE_POLICIES as $policy) {
+        foreach (TiePolicy::values() as $policy) {
             $result = (new DrawEngine)->draw(StartList::normalize($athletes), RuleSet::resolve(['tie_policy' => $policy], null), self::SEED);
             $this->assertSame([7, 5], [$result['groups'][0]['size'], $result['groups'][1]['size']], $policy);
             $this->assertFalse($result['groups'][0]['extended'], $policy);

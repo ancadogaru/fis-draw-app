@@ -3,6 +3,7 @@
 namespace Tests\Unit\Console\Commands;
 
 use App\Console\Commands\SeedDemoUsers;
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -19,8 +20,8 @@ class SeedDemoUsersTest extends TestCase
         $this->artisan('users:seed-demo')->assertSuccessful();
         $this->artisan('users:seed-demo')->assertSuccessful();
 
-        $this->assertSame(['admin', 'official'], User::orderBy('role')->pluck('role')->all());
-        $this->assertTrue(Hash::check('password123!#', User::where('role', 'admin')->value('password')));
+        $this->assertSame([Role::Admin, Role::Official], User::orderBy('role')->pluck('role')->all());
+        $this->assertTrue(Hash::check('password123!#', User::where('role', Role::Admin)->value('password')));
     }
 
     public function test_refused_in_production_without_force(): void

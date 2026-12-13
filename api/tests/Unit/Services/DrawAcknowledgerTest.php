@@ -2,6 +2,9 @@
 
 namespace Tests\Unit\Services;
 
+use App\Enums\AcknowledgedVia;
+use App\Enums\DrawStatus;
+use App\Enums\Role;
 use App\Models\AuditEvent;
 use App\Models\Draw;
 use App\Models\User;
@@ -71,13 +74,13 @@ class DrawAcknowledgerTest extends TestCase
         } catch (AuthorizationException) {
             $this->assertFalse($draw->fresh()->acknowledged);
         }
-        $this->assertTrue(app(DrawAcknowledger::class)->acknowledge($draw, User::factory()->create(['role' => 'admin']))->acknowledged);
+        $this->assertTrue(app(DrawAcknowledger::class)->acknowledge($draw, User::factory()->create(['role' => Role::Admin]))->acknowledged);
     }
 
     public function test_a_superseded_draw_cannot_be_acknowledged(): void
     {
         $draw = $this->draw();
-        $draw->status = 'superseded';
+        $draw->status = DrawStatus::Superseded;
         $draw->save();
         $this->expectException(DrawConflict::class);
         app(DrawAcknowledger::class)->acknowledge($draw, $this->td);
@@ -93,7 +96,7 @@ class DrawAcknowledgerTest extends TestCase
     public function test_record_at_creation_writes_the_audit_event(): void
     {
         $draw = $this->draw();
-        app(DrawAcknowledger::class)->recordAtCreation($draw, $this->td, 'offline_import');
+        app(DrawAcknowledger::class)->recordAtCreation($draw, $this->td, AcknowledgedVia::OfflineImport);
         $this->assertSame(['how' => 'offline_import'], AuditEvent::where('action', 'draw.acknowledged')->firstOrFail()->details);
     }
 }

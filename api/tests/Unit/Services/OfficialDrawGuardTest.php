@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Enums\DrawMode;
 use App\Services\DrawConflict;
 use App\Services\OfficialDrawGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,13 +30,13 @@ class OfficialDrawGuardTest extends TestCase
     {
         $this->existingDraw();
         $this->expectException(DrawConflict::class);
-        app(OfficialDrawGuard::class)->assertNoOfficialDraw('official', self::COMPETITION, null);
+        app(OfficialDrawGuard::class)->assertNoOfficialDraw(DrawMode::Official, self::COMPETITION, null);
     }
 
     public function test_superseding_the_existing_draw_is_allowed(): void
     {
         $id = $this->existingDraw();
-        app(OfficialDrawGuard::class)->assertNoOfficialDraw('official', self::COMPETITION, $id);
+        app(OfficialDrawGuard::class)->assertNoOfficialDraw(DrawMode::Official, self::COMPETITION, $id);
         $this->addToAssertionCount(1);
     }
 
@@ -43,16 +44,16 @@ class OfficialDrawGuardTest extends TestCase
     {
         $this->existingDraw();
         $guard = app(OfficialDrawGuard::class);
-        $guard->assertNoOfficialDraw('official', ['codex' => '5012', 'date' => '2026-12-21'], null);
-        $guard->assertNoOfficialDraw('test', self::COMPETITION, null);
-        $guard->assertNoOfficialDraw('official', null, null);
+        $guard->assertNoOfficialDraw(DrawMode::Official, ['codex' => '5012', 'date' => '2026-12-21'], null);
+        $guard->assertNoOfficialDraw(DrawMode::Test, self::COMPETITION, null);
+        $guard->assertNoOfficialDraw(DrawMode::Official, null, null);
         $this->addToAssertionCount(3);
     }
 
     public function test_test_draws_do_not_block_an_official_one(): void
     {
         $this->existingDraw('test');
-        app(OfficialDrawGuard::class)->assertNoOfficialDraw('official', self::COMPETITION, null);
+        app(OfficialDrawGuard::class)->assertNoOfficialDraw(DrawMode::Official, self::COMPETITION, null);
         $this->addToAssertionCount(1);
     }
 
@@ -67,14 +68,14 @@ class OfficialDrawGuardTest extends TestCase
 
         $this->travelTo('2027-06-30 10:00:00');
         try {
-            $guard->assertNoOfficialDraw('official', ['codex' => '7001'], null);
+            $guard->assertNoOfficialDraw(DrawMode::Official, ['codex' => '7001'], null);
             $this->fail('Expected a conflict in the same season.');
         } catch (DrawConflict) {
             $this->addToAssertionCount(1);
         }
 
         $this->travelTo('2027-07-01 10:00:00'); // next season: the codex is reused
-        $guard->assertNoOfficialDraw('official', ['codex' => '7001'], null);
+        $guard->assertNoOfficialDraw(DrawMode::Official, ['codex' => '7001'], null);
         $this->assertNotNull($id);
     }
 }

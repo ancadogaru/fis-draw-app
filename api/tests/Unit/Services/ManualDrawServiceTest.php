@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Domain\Draw\DrawInputException;
+use App\Enums\Verification;
 use App\Services\ManualDrawService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -26,7 +27,7 @@ class ManualDrawServiceTest extends TestCase
         $draw = app(ManualDrawService::class)->record($input, $input, $this->official(), 'protocols/x.pdf');
 
         $this->assertSame(['6540002', '6540003', '6540001'], $draw->results->pluck('fis_code')->all());
-        $this->assertSame('manual', $draw->verification);
+        $this->assertSame(Verification::Manual, $draw->verification);
         $this->assertSame('none', $draw->external_source);
         $this->assertNull($draw->seed);
         $this->assertSame('2027-01-09 09:10:00', $draw->drawn_at->utc()->format('Y-m-d H:i:s'));

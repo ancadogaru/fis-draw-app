@@ -3,6 +3,7 @@
 namespace App\Services\Monitoring;
 
 use App\Domain\Randomness\RandomnessBeacon;
+use App\Enums\MonitorKey;
 use App\Repositories\Database;
 use App\Repositories\DrawFailureRepository;
 use App\Services\Audit\AuditLogger;
@@ -12,6 +13,9 @@ use RuntimeException;
 /** The in-app checks: what only the application itself can know. Each throws on failure. */
 class HealthChecks
 {
+    /** A failed official draw in this window fails the draw_failures check. */
+    public const FAILURE_WINDOW_MINUTES = 10;
+
     public function __construct(
         private readonly RandomnessBeacon $beacon,
         private readonly AuditLogger $audit,
@@ -19,23 +23,22 @@ class HealthChecks
         private readonly DrawFailureRepository $failures,
     ) {}
 
-    public function run(string $key): void
+    public function run(MonitorKey $key): void
     {
         match ($key) {
-            'database' => $this->db->ping(),
-            'beacon' => $this->beacon->latest(),
-            'draw_failures' => $this->drawFailures(),
-            'audit_chain' => $this->auditChain(),
-            'spool' => $this->spool(),
-            default => throw new RuntimeException("Unknown monitor $key"),
+            MonitorKey::Database => $this->db->ping(),
+            MonitorKey::Beacon => $this->beacon->latest(),
+            MonitorKey::DrawFailures => $this->drawFailures(),
+            MonitorKey::AuditChain => $this->auditChain(),
+            MonitorKey::Spool => $this->spool(),
         };
     }
 
     private function drawFailures(): void
     {
-        $n = $this->failures->countOfficialSince(now()->subMinutes(10));
+        $n = $this->failures->countOfficialSince(now()->subMinutes(self::FAILURE_WINDOW_MINUTES));
         if ($n > 0) {
-            throw new RuntimeException("$n official draw attempt(s) failed in the last 10 minutes.");
+            throw new RuntimeException("$n official draw attempt(s) failed in the last ".self::FAILURE_WINDOW_MINUTES.' minutes.');
         }
     }
 

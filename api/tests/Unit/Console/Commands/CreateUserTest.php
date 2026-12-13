@@ -3,6 +3,8 @@
 namespace Tests\Unit\Console\Commands;
 
 use App\Console\Commands\CreateUser;
+use App\Enums\Role;
+use App\Enums\TokenAbility;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -18,15 +20,15 @@ class CreateUserTest extends TestCase
         $this->artisan('user:create', ['email' => 'td@example.test', '--role' => 'official'])->assertSuccessful();
 
         $user = User::where('email', 'td@example.test')->firstOrFail();
-        $this->assertSame('official', $user->role);
+        $this->assertSame(Role::Official, $user->role);
         $this->assertSame('td', $user->name);
-        $this->assertSame(['draws:create', 'draws:read-test'], $user->tokens()->first()->abilities);
+        $this->assertSame(Role::Official->abilities(), $user->tokens()->first()->abilities);
     }
 
     public function test_a_viewer_gets_a_read_only_token(): void
     {
         $this->artisan('user:create', ['email' => 'v@example.test', '--role' => 'viewer'])->assertSuccessful();
-        $this->assertSame(['draws:read'], User::firstOrFail()->tokens()->first()->abilities);
+        $this->assertSame([TokenAbility::DrawsRead->value], User::firstOrFail()->tokens()->first()->abilities);
     }
 
     public function test_an_unknown_role_is_refused(): void

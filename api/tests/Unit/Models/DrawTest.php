@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Enums\DrawStatus;
 use App\Models\Draw;
 use App\Services\DrawService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,15 +26,15 @@ class DrawTest extends TestCase
     public function test_the_only_allowed_change_is_completed_to_superseded(): void
     {
         $draw = $this->draw();
-        $draw->status = 'superseded';
+        $draw->status = DrawStatus::Superseded;
         $draw->save();
-        $this->assertSame('superseded', $draw->fresh()->status);
+        $this->assertSame(DrawStatus::Superseded, $draw->fresh()->status);
     }
 
     public function test_changing_status_together_with_anything_else_is_refused(): void
     {
         $draw = $this->draw();
-        $draw->status = 'superseded';
+        $draw->status = DrawStatus::Superseded;
         $draw->seed = str_repeat('0', 64);
         $this->expectException(LogicException::class);
         $draw->save();
@@ -42,9 +43,9 @@ class DrawTest extends TestCase
     public function test_a_superseded_draw_cannot_change_again(): void
     {
         $draw = $this->draw();
-        $draw->status = 'superseded';
+        $draw->status = DrawStatus::Superseded;
         $draw->save();
-        $draw->status = 'completed';
+        $draw->status = DrawStatus::Completed;
         $this->expectException(LogicException::class);
         $draw->save();
     }

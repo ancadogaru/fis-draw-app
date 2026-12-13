@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\Role;
 use App\Repositories\UserRepository;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
@@ -24,11 +25,11 @@ class SeedDemoUsers extends Command
         }
 
         foreach ([
-            ['email' => 'admin@fis-draw.local', 'name' => 'Demo Admin', 'role' => 'admin'],
-            ['email' => 'official@fis-draw.local', 'name' => 'Demo Official', 'role' => 'official'],
+            ['email' => 'admin@fis-draw.local', 'name' => 'Demo Admin', 'role' => Role::Admin],
+            ['email' => 'official@fis-draw.local', 'name' => 'Demo Official', 'role' => Role::Official],
         ] as $u) {
             $users->saveByEmail($u['email'], $u + ['password' => Hash::make(self::PASSWORD)]);
-            $this->line("{$u['role']}: {$u['email']}");
+            $this->line("{$u['role']->value}: {$u['email']}");
         }
         $this->info('Password for both: '.self::PASSWORD);
 

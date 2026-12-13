@@ -62,22 +62,10 @@ return new class extends Migration
             return;
         }
 
-        // Third lock on immutability (after "no routes" and the model guards):
-        // the database itself refuses to change or delete a stored draw. The only
-        // allowed change is completed -> superseded, and nothing else in the row may move.
-        DB::unprepared(<<<'SQL'
-            CREATE TRIGGER draws_no_update BEFORE UPDATE ON draws FOR EACH ROW
-            BEGIN
-                IF NOT (OLD.status = 'completed' AND NEW.status = 'superseded'
-                        AND NEW.id <=> OLD.id AND NEW.mode <=> OLD.mode AND NEW.source <=> OLD.source
-                        AND NEW.seed <=> OLD.seed AND NEW.start_list_hash <=> OLD.start_list_hash
-                        AND NEW.rule_set_hash <=> OLD.rule_set_hash AND NEW.server_secret <=> OLD.server_secret
-                        AND NEW.external_randomness <=> OLD.external_randomness
-                        AND NEW.created_at <=> OLD.created_at AND NEW.created_by <=> OLD.created_by) THEN
-                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draws are immutable';
-                END IF;
-            END
-        SQL);
+        // Third lock on immutability (after "no routes" and the model guards): the
+        // database itself refuses to delete a stored draw or change its results. Which
+        // changes to a draw row are allowed is in the draws_no_update trigger, created
+        // once all its columns exist (add_acknowledged_to_draws).
         DB::unprepared(<<<'SQL'
             CREATE TRIGGER draws_no_delete BEFORE DELETE ON draws FOR EACH ROW
                 SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draws are immutable'

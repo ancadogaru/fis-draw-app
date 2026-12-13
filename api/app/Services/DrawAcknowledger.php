@@ -2,6 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\AcknowledgedVia;
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
+use App\Enums\DrawStatus;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\Database;
@@ -38,20 +42,25 @@ class DrawAcknowledger
             if ($locked->acknowledged) {
                 return;
             }
-            if ($locked->status !== 'completed') {
+            if ($locked->status !== DrawStatus::Completed) {
                 $by = $this->draws->supersededBy($locked->id);
                 throw new DrawConflict('This draw was superseded'.($by ? " by $by" : '').' and can no longer be confirmed.');
             }
             $this->draws->markAcknowledged($locked->id);
-            $this->audit->record('draw.acknowledged', $user, 'draw', $locked->id, ['how' => 'screen']);
+            $this->recordAcknowledgement($locked->id, $user, AcknowledgedVia::Screen);
         });
 
         return $this->draws->find($draw->id);
     }
 
     /** Audit an acknowledgement given at creation (offline import, manual entry). Call inside the draw's transaction. */
-    public function recordAtCreation(Draw $draw, User $user, string $how): void
+    public function recordAtCreation(Draw $draw, User $user, AcknowledgedVia $how): void
     {
-        $this->audit->record('draw.acknowledged', $user, 'draw', $draw->id, ['how' => $how]);
+        $this->recordAcknowledgement($draw->id, $user, $how);
+    }
+
+    private function recordAcknowledgement(string $drawId, User $user, AcknowledgedVia $how): void
+    {
+        $this->audit->record(AuditAction::DrawAcknowledged, $user, AuditSubject::Draw, $drawId, ['how' => $how->value]);
     }
 }

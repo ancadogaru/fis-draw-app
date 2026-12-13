@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Services\Failures;
 
+use App\Enums\DrawMode;
+use App\Enums\FailureStage;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,11 +24,11 @@ class FailureRecorderTest extends TestCase
 
     public function test_records_a_failure_row_with_its_context(): void
     {
-        $id = app(FailureRecorder::class)->record('randomness', new RuntimeException('beacon down'), ['mode' => 'official', 'payload_hash' => 'abc']);
+        $id = app(FailureRecorder::class)->record(FailureStage::Randomness, new RuntimeException('beacon down'), ['mode' => DrawMode::Official, 'payload_hash' => 'abc']);
 
         $row = DrawFailure::findOrFail($id);
-        $this->assertSame('randomness', $row->stage);
-        $this->assertSame('official', $row->mode);
+        $this->assertSame(FailureStage::Randomness, $row->stage);
+        $this->assertSame(DrawMode::Official, $row->mode);
         $this->assertSame(RuntimeException::class, $row->error_class);
         $this->assertSame('beacon down', $row->message);
         $this->assertSame('abc', $row->payload_hash);
@@ -44,7 +46,7 @@ class FailureRecorderTest extends TestCase
         config(['database.connections.mysql.port' => 1]); // nothing listens there
         app('db')->purge('mysql');
 
-        $id = $recorder->record('persist', new RuntimeException('database gone'), ['mode' => 'official']);
+        $id = $recorder->record(FailureStage::Persist, new RuntimeException('database gone'), ['mode' => DrawMode::Official]);
 
         $this->assertFileExists(FailureRecorder::spoolPath());
         $this->assertStringContainsString($id, file_get_contents(FailureRecorder::spoolPath()));

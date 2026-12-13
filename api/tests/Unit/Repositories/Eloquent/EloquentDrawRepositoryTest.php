@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
+use App\Enums\DrawStatus;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\Eloquent\EloquentDrawRepository;
@@ -61,7 +62,7 @@ class EloquentDrawRepositoryTest extends TestCase
         $this->assertTrue($this->draws->isAcknowledged($draw->id));
 
         $this->draws->markSuperseded($draw->id);
-        $this->assertSame('superseded', $this->draws->findForUpdate($draw->id)->status);
+        $this->assertSame(DrawStatus::Superseded, $this->draws->findForUpdate($draw->id)->status);
     }
 
     public function test_superseded_by_names_the_replacing_draw(): void

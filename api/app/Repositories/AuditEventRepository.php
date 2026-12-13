@@ -7,6 +7,9 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface AuditEventRepository
 {
+    /** How events with no human actor (scheduler, commands) are named. */
+    public const SYSTEM_ACTOR = 'system';
+
     /** The newest row_hash, locked so two writers cannot chain onto it. Call inside a transaction. */
     public function headForUpdate(): ?string;
 

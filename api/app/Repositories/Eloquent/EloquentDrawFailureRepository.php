@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\DrawMode;
 use App\Models\DrawFailure;
 use App\Repositories\DrawFailureRepository;
 use Carbon\CarbonInterface;
@@ -21,7 +22,7 @@ class EloquentDrawFailureRepository implements DrawFailureRepository
 
     public function countOfficialSince(CarbonInterface $since): int
     {
-        return DrawFailure::where('mode', 'official')->where('occurred_at', '>=', $since)->count();
+        return DrawFailure::where('mode', DrawMode::Official)->where('occurred_at', '>=', $since)->count();
     }
 
     public function latest(int $limit): Collection

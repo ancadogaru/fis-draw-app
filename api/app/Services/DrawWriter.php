@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\Database;
 use App\Repositories\DrawRepository;
 use App\Services\Audit\AuditLogger;
 use App\Services\Signing\Signer;
+use BackedEnum;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -29,8 +32,10 @@ class DrawWriter
      * @param  list<array<string, mixed>>  $results  result rows (without draw_id)
      * @param  (callable(Draw): void)|null  $inTransaction  extra writes that must commit with the draw
      */
-    public function write(array $attributes, array $results, User $actor, string $auditAction, ?callable $inTransaction = null): Draw
+    public function write(array $attributes, array $results, User $actor, AuditAction $auditAction, ?callable $inTransaction = null): Draw
     {
+        // Enums are stored, signed and audited by their values.
+        $attributes = array_map(fn ($v) => $v instanceof BackedEnum ? $v->value : $v, $attributes);
         $id = strtolower((string) Str::ulid());
         $createdAt = now();
         $attributes = ['id' => $id, 'created_at' => $createdAt] + $attributes;
@@ -51,7 +56,7 @@ class DrawWriter
                 $inTransaction($draw);
             }
 
-            $this->audit->record($auditAction, $actor, 'draw', $id, array_filter([
+            $this->audit->record($auditAction, $actor, AuditSubject::Draw, $id, array_filter([
                 'mode' => $attributes['mode'],
                 'source' => $attributes['source'],
                 'verification' => $attributes['verification'],

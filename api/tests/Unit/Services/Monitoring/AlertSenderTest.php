@@ -2,6 +2,11 @@
 
 namespace Tests\Unit\Services\Monitoring;
 
+use App\Enums\AlertChannel;
+use App\Enums\MonitorKey;
+use App\Enums\NotificationKind;
+use App\Enums\NotificationStatus;
+use App\Enums\Severity;
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;
@@ -19,13 +24,13 @@ class AlertSenderTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function queued(string $kind = 'opened', array $channels = ['email']): AlertNotification
+    private function queued(NotificationKind $kind = NotificationKind::Opened, array $channels = [AlertChannel::Email]): AlertNotification
     {
-        $monitor = Monitor::create(['key' => 'database', 'name' => 'Database reachable']);
-        $incident = Incident::create(['monitor_id' => $monitor->id, 'open_flag' => true, 'severity' => 'critical', 'opened_at' => now(), 'last_error' => 'refused', 'check_failures' => 2]);
+        $monitor = Monitor::create(['key' => MonitorKey::Database, 'name' => 'Database reachable']);
+        $incident = Incident::create(['monitor_id' => $monitor->id, 'open_flag' => true, 'severity' => Severity::Critical, 'opened_at' => now(), 'last_error' => 'refused', 'check_failures' => 2]);
         $r = AlertRecipient::create(['name' => 'On call', 'email' => 'oncall@example.test', 'phone' => '+41790000000', 'channels' => $channels]);
         foreach ($channels as $channel) {
-            AlertNotification::insert(['incident_id' => $incident->id, 'recipient_id' => $r->id, 'channel' => $channel, 'kind' => $kind, 'status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
+            AlertNotification::insert(['incident_id' => $incident->id, 'recipient_id' => $r->id, 'channel' => $channel->value, 'kind' => $kind->value, 'status' => NotificationStatus::Queued->value, 'created_at' => now(), 'updated_at' => now()]);
         }
 
         return AlertNotification::firstOrFail();
@@ -38,15 +43,15 @@ class AlertSenderTest extends TestCase
 
         $this->assertSame(1, app(AlertSender::class)->sendQueued());
         $this->assertSame(0, app(AlertSender::class)->sendQueued(), 'a sent message is not sent again');
-        $this->assertSame('sent', $n->refresh()->status);
+        $this->assertSame(NotificationStatus::Sent, $n->refresh()->status);
         Event::assertDispatched(MessageSent::class, fn ($e) => $e->message->getSubject() === '[FIS draw] DOWN: Database reachable');
     }
 
     public function test_sms_goes_to_the_sms_channel(): void
     {
-        $this->queued('reminder', ['sms']);
+        $this->queued(NotificationKind::Reminder, [AlertChannel::Sms]);
         $this->assertSame(1, app(AlertSender::class)->sendQueued());
-        $this->assertSame('sent', AlertNotification::first()->status);
+        $this->assertSame(NotificationStatus::Sent, AlertNotification::first()->status);
     }
 
     public function test_a_claimed_message_is_skipped(): void
@@ -60,8 +65,8 @@ class AlertSenderTest extends TestCase
     {
         Event::fake([MessageSent::class]);
         $this->fakeDrand();
-        AlertRecipient::create(['name' => 'Support', 'email' => 'support@example.test', 'phone' => '+41790000001', 'channels' => ['email', 'sms']]);
-        AlertRecipient::create(['name' => 'Off', 'email' => 'off@example.test', 'channels' => ['email'], 'active' => false]);
+        AlertRecipient::create(['name' => 'Support', 'email' => 'support@example.test', 'phone' => '+41790000001', 'channels' => AlertChannel::cases()]);
+        AlertRecipient::create(['name' => 'Off', 'email' => 'off@example.test', 'channels' => [AlertChannel::Email], 'active' => false]);
         $user = $this->official();
         $input = ['athletes' => $this->athletes(4)];
         $old = app(DrawService::class)->create($input, $input, $user);

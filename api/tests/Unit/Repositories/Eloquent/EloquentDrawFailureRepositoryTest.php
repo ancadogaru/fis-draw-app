@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
+use App\Enums\FailureStage;
 use App\Models\DrawFailure;
 use App\Repositories\Eloquent\EloquentDrawFailureRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,7 +25,7 @@ class EloquentDrawFailureRepositoryTest extends TestCase
 
     private function row(string $mode, string $at): array
     {
-        return ['id' => strtolower((string) Str::ulid()), 'occurred_at' => $at, 'stage' => 'engine', 'mode' => $mode, 'error_class' => 'E', 'message' => 'm'];
+        return ['id' => strtolower((string) Str::ulid()), 'occurred_at' => $at, 'stage' => FailureStage::Persist->value, 'mode' => $mode, 'error_class' => 'E', 'message' => 'm'];
     }
 
     public function test_create_if_missing_does_not_duplicate(): void

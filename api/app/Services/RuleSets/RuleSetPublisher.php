@@ -4,6 +4,8 @@ namespace App\Services\RuleSets;
 
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\RuleSet;
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
 use App\Models\User;
 use App\Repositories\Database;
 use App\Repositories\RuleSetRepository;
@@ -49,7 +51,7 @@ class RuleSetPublisher
                 'created_by' => $actor?->id,
                 'published_at' => now(),
             ]);
-            $this->audit->record('rule_set.published', $actor, 'rule_set', (string) $rs->id,
+            $this->audit->record(AuditAction::RuleSetPublished, $actor, AuditSubject::RuleSet, (string) $rs->id,
                 ['key' => $rs->key, 'version' => $rs->version, 'example' => $isExample], $actorLabel);
 
             return [$rs, true];

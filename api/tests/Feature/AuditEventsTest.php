@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
+use App\Enums\Role;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,14 +22,14 @@ class AuditEventsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->admin = User::factory()->create(['role' => 'admin', 'email' => 'admin@example.org']);
-        $this->official = User::factory()->create(['role' => 'official', 'email' => 'td@example.org']);
+        $this->admin = User::factory()->create(['role' => Role::Admin, 'email' => 'admin@example.org']);
+        $this->official = User::factory()->create(['role' => Role::Official, 'email' => 'td@example.org']);
         $audit = app(AuditLogger::class);
         for ($i = 1; $i <= 30; $i++) {
-            $audit->record('draw.created', $this->official, 'draw', "d$i");
+            $audit->record(AuditAction::DrawCreated, $this->official, AuditSubject::Draw, "d$i");
         }
-        $audit->record('draw.superseded', $this->admin, 'draw', 'd1');
-        $audit->record('monitor.alert', null, null, null, [], null);
+        $audit->record(AuditAction::DrawSuperseded, $this->admin, AuditSubject::Draw, 'd1');
+        $audit->record(AuditAction::RuleSetPublished, null);
     }
 
     public function test_events_come_newest_first_page_by_page(): void
@@ -36,7 +39,7 @@ class AuditEventsTest extends TestCase
         $first = $this->getJson('/audit-events?per_page=10')->assertOk();
         $first->assertJsonPath('meta.total', 32)->assertJsonPath('meta.last_page', 4)->assertJsonPath('meta.page', 1);
         $this->assertCount(10, $first->json('data'));
-        $this->assertSame('monitor.alert', $first->json('data.0.action'));
+        $this->assertSame(AuditAction::RuleSetPublished->value, $first->json('data.0.action'));
 
         $last = $this->getJson('/audit-events?per_page=10&page=4')->assertOk();
         $this->assertCount(2, $last->json('data'));

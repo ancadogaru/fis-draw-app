@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Services\Audit;
 
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -15,8 +17,8 @@ class AuditLoggerTest extends TestCase
     public function test_each_event_chains_onto_the_previous_one(): void
     {
         $log = app(AuditLogger::class);
-        $first = $log->record('one', null, 'thing', '1', [], 'system');
-        $second = $log->record('two', $this->official(), 'thing', '2', ['x' => 1.5]);
+        $first = $log->record(AuditAction::RuleSetPublished, null, AuditSubject::RuleSet, '1', [], 'system');
+        $second = $log->record(AuditAction::DrawCreated, $this->official(), AuditSubject::Draw, '2', ['x' => 1.5]);
 
         $this->assertSame(AuditLogger::GENESIS, $first->prev_hash);
         $this->assertSame($first->row_hash, $second->prev_hash);
@@ -27,7 +29,7 @@ class AuditLoggerTest extends TestCase
     public function test_actor_label_defaults_to_the_users_email(): void
     {
         $user = $this->official();
-        $this->assertSame($user->email, app(AuditLogger::class)->record('x', $user)->actor_label);
+        $this->assertSame($user->email, app(AuditLogger::class)->record(AuditAction::AuthTokenCreated, $user)->actor_label);
     }
 
     public function test_hash_row_depends_on_the_previous_hash_and_every_field(): void

@@ -15,6 +15,9 @@ use RuntimeException;
  */
 class Signer
 {
+    /** Hex characters of the public key's SHA-256 used as its id. */
+    private const KEY_ID_LENGTH = 16;
+
     private ?\OpenSSLAsymmetricKey $key = null;
 
     public function __construct(private readonly string $keyPath) {}
@@ -50,7 +53,7 @@ class Signer
         $pem = $this->publicKeyPem();
         $der = base64_decode(preg_replace('/-----[^-]+-----|\s+/', '', $pem));
 
-        return substr(hash('sha256', $der), 0, 16);
+        return substr(hash('sha256', $der), 0, self::KEY_ID_LENGTH);
     }
 
     private function privateKey(): \OpenSSLAsymmetricKey

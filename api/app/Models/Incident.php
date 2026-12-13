@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Severity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,7 +16,7 @@ class Incident extends Model
 
     protected function casts(): array
     {
-        return ['opened_at' => 'datetime', 'resolved_at' => 'datetime', 'acknowledged_at' => 'datetime', 'open_flag' => 'boolean'];
+        return ['opened_at' => 'datetime', 'resolved_at' => 'datetime', 'acknowledged_at' => 'datetime', 'open_flag' => 'boolean', 'severity' => Severity::class];
     }
 
     public function monitor(): BelongsTo

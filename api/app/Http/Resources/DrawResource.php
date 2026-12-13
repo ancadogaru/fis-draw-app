@@ -3,6 +3,8 @@
 namespace App\Http\Resources;
 
 use App\Domain\Draw\StartList;
+use App\Enums\DrawStatus;
+use App\Http\ApiFormat;
 use App\Models\Draw;
 use App\Services\DrawWriter;
 use Illuminate\Http\Request;
@@ -29,8 +31,8 @@ class DrawResource extends JsonResource
             'status' => $this->status,
             'acknowledged' => $this->acknowledged,
             'verification' => $this->verification,
-            'created_at' => $this->created_at->format('Y-m-d\TH:i:s.up'),
-            'drawn_at' => $this->drawn_at?->format('Y-m-d\TH:i:s.up'),
+            'created_at' => ApiFormat::timestamp($this->created_at),
+            'drawn_at' => ApiFormat::timestamp($this->drawn_at),
             'created_by' => $this->creator?->name,
             'competition' => $this->competition,
             'rule_set' => $this->rule_set,
@@ -64,7 +66,7 @@ class DrawResource extends JsonResource
                 ))->values(),
             ],
             'details' => $this->publicDetails(),
-            'superseded_by' => $this->status === 'superseded' ? $this->supersededBy?->id : null,
+            'superseded_by' => $this->status === DrawStatus::Superseded ? $this->supersededBy?->id : null,
             'supersedes_draw_id' => $this->supersedes_draw_id,
             'supersede_reason' => $this->supersede_reason,
         ]);

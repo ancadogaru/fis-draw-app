@@ -4,9 +4,12 @@ namespace App\Providers;
 
 use App\Domain\Randomness\RandomnessBeacon;
 use App\Domain\Randomness\RandomnessBeacons;
+use App\Enums\Permission;
+use App\Models\User;
 use App\Repositories;
 use App\Repositories\Eloquent;
 use App\Services\Signing\Signer;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -35,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        Gate::define(Permission::Draw->value, fn (User $user) => $user->canDraw());
+        Gate::define(Permission::Administer->value, fn (User $user) => $user->isAdmin());
     }
 }

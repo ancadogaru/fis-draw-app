@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\Log;
  */
 class ImportFisAthletes extends Command
 {
+    private const API_TIMEOUT_SECONDS = 15;
+
     protected $signature = 'fis:import
         {--file= : JSON file to import (default: database/fixtures/fis-athletes.json)}
         {--api : Fetch from the FIS API instead of the fixture}
@@ -92,7 +94,7 @@ class ImportFisAthletes extends Command
     private function fromApi(): ?array
     {
         $cfg = config('draw.fis_api');
-        $res = Http::baseUrl($cfg['base_url'])->timeout(15)->acceptJson()
+        $res = Http::baseUrl($cfg['base_url'])->timeout(self::API_TIMEOUT_SECONDS)->acceptJson()
             ->when($cfg['token'], fn ($h) => $h->withToken($cfg['token']))
             ->get('/athletes', [
                 'sectorcode' => $this->option('sector'),

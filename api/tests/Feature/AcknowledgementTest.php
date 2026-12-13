@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\DrawStatus;
+use App\Enums\Role;
 use App\Models\Draw;
 use App\Models\User;
 use App\Services\OfflineImportService;
@@ -77,7 +79,7 @@ class AcknowledgementTest extends TestCase
         Sanctum::actingAs($this->official());
         $this->postJson("/draws/$id/acknowledge")->assertForbidden();
 
-        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        Sanctum::actingAs(User::factory()->create(['role' => Role::Admin]));
         $this->postJson("/draws/$id/acknowledge")->assertOk();
 
         $this->asAnonymous();
@@ -96,7 +98,7 @@ class AcknowledgementTest extends TestCase
             ->json('id');
 
         $old = Draw::findOrFail($online);
-        $this->assertSame('superseded', $old->status);
+        $this->assertSame(DrawStatus::Superseded, $old->status);
         $this->assertSame(OfflineImportService::CONNECTION_LOST, Draw::findOrFail($offline)->supersede_reason);
         $this->assertDatabaseHas('audit_events', ['action' => 'draw.offline_imported', 'subject_id' => $offline]);
         Event::assertDispatched(MessageSent::class, fn ($e) => str_contains($e->message->getSubject(), 'Online draw replaced by an offline draw'));
@@ -135,13 +137,13 @@ class AcknowledgementTest extends TestCase
         $this->postJson('/draws/offline', $export)->assertStatus(409);
         $this->postJson('/draws/offline?supersede_reason='.urlencode('The TD asked for it'), $export)->assertForbidden();
 
-        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        Sanctum::actingAs(User::factory()->create(['role' => Role::Admin]));
         $this->postJson('/draws/offline?supersede_reason=short', $export)->assertUnprocessable();
         $offline = $this->postJson('/draws/offline?supersede_reason='.urlencode('Online draw used a wrong start list (jury decision 3).'), $export)
             ->assertCreated()->json('id');
 
         $this->assertSame('[admin_override] Online draw used a wrong start list (jury decision 3).', Draw::findOrFail($offline)->supersede_reason);
-        $this->assertSame('superseded', Draw::findOrFail($online)->status);
+        $this->assertSame(DrawStatus::Superseded, Draw::findOrFail($online)->status);
         Event::assertDispatchedTimes(MessageSent::class, 1);
     }
 

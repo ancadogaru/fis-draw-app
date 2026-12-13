@@ -4,10 +4,17 @@ namespace App\Services;
 
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
+use App\Domain\Draw\RandomStream;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
 use App\Domain\Randomness\BeaconUnavailable;
 use App\Domain\Randomness\RandomnessBeacon;
+use App\Enums\AuditAction;
+use App\Enums\DrawMode;
+use App\Enums\DrawSource;
+use App\Enums\DrawStatus;
+use App\Enums\FailureStage;
+use App\Enums\Verification;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\DrawRepository;
@@ -46,7 +53,7 @@ class DrawService
             return $existing;
         }
 
-        $mode = $input['mode'] ?? 'official';
+        $mode = DrawMode::fromInput($input['mode'] ?? null);
         $athletes = StartList::normalize($input['athletes']);
         $ruleSet = $this->ruleSets->resolve($input);
         $startListHash = StartList::hash($athletes);
@@ -62,13 +69,13 @@ class DrawService
         // the button was pressed. The time itself is evidence only, never part of the seed.
         $pressedAt = now();
         $roundNumber = $this->beacon->roundAfter($pressedAt->getPreciseTimestamp(6) / 1e6);
-        $secret = bin2hex(random_bytes(32));
+        $secret = bin2hex(random_bytes(RandomStream::SEED_BYTES));
 
         $context = ['mode' => $mode, 'user_id' => $user->id, 'payload_hash' => $requestHash, 'beacon' => $this->beacon->name(), 'beacon_round' => $roundNumber];
         try {
             $round = $this->beacon->waitForRound($roundNumber, config('draw.randomness.wait_seconds'));
         } catch (BeaconUnavailable $e) {
-            $failureId = $this->failures->record('randomness', $e, $context);
+            $failureId = $this->failures->record(FailureStage::Randomness, $e, $context);
             throw new DrawFailed($failureId, "The public randomness beacon ({$this->beacon->name()}) is not reachable, so no draw was made. Retry, or use the offline backup.", $e);
         }
 
@@ -78,9 +85,9 @@ class DrawService
         try {
             return $this->writer->write([
                 'mode' => $mode,
-                'source' => 'automatic',
-                'status' => 'completed',
-                'verification' => 'reproducible',
+                'source' => DrawSource::Automatic,
+                'status' => DrawStatus::Completed,
+                'verification' => Verification::Reproducible,
                 'drawn_at' => $pressedAt,
                 'competition' => $input['competition'] ?? null,
                 'request_meta' => array_diff_key($raw, array_flip(['athletes', 'mode', 'competition', 'rule_set', 'rule_set_id', 'groups', 'reason', 'reason_code'])) ?: null,
@@ -102,16 +109,14 @@ class DrawService
                 'request_hash' => $requestHash,
                 'supersedes_draw_id' => $supersede['draw_id'] ?? null,
                 'supersede_reason' => $supersede['reason'] ?? null,
-            ], DrawWriter::resultRows($drawn['results'], $athletes, $raw['athletes']), $user, $supersede ? 'draw.superseded' : 'draw.created');
-        } catch (UniqueConstraintViolationException $e) {
+            ], DrawWriter::resultRows($drawn['results'], $athletes, $raw['athletes']), $user, $supersede ? AuditAction::DrawSuperseded : AuditAction::DrawCreated);
+        } catch (Throwable $e) {
             // Two requests with the same key raced; the first one won and is the draw.
-            if ($idempotencyKey !== null && ($existing = $this->replay($user, $idempotencyKey, $requestHash))) {
+            if ($e instanceof UniqueConstraintViolationException && $idempotencyKey !== null
+                && ($existing = $this->replay($user, $idempotencyKey, $requestHash))) {
                 return $existing;
             }
-            $failureId = $this->failures->record('persist', $e, $context);
-            throw new DrawFailed($failureId, 'The draw could not be stored, so it does not exist. It has been recorded as a failure.', $e);
-        } catch (Throwable $e) {
-            $failureId = $this->failures->record('persist', $e, $context);
+            $failureId = $this->failures->record(FailureStage::Persist, $e, $context);
             throw new DrawFailed($failureId, 'The draw could not be stored, so it does not exist. It has been recorded as a failure.', $e);
         }
     }

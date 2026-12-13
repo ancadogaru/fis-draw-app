@@ -2,6 +2,12 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
+use App\Enums\AlertChannel;
+use App\Enums\HealthState;
+use App\Enums\MonitorKey;
+use App\Enums\NotificationKind;
+use App\Enums\NotificationStatus;
+use App\Enums\Severity;
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;
@@ -25,12 +31,12 @@ class EloquentMonitoringRepositoryTest extends TestCase
     {
         parent::setUp();
         $this->monitoring = new EloquentMonitoringRepository;
-        $this->monitor = Monitor::create(['key' => 'database', 'name' => 'DB']);
+        $this->monitor = Monitor::create(['key' => MonitorKey::Database, 'name' => 'DB']);
     }
 
     private function incident(?bool $open): Incident
     {
-        return $this->monitoring->createIncident(['monitor_id' => $this->monitor->id, 'open_flag' => $open, 'severity' => 'critical', 'opened_at' => now(), 'check_failures' => 2]);
+        return $this->monitoring->createIncident(['monitor_id' => $this->monitor->id, 'open_flag' => $open, 'severity' => Severity::Critical, 'opened_at' => now(), 'check_failures' => 2]);
     }
 
     public function test_open_incident_ignores_resolved_ones(): void
@@ -52,11 +58,11 @@ class EloquentMonitoringRepositoryTest extends TestCase
     public function test_monitors_save_and_find(): void
     {
         $m = $this->monitoring->findMonitorForUpdate($this->monitor->id);
-        $m->state = 'failing';
+        $m->state = HealthState::Failing;
         $this->monitoring->saveMonitor($m);
 
-        $this->assertSame('failing', $this->monitoring->findMonitor($this->monitor->id)->state);
-        $this->assertSame(['database'], $this->monitoring->monitors()->pluck('key')->all());
+        $this->assertSame(HealthState::Failing, $this->monitoring->findMonitor($this->monitor->id)->state);
+        $this->assertSame([MonitorKey::Database], $this->monitoring->monitors()->pluck('key')->all());
     }
 
     public function test_update_incident_and_latest_incidents(): void
@@ -66,15 +72,15 @@ class EloquentMonitoringRepositoryTest extends TestCase
 
         $latest = $this->monitoring->latestIncidents(10);
         $this->assertNull($latest->first()->open_flag);
-        $this->assertSame('database', $latest->first()->monitor->key);
+        $this->assertSame(MonitorKey::Database, $latest->first()->monitor->key);
     }
 
     public function test_a_notification_is_queued_once_and_claimed_once(): void
     {
-        $r = AlertRecipient::create(['name' => 'Ops', 'email' => 'ops@x.test', 'channels' => ['email'], 'active' => true]);
-        AlertRecipient::create(['name' => 'Old', 'email' => 'old@x.test', 'channels' => ['email'], 'active' => false]);
+        $r = AlertRecipient::create(['name' => 'Ops', 'email' => 'ops@x.test', 'channels' => [AlertChannel::Email], 'active' => true]);
+        AlertRecipient::create(['name' => 'Old', 'email' => 'old@x.test', 'channels' => [AlertChannel::Email], 'active' => false]);
         $i = $this->incident(true);
-        $row = ['incident_id' => $i->id, 'recipient_id' => $r->id, 'channel' => 'email', 'kind' => 'opened'];
+        $row = ['incident_id' => $i->id, 'recipient_id' => $r->id, 'channel' => AlertChannel::Email, 'kind' => NotificationKind::Opened];
 
         $this->monitoring->queueNotification($row);
         $this->monitoring->queueNotification($row);
@@ -85,7 +91,7 @@ class EloquentMonitoringRepositoryTest extends TestCase
         $this->assertTrue($this->monitoring->claimNotification($queued->first()->id));
         $this->assertFalse($this->monitoring->claimNotification($queued->first()->id));
 
-        $this->monitoring->updateNotification($queued->first(), ['status' => 'sent']);
-        $this->assertSame('sent', AlertNotification::first()->status);
+        $this->monitoring->updateNotification($queued->first(), ['status' => NotificationStatus::Sent]);
+        $this->assertSame(NotificationStatus::Sent, AlertNotification::first()->status);
     }
 }

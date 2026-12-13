@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
+use App\Enums\Role;
 use App\Models\User;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,8 +31,8 @@ class EloquentUserRepositoryTest extends TestCase
 
     public function test_save_by_email_creates_then_updates(): void
     {
-        $this->users->saveByEmail('a@example.test', ['name' => 'A', 'password' => 'x', 'role' => 'official']);
-        $this->users->saveByEmail('a@example.test', ['name' => 'B', 'password' => 'x', 'role' => 'admin']);
+        $this->users->saveByEmail('a@example.test', ['name' => 'A', 'password' => 'x', 'role' => Role::Official]);
+        $this->users->saveByEmail('a@example.test', ['name' => 'B', 'password' => 'x', 'role' => Role::Admin]);
 
         $this->assertSame(1, User::count());
         $this->assertSame('B', User::first()->name);
@@ -40,7 +41,7 @@ class EloquentUserRepositoryTest extends TestCase
     public function test_create_if_missing_leaves_an_existing_user_alone(): void
     {
         User::factory()->create(['email' => 'a@example.test', 'name' => 'Kept']);
-        $u = $this->users->createIfMissing('a@example.test', ['name' => 'New', 'password' => 'x', 'role' => 'official']);
+        $u = $this->users->createIfMissing('a@example.test', ['name' => 'New', 'password' => 'x', 'role' => Role::Official]);
 
         $this->assertSame('Kept', $u->name);
         $this->assertSame(1, User::count());

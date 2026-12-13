@@ -3,6 +3,9 @@
 namespace Tests\Unit\Services\Monitoring;
 
 use App\Domain\Randomness\BeaconUnavailable;
+use App\Enums\DrawMode;
+use App\Enums\FailureStage;
+use App\Enums\MonitorKey;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
 use App\Services\Monitoring\HealthChecks;
@@ -25,10 +28,10 @@ class HealthChecksTest extends TestCase
     public function test_healthy_checks_pass(): void
     {
         $this->fakeDrand();
-        foreach (['database', 'beacon', 'draw_failures', 'audit_chain', 'spool'] as $key) {
+        foreach (MonitorKey::cases() as $key) {
             app(HealthChecks::class)->run($key);
         }
-        $this->addToAssertionCount(5);
+        $this->addToAssertionCount(count(MonitorKey::cases()));
     }
 
     public function test_drand_check_fails_when_the_beacon_is_down(): void
@@ -36,24 +39,24 @@ class HealthChecksTest extends TestCase
         $this->fakeDrand();
         $this->drandDown = true;
         $this->expectException(BeaconUnavailable::class);
-        app(HealthChecks::class)->run('beacon');
+        app(HealthChecks::class)->run(MonitorKey::Beacon);
     }
 
     public function test_a_recent_official_failure_fails_the_check_and_an_old_one_does_not(): void
     {
-        app(FailureRecorder::class)->record('persist', new RuntimeException('x'), ['mode' => 'official']);
+        app(FailureRecorder::class)->record(FailureStage::Persist, new RuntimeException('x'), ['mode' => DrawMode::Official]);
         $this->travel(11)->minutes();
-        app(HealthChecks::class)->run('draw_failures');
+        app(HealthChecks::class)->run(MonitorKey::DrawFailures);
 
-        app(FailureRecorder::class)->record('persist', new RuntimeException('x'), ['mode' => 'official']);
+        app(FailureRecorder::class)->record(FailureStage::Persist, new RuntimeException('x'), ['mode' => DrawMode::Official]);
         $this->expectExceptionMessage('1 official draw attempt(s) failed');
-        app(HealthChecks::class)->run('draw_failures');
+        app(HealthChecks::class)->run(MonitorKey::DrawFailures);
     }
 
     public function test_test_mode_failures_do_not_count(): void
     {
-        app(FailureRecorder::class)->record('persist', new RuntimeException('x'), ['mode' => 'test']);
-        app(HealthChecks::class)->run('draw_failures');
+        app(FailureRecorder::class)->record(FailureStage::Persist, new RuntimeException('x'), ['mode' => DrawMode::Test]);
+        app(HealthChecks::class)->run(MonitorKey::DrawFailures);
         $this->assertSame(1, DrawFailure::count());
     }
 
@@ -62,12 +65,6 @@ class HealthChecksTest extends TestCase
         @mkdir(dirname(FailureRecorder::spoolPath()), 0775, true);
         file_put_contents(FailureRecorder::spoolPath(), "{}\n");
         $this->expectException(RuntimeException::class);
-        app(HealthChecks::class)->run('spool');
-    }
-
-    public function test_an_unknown_monitor_key_fails(): void
-    {
-        $this->expectExceptionMessage('Unknown monitor nope');
-        app(HealthChecks::class)->run('nope');
+        app(HealthChecks::class)->run(MonitorKey::Spool);
     }
 }

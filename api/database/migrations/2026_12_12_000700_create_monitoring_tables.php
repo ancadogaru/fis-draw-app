@@ -1,5 +1,8 @@
 <?php
 
+use App\Enums\HealthState;
+use App\Enums\NotificationStatus;
+use App\Enums\Severity;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -14,7 +17,7 @@ return new class extends Migration
             $table->string('email')->nullable();
             $table->string('phone', 20)->nullable(); // E.164
             $table->json('channels');                // ["email","sms"]
-            $table->string('min_severity', 16)->default('warning'); // warning, critical
+            $table->string('min_severity', 16)->default(Severity::Warning->value);
             $table->boolean('active')->default(true);
             $table->timestamps();
         });
@@ -23,10 +26,10 @@ return new class extends Migration
             $table->id();
             $table->string('key', 32)->unique(); // database, drand, draw_failures, audit_chain, spool
             $table->string('name');
-            $table->string('severity', 16)->default('critical');
+            $table->string('severity', 16)->default(Severity::Critical->value);
             $table->unsignedSmallInteger('failure_threshold')->default(2);
             $table->unsignedSmallInteger('recovery_threshold')->default(3);
-            $table->string('state', 16)->default('ok'); // ok, failing
+            $table->string('state', 16)->default(HealthState::Ok->value);
             $table->unsignedInteger('consecutive_failures')->default(0);
             $table->unsignedInteger('consecutive_passes')->default(0);
             $table->timestamp('last_checked_at')->nullable();
@@ -54,7 +57,7 @@ return new class extends Migration
             $table->foreignId('recipient_id')->constrained('alert_recipients');
             $table->string('channel', 8);  // email, sms
             $table->string('kind', 16);    // opened, resolved, reminder
-            $table->string('status', 16)->default('queued'); // queued, sent, failed
+            $table->string('status', 16)->default(NotificationStatus::Queued->value);
             $table->string('provider_message_id')->nullable();
             $table->timestamp('sent_at', 6)->nullable();
             $table->text('error')->nullable();

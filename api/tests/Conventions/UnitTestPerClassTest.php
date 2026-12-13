@@ -9,7 +9,7 @@ use PHPUnit\Framework\TestCase;
  * app/Services/DrawService.php -> tests/Unit/Services/DrawServiceTest.php.
  *
  * Exempt: the HTTP layer (tested end to end in tests/Feature), exception
- * classes, interfaces, the service provider, and models with no behaviour of their own.
+ * classes, interfaces, enums that only list cases, the service provider, and models with no behaviour of their own.
  * A new class either gets a test or a line here with the reason.
  */
 class UnitTestPerClassTest extends TestCase
@@ -21,7 +21,7 @@ class UnitTestPerClassTest extends TestCase
     ];
 
     private const EXEMPT_CLASSES = [
-        'Providers/AppServiceProvider.php' => 'container bindings only',
+        'Providers/AppServiceProvider.php' => 'container bindings and gates; the gates are tested through the routes in tests/Feature',
         'Domain/Randomness/BeaconUnavailable.php' => 'exception',
         'Domain/Draw/DrawInputException.php' => 'exception',
         'Services/DrawConflict.php' => 'exception',
@@ -46,8 +46,9 @@ class UnitTestPerClassTest extends TestCase
             if ($file->getExtension() !== 'php' || isset(self::EXEMPT_CLASSES[$relative])) {
                 continue;
             }
-            // An interface has no behaviour of its own: its implementation's test covers it.
-            if (preg_match('/^interface\s/m', file_get_contents($file->getPathname()))) {
+            // An interface, or an enum that only lists cases, has no behaviour of its own.
+            $source = file_get_contents($file->getPathname());
+            if (preg_match('/^interface\s/m', $source) || (preg_match('/^enum\s/m', $source) && ! str_contains($source, 'function '))) {
                 continue;
             }
             foreach (array_keys(self::EXEMPT_DIRECTORIES) as $dir) {

@@ -13,6 +13,9 @@ use InvalidArgumentException;
  */
 final class RandomStream
 {
+    /** A SHA-256 digest. */
+    public const SEED_BYTES = 32;
+
     private int $counter = 0;
 
     /** @var list<int> */
@@ -20,8 +23,8 @@ final class RandomStream
 
     public function __construct(private readonly string $seed)
     {
-        if (strlen($seed) !== 32) {
-            throw new InvalidArgumentException('Seed must be 32 raw bytes.');
+        if (strlen($seed) !== self::SEED_BYTES) {
+            throw new InvalidArgumentException('Seed must be '.self::SEED_BYTES.' raw bytes.');
         }
     }
 

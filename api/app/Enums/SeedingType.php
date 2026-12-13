@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasValues;
+
 /**
  * The kinds of seeding values an athlete can have. Adding a ranking (for example
  * Continental Cup points) is one new case here: validation, the rule sets, the
@@ -12,16 +14,12 @@ namespace App\Enums;
  */
 enum SeedingType: string
 {
+    use HasValues;
+
     case FisPoints = 'fis_points';
     case WcPoints = 'wc_points';
     case WcslPoints = 'wcsl_points';
     case Rank = 'rank';
-
-    /** @return list<string> */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
-    }
 
     public function label(): string
     {
@@ -34,11 +32,11 @@ enum SeedingType: string
     }
 
     /** Which end is better: FIS points and ranks are better when lower, cup points when higher. */
-    public function defaultOrder(): string
+    public function defaultOrder(): SortOrder
     {
         return match ($this) {
-            self::WcPoints, self::WcslPoints => 'desc',
-            self::FisPoints, self::Rank => 'asc',
+            self::WcPoints, self::WcslPoints => SortOrder::Desc,
+            self::FisPoints, self::Rank => SortOrder::Asc,
         };
     }
 

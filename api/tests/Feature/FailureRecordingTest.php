@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FailureStage;
 use App\Models\Draw;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
@@ -31,7 +32,7 @@ class FailureRecordingTest extends TestCase
 
         $this->assertSame(0, Draw::count());
         $failure = DrawFailure::findOrFail($res->json('failure_id'));
-        $this->assertSame('persist', $failure->stage);
+        $this->assertSame(FailureStage::Persist, $failure->stage);
         $this->assertStringContainsString('Lost connection', $failure->message);
     }
 
@@ -40,6 +41,6 @@ class FailureRecordingTest extends TestCase
         Sanctum::actingAs($this->official());
         $this->drandDown = true;
         $res = $this->postJson('/draws', ['athletes' => $this->athletes(5)])->assertStatus(503);
-        $this->assertSame('randomness', DrawFailure::findOrFail($res->json('failure_id'))->stage);
+        $this->assertSame(FailureStage::Randomness, DrawFailure::findOrFail($res->json('failure_id'))->stage);
     }
 }

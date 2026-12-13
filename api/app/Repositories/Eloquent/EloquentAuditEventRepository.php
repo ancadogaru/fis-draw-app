@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class EloquentAuditEventRepository implements AuditEventRepository
 {
+    private const CHUNK = 500;
+
     public function headForUpdate(): ?string
     {
         return DB::table('audit_events')->orderByDesc('id')->lockForUpdate()->value('row_hash');
@@ -26,7 +28,7 @@ class EloquentAuditEventRepository implements AuditEventRepository
 
     public function cursor(): iterable
     {
-        return DB::table('audit_events')->orderBy('id')->lazyById(500);
+        return DB::table('audit_events')->orderBy('id')->lazyById(self::CHUNK);
     }
 
     public function count(): int
@@ -37,8 +39,8 @@ class EloquentAuditEventRepository implements AuditEventRepository
     public function paginate(?string $actor, int $perPage): LengthAwarePaginator
     {
         return AuditEvent::query()
-            ->when($actor !== null && $actor !== '', fn ($q) => $actor === 'system'
-                ? $q->where(fn ($q) => $q->whereNull('actor_label')->orWhere('actor_label', 'system'))
+            ->when($actor !== null && $actor !== '', fn ($q) => $actor === AuditEventRepository::SYSTEM_ACTOR
+                ? $q->where(fn ($q) => $q->whereNull('actor_label')->orWhere('actor_label', AuditEventRepository::SYSTEM_ACTOR))
                 : $q->where('actor_label', $actor))
             ->orderByDesc('id')
             ->paginate($perPage);
@@ -50,7 +52,7 @@ class EloquentAuditEventRepository implements AuditEventRepository
             ->selectRaw('actor_label, count(*) as events')
             ->groupBy('actor_label')
             ->get()
-            ->groupBy(fn ($r) => $r->actor_label ?? 'system')
+            ->groupBy(fn ($r) => $r->actor_label ?? AuditEventRepository::SYSTEM_ACTOR)
             ->map(fn ($rows, $actor) => ['actor' => (string) $actor, 'events' => (int) $rows->sum('events')])
             ->sortBy('actor')
             ->values()

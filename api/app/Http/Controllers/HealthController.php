@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\HealthState;
+use App\Enums\MonitorKey;
 use App\Repositories\Database;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class HealthController extends Controller
 {
+    private const STORAGE = 'storage';
+
     /** The PHP process answers. */
     public function live(): JsonResponse
     {
-        return response()->json(['status' => 'ok']);
+        return response()->json(['status' => HealthState::Ok]);
     }
 
     /** Everything a draw needs is reachable. Used by the load balancer and the external uptime monitor. */
@@ -20,14 +25,14 @@ class HealthController extends Controller
         $checks = [];
         try {
             $db->ping();
-            $checks['database'] = 'ok';
+            $checks[MonitorKey::Database->value] = HealthState::Ok;
         } catch (Throwable) {
-            $checks['database'] = 'failing';
+            $checks[MonitorKey::Database->value] = HealthState::Failing;
         }
-        $checks['storage'] = is_writable(storage_path('app')) ? 'ok' : 'failing';
+        $checks[self::STORAGE] = HealthState::of(is_writable(storage_path('app')));
 
-        $ok = ! in_array('failing', $checks, true);
+        $ok = ! in_array(HealthState::Failing, $checks, true);
 
-        return response()->json(['status' => $ok ? 'ok' : 'failing', 'checks' => $checks], $ok ? 200 : 503);
+        return response()->json(['status' => HealthState::of($ok), 'checks' => $checks], $ok ? Response::HTTP_OK : Response::HTTP_SERVICE_UNAVAILABLE);
     }
 }

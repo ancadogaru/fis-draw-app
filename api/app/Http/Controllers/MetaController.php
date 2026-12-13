@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Draw\StartList;
 use App\Enums\SeedingType;
+use App\Http\Requests\StoreRuleSetRequest;
 use App\Models\Athlete;
 use App\Repositories\AthleteRepository;
 use App\Repositories\RuleSetRepository;
@@ -17,7 +19,7 @@ class MetaController extends Controller
     /** The public key that verifies draw signatures. */
     public function signingKey(Signer $signer): Response
     {
-        return response($signer->publicKeyPem(), 200, [
+        return response($signer->publicKeyPem(), Response::HTTP_OK, [
             'Content-Type' => 'application/x-pem-file',
             'X-Key-Id' => $signer->keyId(),
         ]);
@@ -26,7 +28,7 @@ class MetaController extends Controller
     public function athletes(Request $request, AthleteRepository $repository): JsonResponse
     {
         $discipline = $request->query('discipline');
-        $athletes = $repository->search($request->only('sector', 'gender'), 500)
+        $athletes = $repository->search($request->only('sector', 'gender'), StartList::MAX_ATHLETES)
             ->map(fn (Athlete $a) => $a->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $a->currentSeeding($discipline))
             ->sortBy(fn ($a) => [isset($a['fis_points']) ? 0 : 1, $a['fis_points'] ?? 0])
             ->values();
@@ -38,7 +40,7 @@ class MetaController extends Controller
     public function seedingTypes(): JsonResponse
     {
         return response()->json(['data' => array_map(fn (SeedingType $t) => [
-            'key' => $t->value, 'label' => $t->label(), 'default_order' => $t->defaultOrder(), 'integer' => $t->isInteger(),
+            'key' => $t->value, 'label' => $t->label(), 'default_order' => $t->defaultOrder()->value, 'integer' => $t->isInteger(),
         ], SeedingType::cases())]);
     }
 
@@ -48,22 +50,10 @@ class MetaController extends Controller
     }
 
     /** Publishing a change creates a new version; published versions never change. */
-    public function storeRuleSet(Request $request): JsonResponse
+    public function storeRuleSet(StoreRuleSetRequest $request, RuleSetPublisher $publisher): JsonResponse
     {
-        abort_unless($request->user()?->isAdmin(), 403);
-        $data = $request->validate([
-            'key' => ['required', 'regex:/^[a-z0-9-]{3,64}$/'],
-            'name' => ['required', 'string', 'max:200'],
-            'sector' => ['nullable', 'string', 'max:4'],
-            'discipline' => ['nullable', 'string', 'max:16'],
-            'definition' => ['required', 'array'],
-            'definition.seeding_field' => ['required', 'in:'.implode(',', SeedingType::values())],
-            'definition.seeding_order' => ['sometimes', 'in:asc,desc'],
-            'definition.tie_policy' => ['required', 'in:fis,extend_group,draw_tie,reject'],
-            'definition.groups' => ['required', 'array', 'min:1'],
-        ]);
-        [$rs] = app(RuleSetPublisher::class)->publish($data, $request->user());
+        [$rs] = $publisher->publish($request->validated(), $request->user());
 
-        return response()->json($rs, 201);
+        return response()->json($rs, Response::HTTP_CREATED);
     }
 }

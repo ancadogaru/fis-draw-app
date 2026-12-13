@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DrawMode;
+use App\Enums\DrawStatus;
+use App\Http\ApiFormat;
 use App\Http\Requests\StoreDrawRequest;
 use App\Http\Requests\StoreManualDrawRequest;
 use App\Http\Requests\SupersedeDrawRequest;
@@ -16,9 +19,16 @@ use App\Services\ManualDrawService;
 use App\Services\OfflineImportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class DrawController extends Controller
 {
+    private const IDEMPOTENCY_HEADER = 'Idempotency-Key';
+
+    private const IDEMPOTENCY_KEY_MAX = 100;
+
+    private const MIN_REASON_LENGTH = SupersedeDrawRequest::MIN_REASON_LENGTH;
+
     public function __construct(private readonly DrawRepository $draws) {}
 
     public function index(Request $request): JsonResponse
@@ -27,7 +37,7 @@ class DrawController extends Controller
         $draws = $this->draws->paginate(
             $request->only('mode', 'source', 'status', 'codex'),
             publicOnly: ! $canSeeTests,
-            perPage: min(100, (int) $request->query('per_page', 25)),
+            perPage: ApiFormat::perPage($request),
         );
 
         return response()->json([
@@ -35,11 +45,11 @@ class DrawController extends Controller
                 'id' => $d->id, 'mode' => $d->mode, 'source' => $d->source, 'status' => $d->status,
                 'acknowledged' => $d->acknowledged,
                 'verification' => $d->verification, 'competition' => $d->competition,
-                'created_at' => $d->created_at->format('Y-m-d\TH:i:s.up'),
-                'drawn_at' => $d->drawn_at?->format('Y-m-d\TH:i:s.up'),
+                'created_at' => ApiFormat::timestamp($d->created_at),
+                'drawn_at' => ApiFormat::timestamp($d->drawn_at),
                 'athletes' => $d->results_count, 'supersedes_draw_id' => $d->supersedes_draw_id,
             ]),
-            'meta' => ['page' => $draws->currentPage(), 'last_page' => $draws->lastPage(), 'total' => $draws->total()],
+            'meta' => ApiFormat::pageMeta($draws),
         ]);
     }
 
@@ -65,16 +75,15 @@ class DrawController extends Controller
     /** Redraw: a new draw with the corrected start list, linked to the old one by a public reason. */
     public function supersede(SupersedeDrawRequest $request, string $id, DrawService $draws): JsonResponse
     {
-        $old = $this->draws->find($id);
-        abort_unless($old, 404, 'Draw not found.');
-        if ($old->status !== 'completed') {
+        $old = $this->visibleDraw($request, $id);
+        if ($old->status !== DrawStatus::Completed) {
             throw new DrawConflict('Only a completed draw can be superseded.');
         }
         if ($old->isTest()) {
             throw new DrawConflict('Test draws are never superseded; run another test draw.');
         }
-        $input = $request->validated() + ['mode' => 'official', 'competition' => $old->competition];
-        $input['mode'] = 'official';
+        // A redraw is always official; the competition is the old draw's unless the request corrects it.
+        $input = ['mode' => DrawMode::Official->value] + $request->validated() + ['competition' => $old->competition];
         $supersede = ['draw_id' => $old->id, 'reason' => "[{$input['reason_code']}] {$input['reason']}"];
 
         return $this->created($draws->create($input, $request->all() + ['athletes' => $input['athletes']], $request->user(), $this->idempotencyKey($request), $supersede));
@@ -83,23 +92,21 @@ class DrawController extends Controller
     /** The TD confirms the draw reached their screen. Until then it is not public. */
     public function acknowledge(Request $request, string $id, DrawAcknowledger $acknowledger): DrawResource
     {
-        abort_unless($request->user()?->canDraw(), 403);
-
         return new DrawResource($acknowledger->acknowledge($this->visibleDraw($request, $id), $request->user()));
     }
 
     public function importOffline(Request $request, OfflineImportService $service): JsonResponse
     {
-        abort_unless($request->user()?->canDraw(), 403);
         $export = $request->hasFile('export')
             ? json_decode($request->file('export')->get(), true)
             : $request->json()->all();
-        abort_unless(is_array($export), 422, 'The export file is not valid JSON.');
+        abort_unless(is_array($export), Response::HTTP_UNPROCESSABLE_ENTITY, 'The export file is not valid JSON.');
         $protocol = $request->hasFile('protocol') ? $request->file('protocol')->store('protocols') : null;
 
         // Only to replace an online draw the TD had already confirmed; admin only.
         $override = $request->query('supersede_reason') ?? $request->input('supersede_reason');
-        abort_if($override !== null && mb_strlen(trim((string) $override)) < 10, 422, 'supersede_reason needs at least 10 characters.');
+        abort_if($override !== null && mb_strlen(trim((string) $override)) < self::MIN_REASON_LENGTH, Response::HTTP_UNPROCESSABLE_ENTITY,
+            'supersede_reason needs at least '.self::MIN_REASON_LENGTH.' characters.');
         unset($export['supersede_reason']);
 
         return $this->created($service->import($export, $request->user(), $protocol, $override));
@@ -117,15 +124,16 @@ class DrawController extends Controller
         $draw = $this->draws->find($id);
         // Test draws and draws the TD has not confirmed yet are not public:
         // other callers get the same 404 as an unknown ID.
-        abort_if(! $draw || (! $draw->isPublic() && ! $request->user('sanctum')?->canDraw()), 404, 'Draw not found.');
+        abort_if(! $draw || (! $draw->isPublic() && ! $request->user('sanctum')?->canDraw()), Response::HTTP_NOT_FOUND, 'Draw not found.');
 
         return $draw;
     }
 
     private function idempotencyKey(Request $request): ?string
     {
-        $key = $request->header('Idempotency-Key');
-        abort_if($key !== null && ! preg_match('/^[\x21-\x7E]{1,100}$/', $key), 422, 'Idempotency-Key must be 1-100 visible ASCII characters.');
+        $key = $request->header(self::IDEMPOTENCY_HEADER);
+        abort_if($key !== null && ! preg_match('/^[\x21-\x7E]{1,'.self::IDEMPOTENCY_KEY_MAX.'}$/', $key), Response::HTTP_UNPROCESSABLE_ENTITY,
+            self::IDEMPOTENCY_HEADER.' must be 1-'.self::IDEMPOTENCY_KEY_MAX.' visible ASCII characters.');
 
         return $key;
     }
@@ -135,7 +143,7 @@ class DrawController extends Controller
         $replayed = (bool) $draw->getAttribute('replayed');
 
         return (new DrawResource($draw))->response()
-            ->setStatusCode($replayed ? 200 : 201)
+            ->setStatusCode($replayed ? Response::HTTP_OK : Response::HTTP_CREATED)
             ->header('Location', url("/draws/{$draw->id}"))
             ->header('Idempotent-Replayed', $replayed ? 'true' : 'false');
     }

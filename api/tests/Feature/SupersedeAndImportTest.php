@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Draw;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,7 +38,7 @@ class SupersedeAndImportTest extends TestCase
         $this->postJson("/draws/$old/supersede", ['athletes' => $this->athletes(7), 'reason_code' => 'factual_error', 'reason' => 'Athlete 7 was missing from the start list.'])
             ->assertForbidden();
 
-        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        Sanctum::actingAs(User::factory()->create(['role' => Role::Admin]));
         $this->postJson("/draws/$old/supersede", ['athletes' => $this->athletes(7), 'reason_code' => 'did_not_like_it', 'reason' => 'We prefer another order.'])
             ->assertUnprocessable();
 

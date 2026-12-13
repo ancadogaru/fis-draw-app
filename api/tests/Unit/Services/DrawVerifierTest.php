@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services;
 
+use App\Enums\Verification;
 use App\Services\DrawService;
 use App\Services\DrawVerifier;
 use App\Services\ManualDrawService;
@@ -24,7 +25,7 @@ class DrawVerifierTest extends TestCase
         $result = app(DrawVerifier::class)->verify($draw);
 
         $this->assertTrue($result['verified']);
-        $this->assertSame('reproducible', $result['level']);
+        $this->assertSame(Verification::Reproducible, $result['level']);
         $this->assertSame(['start_list_hash', 'rule_set_hash', 'signature', 'commitment', 'beacon_randomness', 'seed', 'start_order'], array_keys($result['checks']));
         $this->assertNotContains(false, $result['checks']);
     }
@@ -35,7 +36,7 @@ class DrawVerifierTest extends TestCase
         $result = app(DrawVerifier::class)->verify($draw);
 
         $this->assertTrue($result['verified']);
-        $this->assertSame('offline', $result['level']);
+        $this->assertSame(Verification::Offline, $result['level']);
         $this->assertArrayNotHasKey('beacon_randomness', $result['checks']);
     }
 
@@ -47,7 +48,7 @@ class DrawVerifierTest extends TestCase
 
         $result = app(DrawVerifier::class)->verify($draw);
         $this->assertFalse($result['verified']);
-        $this->assertSame('manual', $result['level']);
+        $this->assertSame(Verification::Manual, $result['level']);
         $this->assertTrue($result['checks']['signature']);
     }
 

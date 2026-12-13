@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Permission;
 use App\Http\Controllers\AuditEventController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DrawController;
@@ -27,14 +28,18 @@ Route::get('/seeding-types', [MetaController::class, 'seedingTypes']);
 Route::get('/rule-sets', [MetaController::class, 'ruleSets']);
 
 Route::middleware('auth:sanctum')->group(function () use ($id) {
-    Route::post('/draws/offline', [DrawController::class, 'importOffline']);
-    Route::post('/draws/manual', [DrawController::class, 'storeManual']);
-    Route::post('/draws/{id}/acknowledge', [DrawController::class, 'acknowledge'])->where('id', $id);
+    Route::middleware('can:'.Permission::Draw->value)->group(function () use ($id) {
+        Route::post('/draws/offline', [DrawController::class, 'importOffline']);
+        Route::post('/draws/manual', [DrawController::class, 'storeManual']);
+        Route::post('/draws/{id}/acknowledge', [DrawController::class, 'acknowledge'])->where('id', $id);
+    });
     Route::post('/draws/{id}/supersede', [DrawController::class, 'supersede'])->where('id', $id);
 
-    Route::post('/rule-sets', [MetaController::class, 'storeRuleSet']);
-    Route::get('/operations', OperationsController::class);
-    Route::get('/audit-events', [AuditEventController::class, 'index']);
-    Route::get('/audit-events/actors', [AuditEventController::class, 'actors']);
+    Route::middleware('can:'.Permission::Administer->value)->group(function () {
+        Route::post('/rule-sets', [MetaController::class, 'storeRuleSet']);
+        Route::get('/operations', OperationsController::class);
+        Route::get('/audit-events', [AuditEventController::class, 'index']);
+        Route::get('/audit-events/actors', [AuditEventController::class, 'actors']);
+    });
     Route::post('/auth/logout', [AuthController::class, 'logout']);
 });

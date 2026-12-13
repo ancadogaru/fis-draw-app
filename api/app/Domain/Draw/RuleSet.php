@@ -2,21 +2,27 @@
 
 namespace App\Domain\Draw;
 
+use App\Enums\GroupOrder;
 use App\Enums\SeedingType;
+use App\Enums\TiePolicy;
 
 /**
  * A resolved draw rule set. See docs/ALGORITHM.md for every field.
  */
 final class RuleSet
 {
-    public const ORDERS = ['random', 'by_seeding', 'reverse_seeding'];
+    /** The rule set format; part of the rule set hash. */
+    public const VERSION = 1;
 
-    public const TIE_POLICIES = ['fis', 'extend_group', 'draw_tie', 'reject'];
+    /** Unseeded athletes always form the last group. */
+    public const UNSEEDED_LAST_GROUP = 'last_group';
+
+    public const DEFAULT_NAME = 'Request groups';
 
     public const DEFAULT_GROUPS = [
-        ['from' => 1, 'to' => 7, 'order' => 'random'],
-        ['from' => 8, 'to' => 15, 'order' => 'random'],
-        ['from' => 16, 'to' => null, 'order' => 'random'],
+        ['from' => 1, 'to' => 7, 'order' => GroupOrder::Random->value],
+        ['from' => 8, 'to' => 15, 'order' => GroupOrder::Random->value],
+        ['from' => 16, 'to' => null, 'order' => GroupOrder::Random->value],
     ];
 
     /**
@@ -47,21 +53,21 @@ final class RuleSet
             if ($to === null && $i !== count($groups) - 1) {
                 throw new DrawInputException('Only the last group may be open-ended.', ["groups.$i.to" => ['Required.']]);
             }
-            $resolvedGroups[] = ['from' => $from, 'to' => $to, 'order' => $g['order'] ?? 'random'];
+            $resolvedGroups[] = ['from' => $from, 'to' => $to, 'order' => $g['order'] ?? GroupOrder::Random->value];
             $expected = $to === null ? null : $to + 1;
         }
         if ($resolvedGroups === [] || end($resolvedGroups)['to'] !== null) {
             // Athletes ranked after the last defined group (and all unseeded) form a final drawn group.
-            $resolvedGroups[] = ['from' => $expected ?? 1, 'to' => null, 'order' => 'random'];
+            $resolvedGroups[] = ['from' => $expected ?? 1, 'to' => null, 'order' => GroupOrder::Random->value];
         }
 
         return [
-            'version' => 1,
-            'name' => (string) ($ruleSet['name'] ?? 'Request groups'),
+            'version' => self::VERSION,
+            'name' => (string) ($ruleSet['name'] ?? self::DEFAULT_NAME),
             'seeding_field' => $field,
-            'seeding_order' => $ruleSet['seeding_order'] ?? $defaultOrder,
-            'tie_policy' => $ruleSet['tie_policy'] ?? 'fis',
-            'unseeded' => 'last_group',
+            'seeding_order' => $ruleSet['seeding_order'] ?? $defaultOrder->value,
+            'tie_policy' => $ruleSet['tie_policy'] ?? TiePolicy::Fis->value,
+            'unseeded' => self::UNSEEDED_LAST_GROUP,
             'groups' => $resolvedGroups,
         ];
     }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\Seed;
+use App\Enums\Role;
 use App\Models\Draw;
 use App\Models\DrawFailure;
 use App\Models\User;
@@ -84,7 +85,7 @@ class DrawApiTest extends TestCase
 
     public function test_viewers_cannot_draw(): void
     {
-        Sanctum::actingAs(User::factory()->create(['role' => 'viewer']));
+        Sanctum::actingAs(User::factory()->create(['role' => Role::Viewer]));
         $this->postJson('/draws', ['athletes' => $this->athletes(3)])->assertForbidden();
     }
 

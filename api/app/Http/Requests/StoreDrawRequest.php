@@ -2,12 +2,16 @@
 
 namespace App\Http\Requests;
 
-use App\Domain\Draw\RuleSet;
+use App\Domain\Draw\StartList;
+use App\Enums\DrawMode;
 use App\Enums\SeedingType;
+use App\Http\Requests\Concerns\RuleSetRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreDrawRequest extends FormRequest
 {
+    use RuleSetRules;
+
     public function authorize(): bool
     {
         return (bool) $this->user()?->canDraw();
@@ -27,7 +31,7 @@ class StoreDrawRequest extends FormRequest
         }
 
         return $seeding + [
-            'mode' => ['sometimes', 'in:official,test'],
+            'mode' => ['sometimes', DrawMode::rule()],
             'competition' => ['sometimes', 'nullable', 'array'],
             'competition.name' => ['sometimes', 'string', 'max:200'],
             'competition.codex' => ['sometimes', 'nullable', 'string', 'max:16'],
@@ -35,7 +39,7 @@ class StoreDrawRequest extends FormRequest
             'competition.date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'competition.discipline' => ['sometimes', 'nullable', 'string', 'max:32'],
 
-            'athletes' => ['required', 'array', 'min:1', 'max:500'],
+            'athletes' => ['required', 'array', 'min:1', 'max:'.StartList::MAX_ATHLETES],
             'athletes.*' => ['array'],
             'athletes.*.fis_code' => ['required', 'regex:/^[0-9]{1,16}$/', 'distinct'],
             'athletes.*.name' => ['required', 'string', 'max:200'],
@@ -43,22 +47,10 @@ class StoreDrawRequest extends FormRequest
             'athletes.*.nation' => ['required', 'string', 'regex:/^[A-Za-z]{3}$/'],
             'athletes.*.seeding' => ['sometimes', 'nullable', 'array'],
 
-            'groups' => ['sometimes', 'array', 'min:1', 'max:20'],
-            'groups.*.from' => ['required_with:groups', 'integer', 'min:1'],
-            'groups.*.to' => ['nullable', 'integer', 'min:1'],
-            'groups.*.order' => ['sometimes', 'in:'.implode(',', RuleSet::ORDERS)],
-
             'rule_set_id' => ['sometimes', 'nullable', 'integer'],
             'rule_set' => ['sometimes', 'array'],
             'rule_set.name' => ['sometimes', 'string', 'max:100'],
-            'rule_set.seeding_field' => ['sometimes', 'in:'.implode(',', SeedingType::values())],
-            'rule_set.seeding_order' => ['sometimes', 'in:asc,desc'],
-            'rule_set.tie_policy' => ['sometimes', 'in:'.implode(',', RuleSet::TIE_POLICIES)],
-            'rule_set.groups' => ['sometimes', 'array', 'min:1', 'max:20'],
-            'rule_set.groups.*.from' => ['required_with:rule_set.groups', 'integer', 'min:1'],
-            'rule_set.groups.*.to' => ['nullable', 'integer', 'min:1'],
-            'rule_set.groups.*.order' => ['sometimes', 'in:'.implode(',', RuleSet::ORDERS)],
-        ];
+        ] + self::groupRules('groups') + self::ruleSetRules('rule_set');
     }
 
     public function messages(): array

@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\SupersedeReason;
+
 /**
  * A redraw: admin only, with a reason. Allowed for a factual error (such as a
  * wrong start list) or a postponement of a day or more (FIS ICR 217.5).
@@ -9,6 +11,8 @@ namespace App\Http\Requests;
  */
 class SupersedeDrawRequest extends StoreDrawRequest
 {
+    public const MIN_REASON_LENGTH = 10;
+
     public function authorize(): bool
     {
         return (bool) $this->user()?->isAdmin();
@@ -17,8 +21,8 @@ class SupersedeDrawRequest extends StoreDrawRequest
     public function rules(): array
     {
         return parent::rules() + [
-            'reason_code' => ['required', 'in:factual_error,postponement'],
-            'reason' => ['required', 'string', 'min:10', 'max:2000'],
+            'reason_code' => ['required', SupersedeReason::rule()],
+            'reason' => ['required', 'string', 'min:'.self::MIN_REASON_LENGTH, 'max:2000'],
         ];
     }
 }

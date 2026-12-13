@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\DrawMode;
+use App\Enums\DrawStatus;
 use App\Models\Draw;
 use App\Repositories\DrawRepository;
 use Carbon\CarbonInterface;
@@ -41,7 +43,7 @@ class EloquentDrawRepository implements DrawRepository
             ? $at->copy()->setDate($at->year, 7, 1)->startOfDay()
             : $at->copy()->setDate($at->year - 1, 7, 1)->startOfDay();
 
-        return Draw::where('mode', 'official')->where('status', 'completed')
+        return Draw::where('mode', DrawMode::Official)->where('status', DrawStatus::Completed)
             ->where('competition->codex', $competition['codex'])
             ->where('created_at', '>=', $start)->where('created_at', '<', $start->copy()->addYear())
             ->when(isset($competition['date']), fn ($q) => $q->where('competition->date', $competition['date']))
@@ -51,8 +53,8 @@ class EloquentDrawRepository implements DrawRepository
     public function paginate(array $filters, bool $publicOnly, int $perPage): LengthAwarePaginator
     {
         return Draw::query()
-            ->when($publicOnly, fn ($q) => $q->where('mode', 'official')
-                ->where(fn ($q) => $q->where('acknowledged', true)->orWhere('status', 'superseded')))
+            ->when($publicOnly, fn ($q) => $q->where('mode', DrawMode::Official)
+                ->where(fn ($q) => $q->where('acknowledged', true)->orWhere('status', DrawStatus::Superseded)))
             ->when($filters['mode'] ?? null, fn ($q, $v) => $q->where('mode', $v))
             ->when($filters['source'] ?? null, fn ($q, $v) => $q->where('source', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
@@ -73,7 +75,7 @@ class EloquentDrawRepository implements DrawRepository
     public function markSuperseded(string $id): void
     {
         $draw = $this->findForUpdate($id);
-        $draw->status = 'superseded';
+        $draw->status = DrawStatus::Superseded;
         $draw->save();
     }
 

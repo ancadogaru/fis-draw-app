@@ -4,6 +4,7 @@ namespace Tests\Unit\Services;
 
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawInputException;
+use App\Enums\DrawSource;
 use App\Models\Draw;
 use App\Services\OfflineImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -71,7 +72,7 @@ class OfflineImportServiceTest extends TestCase
     {
         $draw = app(OfflineImportService::class)->import($this->buildOfflineExport(), $this->official());
 
-        $this->assertSame('offline', $draw->source);
+        $this->assertSame(DrawSource::Offline, $draw->source);
         $this->assertSame('dice', $draw->external_source);
         $this->assertSame('2027-01-09 09:04:32', $draw->drawn_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame(74, $draw->details['time_difference_seconds']);

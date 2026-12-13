@@ -2,7 +2,10 @@
 
 namespace App\Domain\Draw;
 
+use App\Enums\GroupOrder;
 use App\Enums\SeedingType;
+use App\Enums\SortOrder;
+use App\Enums\TiePolicy;
 
 /**
  * Turns a canonical start list, a resolved rule set and a seed into a start order.
@@ -30,10 +33,10 @@ final class DrawEngine
         $groupSummaries = [];
         foreach ($groups as $gi => $group) {
             $members = $group['members'];
-            $ordered = match ($group['order']) {
-                'random' => $stream->shuffle($this->byFisCode($members)),
-                'by_seeding' => $members,
-                'reverse_seeding' => array_reverse($members),
+            $ordered = match (GroupOrder::from($group['order'])) {
+                GroupOrder::Random => $stream->shuffle($this->byFisCode($members)),
+                GroupOrder::BySeeding => $members,
+                GroupOrder::ReverseSeeding => array_reverse($members),
             };
             foreach ($ordered as $pos => $m) {
                 $results[] = [
@@ -69,9 +72,9 @@ final class DrawEngine
     private function rank(array $athletes, array $ruleSet, RandomStream $stream): array
     {
         $field = $ruleSet['seeding_field'];
-        $dir = $ruleSet['seeding_order'] === 'desc' ? -1 : 1;
-        $policy = $ruleSet['tie_policy'];
-        $useSecondary = $policy === 'fis' && $field !== SeedingType::FisPoints->value;
+        $dir = SortOrder::from($ruleSet['seeding_order']) === SortOrder::Desc ? -1 : 1;
+        $policy = TiePolicy::from($ruleSet['tie_policy']);
+        $useSecondary = $policy === TiePolicy::Fis && $field !== SeedingType::FisPoints->value;
 
         $seeded = [];
         $unseeded = [];
@@ -91,7 +94,7 @@ final class DrawEngine
                 ?: strcmp($x['athlete']['fis_code'], $y['athlete']['fis_code']);
         });
 
-        if (in_array($policy, ['fis', 'draw_tie'], true)) {
+        if ($policy->shufflesTies()) {
             $seeded = $this->shuffleTieBlocks($seeded, $stream);
         }
 
@@ -166,15 +169,15 @@ final class DrawEngine
 
             if (! $isLast && $end > 0 && $end < $seededCount && $end > $cursor
                 && $seeded[$end - 1]['key'] === $seeded[$end]['key']) {
-                switch ($ruleSet['tie_policy']) {
-                    case 'fis':
-                    case 'extend_group':
+                switch (TiePolicy::from($ruleSet['tie_policy'])) {
+                    case TiePolicy::Fis:
+                    case TiePolicy::ExtendGroup:
                         while ($end < $seededCount && $seeded[$end]['key'] === $seeded[$end - 1]['key']) {
                             $end++;
                         }
                         $extended = true;
                         break;
-                    case 'reject':
+                    case TiePolicy::Reject:
                         throw new DrawInputException(
                             'Athletes tie on the boundary of group '.($gi + 1).' at rank '.$end.'; the rule set says to reject.',
                             ['rule_set.tie_policy' => ['Tie at group boundary.']]

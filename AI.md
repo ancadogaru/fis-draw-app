@@ -13,6 +13,31 @@ rejected, and how that was caught. Kept as a running log during the build, not w
 Every design decision went through a discussion first (seed construction, audit storage, the
 frontend split, the offline app, tie rules), and the plan was agreed before any code was written.
 
+## Coding rules the AI must follow
+
+Set by the project owner. Every change, by a person or an AI, is checked against these.
+
+1. **No magic strings or numbers.** A value with a meaning (a mode, status, role, audit action,
+   monitor key, severity, limit, timeout) is a backed enum in `app/Enums` or a named constant on
+   the class that owns it. Enum columns are cast to their enum on the model, and validation uses
+   `Enum::rule()`. A new value is a new enum case, never a new string literal.
+2. **SOLID.** In this codebase that means:
+   - *Single responsibility*: small services that do one thing (`DrawWriter` writes, `OfficialDrawGuard`
+     guards, `AlertSender` sends); controllers only translate HTTP.
+   - *Open/closed*: a new randomness source, storage backend or seeding type is a new class or enum
+     case, not an edit to the code that uses it.
+   - *Liskov*: every implementation honours its interface's contract; the tests of a service run
+     against any implementation.
+   - *Interface segregation*: one repository per store (`DrawRepository`, `AuditEventRepository`, ...),
+     not one large data-access class.
+   - *Dependency inversion*: services and controllers depend on interfaces (`RandomnessBeacon`,
+     `App\Repositories\*`, `Database`), bound in `AppServiceProvider`; nothing outside
+     `app/Repositories/Eloquent` queries the database.
+3. **No duplicated code.** Logic that appears twice moves to one place: a shared trait
+   (`RuleSetRules`), a helper (`ApiFormat`), an enum method (`Role::abilities()`), a gate
+   (`can:administer` on routes instead of a check in each action). Copy-paste is a review failure.
+4. Every class has its own unit test class (`tests/Conventions/UnitTestPerClassTest` enforces it).
+
 ## Where the AI was wrong, or was overruled
 
 | What was suggested or produced | What was wrong | How it was caught | What was done | Commit |
@@ -29,6 +54,9 @@ frontend split, the offline app, tie rules), and the plan was agreed before any 
 | Unquoted descriptions with commas in `openapi.yaml` | Not valid YAML flow mappings, so the spec did not parse | The conformance test that loads the spec and validates every response | Quoted | API commit |
 | A second `Http::fake()` in a test to simulate drand being down | Laravel keeps the first matching stub, so the test still got a working drand and a 201 | The test failed with 201 instead of 503 | One fake with a switch (`$drandDown`) | API commit |
 | Tie tests with points that were not next to each other in the ranking | The test was wrong, not the engine: athletes given 50 points ranked last, so no boundary tie happened | Failing test, then reading the ranking it produced | Test data fixed; the engine was unchanged | Draw engine commit |
+| String literals for modes, statuses, roles, audit actions and monitor keys throughout the code | Magic values: a typo compiles, and adding a value means hunting for every copy | Owner review ("don't use magic numbers in code, use Enums or VOs") | 19 backed enums in `app/Enums`, cast on the models, used in validation; limits and timeouts became named constants. Rule 1 above | Enums commit |
+| Services and controllers querying Eloquent directly; drand called by name in the draw service | Bound to MySQL/Eloquent and to drand | Owner review ("I don't want to depend on drand"; repositories, option 2) | `RandomnessBeacon` interface with drand as one implementation; repository interfaces with Eloquent implementations | Beacon and repository commits |
+| The same validation, admin checks, alert delivery and immutability trigger written in several places | Duplicated code drifts apart | Owner review ("avoid code duplication") | One rule-set validation trait, route gates, one `deliver()`, one trigger definition. Rule 3 above | Enums commit |
 
 ## Not yet verified
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\DrawMode;
 use App\Models\Draw;
 use App\Repositories\DrawRepository;
 
@@ -21,9 +22,9 @@ class OfficialDrawGuard
         return $this->draws->officialDrawFor($competition, now());
     }
 
-    public function assertNoOfficialDraw(string $mode, ?array $competition, ?string $supersedesDrawId): void
+    public function assertNoOfficialDraw(DrawMode $mode, ?array $competition, ?string $supersedesDrawId): void
     {
-        if ($mode !== 'official' || empty($competition['codex'])) {
+        if ($mode !== DrawMode::Official || empty($competition['codex'])) {
             return;
         }
         $existing = $this->existingOfficialDraw($competition)?->id;

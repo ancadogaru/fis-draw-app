@@ -2,11 +2,13 @@
 
 namespace App\Repositories\Eloquent;
 
+use App\Enums\NotificationStatus;
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;
 use App\Models\Monitor;
 use App\Repositories\MonitoringRepository;
+use BackedEnum;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -60,17 +62,18 @@ class EloquentMonitoringRepository implements MonitoringRepository
     public function queueNotification(array $row): void
     {
         // insertOrIgnore + the unique index: a duplicate is silently impossible.
-        AlertNotification::insertOrIgnore($row + ['status' => 'queued', 'created_at' => now(), 'updated_at' => now()]);
+        AlertNotification::insertOrIgnore(array_map(fn ($v) => $v instanceof BackedEnum ? $v->value : $v, $row)
+            + ['status' => NotificationStatus::Queued->value, 'created_at' => now(), 'updated_at' => now()]);
     }
 
     public function queuedNotifications(): Collection
     {
-        return AlertNotification::with('incident.monitor', 'recipient')->where('status', 'queued')->get();
+        return AlertNotification::with('incident.monitor', 'recipient')->where('status', NotificationStatus::Queued)->get();
     }
 
     public function claimNotification(int $id): bool
     {
-        return DB::table('alert_notifications')->where('id', $id)->where('status', 'queued')->update(['status' => 'sending']) === 1;
+        return DB::table('alert_notifications')->where('id', $id)->where('status', NotificationStatus::Queued)->update(['status' => NotificationStatus::Sending]) === 1;
     }
 
     public function updateNotification(AlertNotification $notification, array $attributes): void

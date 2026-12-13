@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DrawStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -23,11 +24,12 @@ return new class extends Migration
         }
         // Two changes are allowed, each only one way: status completed -> superseded,
         // and acknowledged false -> true. Everything else in the row is frozen.
-        DB::unprepared('DROP TRIGGER IF EXISTS draws_no_update');
-        DB::unprepared(<<<'SQL'
+        $completed = DrawStatus::Completed->value;
+        $superseded = DrawStatus::Superseded->value;
+        DB::unprepared(<<<SQL
             CREATE TRIGGER draws_no_update BEFORE UPDATE ON draws FOR EACH ROW
             BEGIN
-                IF NOT ((NEW.status <=> OLD.status OR (OLD.status = 'completed' AND NEW.status = 'superseded'))
+                IF NOT ((NEW.status <=> OLD.status OR (OLD.status = '$completed' AND NEW.status = '$superseded'))
                         AND (NEW.acknowledged <=> OLD.acknowledged OR (OLD.acknowledged = 0 AND NEW.acknowledged = 1))
                         AND NEW.id <=> OLD.id AND NEW.mode <=> OLD.mode AND NEW.source <=> OLD.source
                         AND NEW.verification <=> OLD.verification AND NEW.competition <=> OLD.competition
@@ -49,6 +51,9 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'mysql') {
+            DB::unprepared('DROP TRIGGER IF EXISTS draws_no_update');
+        }
         Schema::table('draws', function (Blueprint $table) {
             $table->dropColumn('acknowledged');
         });

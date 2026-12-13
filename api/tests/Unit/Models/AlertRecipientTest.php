@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Enums\Severity;
 use App\Models\AlertRecipient;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\TestCase;
@@ -11,12 +12,12 @@ class AlertRecipientTest extends TestCase
 {
     public function test_warning_recipients_get_everything_critical_ones_only_critical(): void
     {
-        $all = new AlertRecipient(['min_severity' => 'warning']);
-        $critical = new AlertRecipient(['min_severity' => 'critical']);
+        $all = new AlertRecipient(['min_severity' => Severity::Warning]);
+        $critical = new AlertRecipient(['min_severity' => Severity::Critical]);
 
-        $this->assertTrue($all->wants('warning'));
-        $this->assertTrue($all->wants('critical'));
-        $this->assertFalse($critical->wants('warning'));
-        $this->assertTrue($critical->wants('critical'));
+        $this->assertTrue($all->wants(Severity::Warning));
+        $this->assertTrue($all->wants(Severity::Critical));
+        $this->assertFalse($critical->wants(Severity::Warning));
+        $this->assertTrue($critical->wants(Severity::Critical));
     }
 }

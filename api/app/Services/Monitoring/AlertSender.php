@@ -2,7 +2,11 @@
 
 namespace App\Services\Monitoring;
 
+use App\Enums\AlertChannel;
+use App\Enums\NotificationKind;
+use App\Enums\NotificationStatus;
 use App\Models\AlertNotification;
+use App\Models\AlertRecipient;
 use App\Models\Draw;
 use App\Repositories\MonitoringRepository;
 use Illuminate\Support\Facades\Log;
@@ -16,6 +20,8 @@ use Throwable;
  */
 class AlertSender
 {
+    private const SUBJECT_PREFIX = '[FIS draw]';
+
     public function __construct(private readonly MonitoringRepository $monitoring) {}
 
     public function sendQueued(): int
@@ -28,15 +34,11 @@ class AlertSender
             }
             try {
                 $text = $this->text($n);
-                if ($n->channel === 'email' && $n->recipient->email) {
-                    Mail::raw($text, fn ($m) => $m->to($n->recipient->email)->subject($this->subject($n)));
-                } elseif ($n->channel === 'sms' && $n->recipient->phone) {
-                    Log::channel(config('logging.sms_channel', 'stderr'))->warning('sms.alert', ['to' => $n->recipient->phone, 'text' => $text]);
-                }
-                $this->monitoring->updateNotification($n, ['status' => 'sent', 'sent_at' => now()]);
+                $this->deliver($n->channel, $n->recipient, $this->subject($n), $text);
+                $this->monitoring->updateNotification($n, ['status' => NotificationStatus::Sent, 'sent_at' => now()]);
                 $sent++;
             } catch (Throwable $e) {
-                $this->monitoring->updateNotification($n, ['status' => 'failed', 'error' => $e->getMessage()]);
+                $this->monitoring->updateNotification($n, ['status' => NotificationStatus::Failed, 'error' => $e->getMessage()]);
             }
         }
 
@@ -51,7 +53,7 @@ class AlertSender
     public function drawReplaced(Draw $replaced, Draw $replacement, string $reason): int
     {
         $c = $replacement->competition ?? [];
-        $subject = '[FIS draw] Online draw replaced by an offline draw: '.trim(($c['name'] ?? '').' '.($c['codex'] ?? '').' '.($c['date'] ?? ''));
+        $subject = self::SUBJECT_PREFIX.' Online draw replaced by an offline draw: '.trim(($c['name'] ?? '').' '.($c['codex'] ?? '').' '.($c['date'] ?? ''));
         $text = $subject."\nReplaced (online, now superseded): {$replaced->id}\nOfficial (offline import): {$replacement->id}\n"
             ."Imported by: {$replacement->creator?->email}\nReason: $reason\n"
             .'Both draws stay public: '.url("/draws/{$replaced->id}/verify")."\n";
@@ -60,13 +62,9 @@ class AlertSender
         $sent = 0;
         foreach ($this->monitoring->activeRecipients() as $r) {
             try {
-                if (in_array('email', $r->channels, true) && $r->email) {
-                    Mail::raw($text, fn ($m) => $m->to($r->email)->subject($subject));
-                    $sent++;
-                }
-                if (in_array('sms', $r->channels, true) && $r->phone) {
-                    Log::channel(config('logging.sms_channel', 'stderr'))->warning('sms.alert', ['to' => $r->phone, 'text' => $subject]);
-                    $sent++;
+                foreach ($r->channels as $channel) {
+                    // An SMS carries the subject only.
+                    $sent += (int) $this->deliver($channel, $r, $subject, $channel === AlertChannel::Sms ? $subject : $text);
                 }
             } catch (Throwable $e) {
                 // The draw is already stored; a failed alert must not undo it. The log line above is the fallback.
@@ -77,18 +75,33 @@ class AlertSender
         return $sent;
     }
 
+    /** Sends one message on one channel. Returns false when the recipient has no address for it. */
+    private function deliver(AlertChannel $channel, AlertRecipient $to, string $subject, string $text): bool
+    {
+        if ($channel === AlertChannel::Email && $to->email) {
+            Mail::raw($text, fn ($m) => $m->to($to->email)->subject($subject));
+
+            return true;
+        }
+        if ($channel === AlertChannel::Sms && $to->phone) {
+            Log::channel(config('logging.sms_channel', 'stderr'))->warning('sms.alert', ['to' => $to->phone, 'text' => $text]);
+
+            return true;
+        }
+
+        return false;
+    }
+
     private function subject(AlertNotification $n): string
     {
-        $state = ['opened' => 'DOWN', 'resolved' => 'RESOLVED', 'reminder' => 'STILL DOWN'][$n->kind];
-
-        return "[FIS draw] $state: {$n->incident->monitor->name}";
+        return self::SUBJECT_PREFIX." {$n->kind->headline()}: {$n->incident->monitor->name}";
     }
 
     private function text(AlertNotification $n): string
     {
         $i = $n->incident;
 
-        return $this->subject($n)."\nSeverity: {$i->severity}\nSince: {$i->opened_at->toIso8601String()}\n"
-            .($n->kind === 'resolved' ? "Resolved: {$i->resolved_at?->toIso8601String()}\n" : "Last error: {$i->last_error}\n");
+        return $this->subject($n)."\nSeverity: {$i->severity->value}\nSince: {$i->opened_at->toIso8601String()}\n"
+            .($n->kind === NotificationKind::Resolved ? "Resolved: {$i->resolved_at?->toIso8601String()}\n" : "Last error: {$i->last_error}\n");
     }
 }

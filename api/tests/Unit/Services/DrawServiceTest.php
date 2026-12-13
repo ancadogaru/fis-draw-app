@@ -6,6 +6,9 @@ use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\Seed;
 use App\Domain\Randomness\BeaconRound;
 use App\Domain\Randomness\RandomnessBeacon;
+use App\Enums\DrawStatus;
+use App\Enums\FailureStage;
+use App\Enums\Verification;
 use App\Models\Draw;
 use App\Models\DrawFailure;
 use App\Models\User;
@@ -88,8 +91,8 @@ class DrawServiceTest extends TestCase
         $drand = app(RandomnessBeacon::class);
         $round = $drand->roundAfter($draw->drawn_at->getPreciseTimestamp(6) / 1e6);
 
-        $this->assertSame('completed', $draw->status);
-        $this->assertSame('reproducible', $draw->verification);
+        $this->assertSame(DrawStatus::Completed, $draw->status);
+        $this->assertSame(Verification::Reproducible, $draw->verification);
         $this->assertSame($round, $draw->external_round);
         $this->assertGreaterThan($draw->drawn_at->getTimestamp(), $drand->roundTime($round)); // published after the press
         $this->assertSame(Seed::commitment($draw->server_secret), $draw->commitment);
@@ -122,7 +125,7 @@ class DrawServiceTest extends TestCase
             $this->create(['athletes' => $this->athletes(5)]);
             $this->fail('expected DrawFailed');
         } catch (DrawFailed $e) {
-            $this->assertSame('randomness', DrawFailure::findOrFail($e->failureId)->stage);
+            $this->assertSame(FailureStage::Randomness, DrawFailure::findOrFail($e->failureId)->stage);
             $this->assertSame(0, Draw::count());
         }
     }

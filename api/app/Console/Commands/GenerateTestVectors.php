@@ -7,6 +7,8 @@ use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\RuleSet;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
+use App\Enums\GroupOrder;
+use App\Enums\TiePolicy;
 use Illuminate\Console\Command;
 
 /**
@@ -92,7 +94,7 @@ class GenerateTestVectors extends Command
                     'wcsl_points' => $i < 14 ? [900, 640, 640, 500, 420, 420, 420, 300, 250, 200, 180, 150, 90, 40][$i] : null,
                     'fis_points' => round(5 + ($i * 37) % 11, 2),
                 ]),
-                'rule_set' => ['name' => 'WCSL example', 'seeding_field' => 'wcsl_points', 'tie_policy' => 'fis'],
+                'rule_set' => ['name' => 'WCSL example', 'seeding_field' => 'wcsl_points', 'tie_policy' => TiePolicy::Fis->value],
                 'server_secret' => $secret(3),
                 'external' => ['source' => 'drand', 'round' => 30000003, 'randomness' => $rand(3)],
             ],
@@ -100,11 +102,11 @@ class GenerateTestVectors extends Command
                 'name' => 'custom groups 1-5 random, 6-10 random, rest by seeding; draw_tie policy',
                 'athletes' => $athletes(14, fn ($i) => ['fis_points' => [2, 4, 6, 8, 10, 10, 12, 14, 16, 18, 20, 22, 24, 26][$i]]),
                 'groups' => [
-                    ['from' => 1, 'to' => 5, 'order' => 'random'],
-                    ['from' => 6, 'to' => 10, 'order' => 'random'],
-                    ['from' => 11, 'to' => null, 'order' => 'by_seeding'],
+                    ['from' => 1, 'to' => 5, 'order' => GroupOrder::Random->value],
+                    ['from' => 6, 'to' => 10, 'order' => GroupOrder::Random->value],
+                    ['from' => 11, 'to' => null, 'order' => GroupOrder::BySeeding->value],
                 ],
-                'rule_set' => ['tie_policy' => 'draw_tie'],
+                'rule_set' => ['tie_policy' => TiePolicy::DrawTie->value],
                 'server_secret' => $secret(4),
                 'external' => ['source' => 'drand', 'round' => 40000004, 'randomness' => $rand(4)],
             ],

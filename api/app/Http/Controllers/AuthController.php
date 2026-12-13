@@ -2,12 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
+use App\Enums\HealthState;
+use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
@@ -24,21 +29,20 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => ['These credentials do not match.']]);
         }
 
-        $abilities = $user->canDraw() ? ['draws:create', 'draws:read-test'] : ['draws:read'];
-        $token = $user->createToken($data['device_name'] ?? 'api', $abilities, now()->addHours(12));
-        $audit->record('auth.token_created', $user, 'user', (string) $user->id, ['device' => $data['device_name'] ?? 'api']);
+        $token = $user->issueToken($data['device_name'] ?? User::DEFAULT_TOKEN_NAME);
+        $audit->record(AuditAction::AuthTokenCreated, $user, AuditSubject::User, (string) $user->id, ['device' => $data['device_name'] ?? User::DEFAULT_TOKEN_NAME]);
 
         return response()->json([
             'token' => $token->plainTextToken,
             'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
             'user' => $user->only('id', 'name', 'email', 'role'),
-        ], 201);
+        ], Response::HTTP_CREATED);
     }
 
     public function logout(Request $request, UserRepository $users): JsonResponse
     {
         $users->revokeCurrentToken($request->user());
 
-        return response()->json(['status' => 'ok']);
+        return response()->json(['status' => HealthState::Ok]);
     }
 }

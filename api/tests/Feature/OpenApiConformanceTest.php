@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -47,7 +48,7 @@ class OpenApiConformanceTest extends TestCase
 
     public function test_audit_responses_match_the_spec(): void
     {
-        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        Sanctum::actingAs(User::factory()->create(['role' => Role::Admin]));
         $this->postJson('/draws', ['athletes' => $this->athletes(9), 'mode' => 'test'])->assertCreated();
         $this->assertMatchesSpec('/audit-events', 'get', $this->getJson('/audit-events?per_page=5')->assertOk());
         $this->assertMatchesSpec('/audit-events/actors', 'get', $this->getJson('/audit-events/actors')->assertOk());
