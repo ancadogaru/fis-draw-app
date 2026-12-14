@@ -19,6 +19,8 @@ button.press { font-size: 2rem; padding: 1.5rem 3rem; border-radius: 12px; backg
 label { display: block; margin: .5rem 0 .2rem; font-weight: 600; font-size: .9rem; }
 input, select, textarea { font: inherit; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 6px; width: 100%; box-sizing: border-box; }
 .row { display: flex; gap: 1rem; flex-wrap: wrap; } .row > * { flex: 1; min-width: 160px; }
+/* Fields side by side keep their inputs on one line even when a label wraps. */
+.row > div { display: flex; flex-direction: column; justify-content: space-between; }
 .pill { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #e8edf5; }
 .pill.ok { background: #e3f4e8; color: var(--ok); } .pill.bad { background: #fde8e8; color: var(--bad); } .pill.warn { background: #fff3dc; color: var(--warn); }
 .notice { padding: .75rem 1rem; border-radius: 6px; margin-bottom: 1rem; border: 1px solid; }

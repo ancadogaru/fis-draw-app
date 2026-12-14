@@ -11,7 +11,8 @@ const readOut = computed(() => splitHash(props.startListHash ?? '', READ_OUT_GRO
 </script>
 
 <template>
-  <p>Read out and write on the board <strong>before</strong> the dice are rolled, so the list cannot change afterwards:</p>
+  <p><strong>Start list fingerprint.</strong> Read it out and write it on the board <strong>before</strong> the dice are rolled.
+    Any change to the list (an athlete, a rank) gives a different fingerprint, so everyone can check the list was not changed afterwards.</p>
   <p class="big mono">{{ readOut }}</p>
   <p class="muted mono">Start list {{ startListHash }}<br />Rule set {{ ruleSetHash }}</p>
 </template>
