@@ -5,6 +5,6 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     environment: 'jsdom',
-    coverage: { provider: 'v8', include: ['src/**'], reporter: ['text', 'html'] },
+    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/types.ts'], reporter: ['text', 'html'] },
   },
 })

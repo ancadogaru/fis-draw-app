@@ -126,6 +126,25 @@ describe('offline app, the same steps as the online app', () => {
     w.unmount()
   })
 
+  it('saves the file again after the first save, and titles a draw without a name', async () => {
+    const w = await mountApp()
+    await field(w, 'start-list-paste').setValue(LIST)
+    await button(w, 'Use pasted list').trigger('click')
+    await button(w, 'Lock the start list').trigger('click')
+    await diceAndPress(w)
+    expect(heading(w)).toBe('Draw test draw')
+    await button(w, 'Save the draw file (.fisdraw.json)').trigger('click')
+    await settle()
+    await button(w, 'Save it again').trigger('click')
+    await settle()
+    expect(downloads).toHaveLength(2)
+    expect(downloads[1]!.name).toMatch(/^draw-2027-01-09-/)
+    expect(exportHashMatches(downloads[1]!.content)).toBe(true)
+    // The second file logs both saves, so it is not the same file as the first.
+    expect(downloads[1]!.content.export_hash).not.toBe(downloads[0]!.content.export_hash)
+    w.unmount()
+  })
+
   it('marks an official draw only when chosen', async () => {
     const w = await mountApp()
     await field(w, 'draw-mode').setValue('official')
