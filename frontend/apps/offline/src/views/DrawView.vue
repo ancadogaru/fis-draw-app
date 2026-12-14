@@ -3,6 +3,7 @@ import { StartOrderCard } from '@fis-draw/ui'
 import { DrawMode } from '@fis-draw/draw-core'
 import { computed } from 'vue'
 import OfflineEvidence from '../components/draw/OfflineEvidence.vue'
+import { APP_VERSION } from '../config/constants'
 import { Phase } from '../domain/enums'
 import { useDrawSession } from '../stores/drawSession'
 import { timeOfDay } from '../utils/format'
@@ -25,7 +26,7 @@ const rows = computed(() => {
 <template>
   <h1>{{ title }} <span v-if="s.mode === DrawMode.Test" class="pill warn">test draw</span></h1>
   <p class="muted">
-    {{ s.competition.codex }} · drawn {{ timeOfDay(s.laptop_draw_time) }} (laptop clock) · offline, dice
+    {{ s.competition.codex }} · drawn {{ timeOfDay(s.laptop_draw_time) }} (laptop clock) · offline, dice · app v{{ APP_VERSION }}
   </p>
 
   <section v-if="!saved" class="notice warn no-print">

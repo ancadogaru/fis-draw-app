@@ -40,6 +40,10 @@ Set by the project owner. Every change, by a person or an AI, is checked against
    classes of its domain (`App\Domain\Draw\DrawStatus`, `App\Domain\Monitoring\HealthState`,
    `App\Domain\Access\Role`, `App\Domain\Audit\AuditAction`), never in a folder grouped by kind such as
    `app/Enums`. Shared helpers for enums are in `App\Domain\Concerns`. Enforced by `tests/Conventions/EnumsInDomainTest`.
+6. **One app to learn.** The online app and the offline backup are built from the same screen parts
+   (`frontend/packages/ui`) and the same draw engine (`frontend/packages/draw-core`). A change to a
+   screen both apps show is made once, in the shared package; an app keeps only what is really its own
+   (online: sign-in, drand, confirm; offline: lock and dice, save file).
 
 ## Where the AI was wrong, or was overruled
 

@@ -1,8 +1,9 @@
 # Taking the FIS draw service to production
 
 The goal: on race morning the draw works, and if anything is wrong FIS IT knows before the
-Technical Delegate (TD) does. If the service is down at the draw time anyway, the TD switches to
-the offline backup at T−15 min and nothing is lost.
+Technical Delegate (TD) does. If only the randomness beacon (drand) is down, the TD draws online
+with dice rolled in front of the jury. If the service itself is down at the draw time, the TD switches
+to the offline backup at T−15 min and nothing is lost.
 
 ## 1. Hosting
 
@@ -45,7 +46,7 @@ flowchart LR
   end
   VM -->|logs| BSL[Better Stack Logs]
   VM --> MAIL[SMTP email] & TW[Twilio SMS]
-  VM -->|first round after the request| DR[drand quicknet relays]
+  VM -->|first round after START| DR[drand quicknet relays]
   Offline[Offline backup app<br/>on TD laptop + USB] -. upload within 24 h .-> VM
 ```
 
@@ -84,11 +85,11 @@ from 1 January 2027.
 ## 2. From Git to production
 
 GitHub Actions, three long-lived branches and one server per environment (plain Linux:
-nginx, PHP-FPM and two systemd services; no Docker outside local development).
+nginx, PHP-FPM and one systemd service, the scheduler; no Docker outside local development).
 
 | Branch / trigger | Workflow | What runs |
 | --- | --- | --- |
-| Pull request into `dev`, `staging` or `master` | `ci.yml` | Static analysis: PHPStan with Larastan (level 6, `api/phpstan.neon`). Code style: PHP CS Fixer (`api/.php-cs-fixer.dist.php`). Lint: `vue-tsc`/`tsc` (TypeScript). Tests: PHPUnit against MySQL 8.4 (includes the uniformity tests and OpenAPI conformance), Vitest for draw-core (shared test vectors), the online and the offline app, the Python verifier on the test vectors. Builds both frontends. |
+| Pull request into `dev`, `staging` or `master` | `ci.yml` | Static analysis: PHPStan with Larastan (level 6, `api/phpstan.neon`). Code style: PHP CS Fixer (`api/.php-cs-fixer.dist.php`). Lint: `vue-tsc`/`tsc` (TypeScript). Tests: PHPUnit against MySQL 8.4 (includes the uniformity tests and OpenAPI conformance), Vitest for draw-core (shared test vectors), the shared `ui` components, the online and the offline app, the Python verifier on the test vectors. Builds both frontends. |
 | Merge into `dev` | `deploy.yml` | All of CI again on the merged commit, then one release is built and deployed to the **dev** server. |
 | Merge into `staging` | `deploy.yml` | The same, to the **staging** server. |
 | `master` | ruleset | No direct pushes, no force pushes, no deletion. Changes arrive only as pull requests that pass every CI check, are up to date with master, and have one approval from someone other than the author and the last pusher. Nobody can bypass it, admins included (`.github/rulesets/master.json`, applied by `scripts/github/protect-master.sh`). |
@@ -103,7 +104,7 @@ in `deploy/linux/SERVER_SETUP.md`.
 
 **Rollback.** `deploy.sh` returns to the previous release by itself when the health check
 fails. Manually: point `/srv/fis-draw/current` at one of the last 5 releases in
-`/srv/fis-draw/releases`, reload PHP-FPM and restart the two services (under a minute), or
+`/srv/fis-draw/releases`, reload PHP-FPM and restart the scheduler (under a minute), or
 revert the change on master and run the production workflow again. Migrations are expand-then-contract only (add a column,
 deploy, backfill, remove the old one in a later release), so the previous release always works
 with the current schema. A database restore is the last resort: from the provider's automatic backup or our nightly dump.
@@ -114,7 +115,7 @@ of the day has started. The production approver checks the FIS race calendar bef
 The offline backup HTML file is a release artefact of the same pipeline, published with its
 SHA-256 (`fis-draw-offline.html.sha256`, written by the build). A file cannot hash itself, so the TD
 compares the hash of the copy on the laptop with the published one before race day; the printed
-protocol shows the app version.
+draw page shows the app version.
 
 ## 3. Secrets and configuration
 
@@ -155,7 +156,7 @@ nginx and Laravel logs, CPU, memory and disk) plus the app's own monitors.
 | nginx HTTP 5xx rate | over 1 % for 5 min | email; SMS on race days |
 | p95 latency of `POST /draws` (from the access log) | over 2 s for 5 min | email |
 | CPU, memory, free disk on the server | 80 %, 90 %, under 2 GB | email |
-| Worker or scheduler service not running | 2 min | email |
+| Scheduler service not running | 2 min | email |
 | Any `draw_failures` row in official mode (monitor `draw_failures`) | 1 | SMS + email at once |
 | Randomness beacon (drand) fetch failures (monitor `beacon`) | 2 consecutive checks | email |
 | Audit chain or anchor mismatch (monitor `audit_chain`) | 1 | SMS + email |
@@ -179,7 +180,7 @@ network, their login and the whole path end to end.
 | Bad deploy | `deploy.sh` health check, pipeline smoke test, synthetic draw | Draws fail | Automatic return to the previous release; the change freeze prevents this on race mornings |
 | Database unreachable | `/health/ready` | Errors until it is back | Infomaniak restores the single node, or we restore from backup; the TD's client retries with the same `Idempotency-Key`, so a lost response never becomes a second draw |
 | Database fails during a draw | Exception handler | 503 with a `failure_id`, no draw stored | The failure is in `draw_failures`, or in the spool file and the logs if the database is the problem; replayed automatically; SMS to on-call |
-| Randomness beacon (drand) unreachable | `beacon` monitor, 503 on the request | No draw is made; the New draw page offers "Draw with dice instead" | Retry once. If drand is still down, the TD draws online with witnessed dice: an ordinary six-sided die rolled 15 times in front of the jury, typed twice, with the witnesses and a reason (`POST /draws/dice`, same start list, once, within 15 min). The draw is labelled "witnessed dice" and support gets an alert. Only if the server itself is not usable does the TD switch to the offline backup |
+| Randomness beacon (drand) unreachable | `beacon` monitor, 503 on the request | No draw is made; the New draw page offers "Draw with dice instead" | Retry once. If drand is still down, the TD draws online with witnessed dice: an ordinary six-sided die rolled 15 times in front of the jury, typed twice, with the witnesses and a reason (`POST /draws/dice`, same start list, once, within 15 min). The draw is labelled "witnessed dice"; the `beacon` monitor alerts support. Only if the server itself is not usable does the TD switch to the offline backup |
 | Data centre outage | External monitor | Service down | Offline backup on the day; restore in the other Swiss region from the object-storage copy (RTO 4 h, RPO 24 h) |
 | Venue internet down | TD | API unreachable from the venue | Offline backup on the TD laptop; upload within 24 h |
 | Laptop dead too | TD | Nothing electronic | Bag draw with numbered tokens and two witnesses; entered later as `source = manual` with the signed form scanned |

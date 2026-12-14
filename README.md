@@ -93,6 +93,7 @@ check them. There are three suites (`--testsuite Unit|Feature|Conventions`):
 - **Conventions**: fails when a class in `app/` has no unit test at its mirrored path, or a unit
   test sits at a path with no class. Controllers, requests, resources, exceptions and models
   without behaviour are exempt, each with its reason in `tests/Conventions/UnitTestPerClassTest.php`.
+  It also fails when an enum sits outside its domain (`tests/Conventions/EnumsInDomainTest.php`).
 
 Static analysis and code style run in CI on every pull request and before every deploy, and
 must pass:
@@ -101,6 +102,15 @@ must pass:
 composer stan      # PHPStan with Larastan, level 6 (api/phpstan.neon)
 composer cs        # PHP CS Fixer, shows the diff (api/.php-cs-fixer.dist.php)
 composer cs:fix    # apply the code style
+```
+
+The frontend (pnpm workspace in `frontend/`) has its own type check and tests:
+
+```sh
+cd frontend
+pnpm install
+pnpm -r typecheck
+pnpm -r test       # draw-core (with the shared test vectors), ui, online, offline
 ```
 
 `tests/Unit/Domain/Draw/RandomStreamTest.php` holds the statistical tests: 70,000 draws of a group
@@ -112,10 +122,17 @@ orderings of a group of 4, and a check that the same test fails on a known-biase
 | Path | What |
 | --- | --- |
 | `api/` | Laravel 12 API |
-| `api/app/Domain/Draw` | The draw engine: canonical JSON, seed, random stream, groups, shuffle |
+| `api/app/Domain/Draw` | The draw engine: canonical JSON, seed, random stream, groups, shuffle, and the draw's enums |
+| `api/app/Domain/Randomness` | drand beacon and the dice (six-sided, 15 rolls) |
+| `api/app/Domain/Access`, `Audit`, `Monitoring` | Roles and permissions, the audit trail, health monitors and alerts, each with its enums |
+| `frontend/packages/draw-core` | The draw engine in TypeScript, used by both apps and checked against the same test vectors |
+| `frontend/packages/ui` | The screen parts both apps are built from (header, competition and start list cards, clock, START, start order) |
+| `frontend/apps/online` | The online app (Vue 3), served at `/app/` |
+| `frontend/apps/offline` | The offline backup, built as one HTML file |
 | `spec/openapi.yaml` | OpenAPI 3.1 description, validated against every response in the tests |
 | `spec/test-vectors.json` | Reference draws that every implementation must reproduce |
 | `docker/`, `docker-compose.yml` | nginx, PHP-FPM app, MySQL |
+| `tools/verify.py` | Independent verifier in Python: recomputes a draw from its evidence |
 
 ## Example data
 
