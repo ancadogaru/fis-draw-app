@@ -14,15 +14,13 @@ return new class extends Migration
             $table->string('mode', 16);          // official, test
             $table->string('source', 16);        // automatic, offline, manual
             $table->string('status', 16);        // completed, superseded
-            $table->string('verification', 16);  // reproducible, committed, offline, manual
+            $table->string('verification', 16);  // reproducible, witnessed_dice, offline, manual
             $table->json('competition')->nullable();
             $table->json('request_meta')->nullable(); // top-level request fields echoed back
             $table->json('rule_set');
             $table->char('rule_set_hash', 64);
             $table->char('start_list_hash', 64);
             $table->json('groups');
-            $table->char('server_secret', 64)->nullable();
-            $table->char('commitment', 64)->nullable();
             $table->string('external_source', 16); // drand, dice, none
             $table->string('external_chain', 64)->nullable();
             $table->unsignedBigInteger('external_round')->nullable();

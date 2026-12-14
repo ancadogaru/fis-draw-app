@@ -51,27 +51,25 @@ The resolved rule set is stored with every draw:
 ## 3. Seed
 
 ```
-seed = SHA-256( "FIS-DRAW-v1"                        11 ASCII bytes
+seed = SHA-256( "FIS-DRAW-v2"                        11 ASCII bytes
               || start_list_hash                     32 bytes
               || rule_set_hash                       32 bytes
-              || server_secret                       32 bytes
               || external_randomness                 32 bytes
               || uint64_be(external_round) )          8 bytes
 ```
 
-- `server_secret`: 32 bytes from a CSPRNG, published with the draw. In the offline app,
-  `commitment = SHA-256(server_secret)` is shown before the dice are rolled and the secret is
-  revealed after the draw.
+- Nothing the server chooses goes into the seed: the randomness is either a public beacon round
+  nobody knew at the request, or dice rolled in front of the officials. (Version 1 also mixed in a
+  server secret with a published commitment; it was removed as needless complexity.)
 - `external_randomness`: the `randomness` of a drand quicknet round
   (chain `52db9ba7…e971`, `randomness = SHA-256(signature)`) and `external_round` its round
   number. Online, the round is the first one published after the request (`POST /draws`), so
   nobody could know it when the draw was requested. Offline, `external_randomness = SHA-256("DICE:" || digits)`
   for the dice digits as typed, and `external_round = 0`.
 - When the beacon cannot be reached, `POST /draws` fails with 503, stores nothing, and answers with
-  `dice_fallback`: the commitment to the secret the server already chose. The official rolls dice in
+  `dice_fallback` (the failure id, the number of digits, the deadline). The official rolls dice in
   front of the jury and sends the same request again to `POST /draws/dice` with the digits, the
-  witnesses and a reason. The seed is computed as offline (dice randomness, round 0) with that
-  committed secret. Only the official whose draw failed, only that exact request, once, within
+  witnesses and a reason. The seed is computed as offline (dice randomness, round 0). Only the official whose draw failed, only that exact request, once, within
   15 minutes; the draw is labelled `witnessed_dice` and the audit trail records who, why and the failure.
 - The beacon sits behind an interface (`App\Domain\Randomness\RandomnessBeacon`); drand is the one
   in use (`RANDOMNESS_BEACON=drand`). Each draw stores the beacon's name in `external.source`, and is
@@ -122,8 +120,8 @@ The stream is consumed in this order: tie blocks during ranking, then the groups
 | Draw | `verification` | Proves |
 | --- | --- | --- |
 | `POST /draws` | `reproducible` | Anyone can recompute the order from the evidence. The randomness is the first drand round published after the request arrived (`round_after(request time)`), so it was unknown at the request. A second official draw for the same codex in a season is refused; a redraw is an admin supersede with a public reason. |
-| `POST /draws/dice` | `witnessed_dice` | The beacon was unreachable (the recorded failure is linked). The server committed to its secret before the dice were rolled in front of the named witnesses; one entry per failure, so there is no retrying for a better order. Recomputable like any other draw. |
-| Offline | `offline` | The secret was fixed and its fingerprint shown before the dice were rolled in public as the outside randomness; recomputed by the server on import. |
+| `POST /draws/dice` | `witnessed_dice` | The beacon was unreachable (the recorded failure is linked). The dice were rolled in front of the named witnesses and are the only randomness; one entry per failure, so there is no retrying for a better order. Recomputable like any other draw. |
+| Offline | `offline` | The start list and rule set were locked and their fingerprint read out before the dice were rolled in public; the dice are the only randomness; recomputed by the server on import. |
 | Manual | `manual` | Nothing cryptographic; the signed paper protocol is the evidence. |
 
 Check a draw yourself: `python3 tools/verify.py --url https://<host>/draws/<id>`.

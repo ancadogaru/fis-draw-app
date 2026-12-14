@@ -1,6 +1,6 @@
 {
-  "format": "fis-draw-offline/1",
-  "app_version": "1.0.0",
+  "format": "fis-draw-offline/2",
+  "app_version": "2.0.0",
   "app_sha256": null,
   "mode": "test",
   "competition": {
@@ -267,10 +267,8 @@
   },
   "start_list_hash": "91fa3c304285fa9538c8145eb4afa1b2c88e70fb7d61f8d8e2268f9e4f1e2df1",
   "rule_set_hash": "714e6d1b0e278f798fb1f8dad9ae5b124ef0bd87e73f112324e9131d38849fa4",
-  "commitment": "0b489f0a168c00b1ba139a24913d8139ba96097974e2f82b261291fcf47eef2c",
-  "server_secret": "4d725a4697bb0fa7e1842af947f79d2168d4149c1f8d3e1fd1e0553b5731ced5",
   "dice": "0123456789",
-  "seed": "1ef3f28326827bcf106f5d66dca9405f1b99a549fc78dea41dd98d2a489dbca9",
+  "seed": "f06e5fa9a4168fa352289a6008d6d18cd8799afdebec1459e28e2e562eff08ac",
   "algorithm": "fisher-yates-sha256-v1",
   "results": [
     {
@@ -279,22 +277,22 @@
       "group": 1
     },
     {
-      "fis_code": "6500004",
+      "fis_code": "6500002",
       "start_order": 2,
       "group": 1
     },
     {
-      "fis_code": "6500002",
+      "fis_code": "6500004",
       "start_order": 3,
       "group": 1
     },
     {
-      "fis_code": "6500003",
+      "fis_code": "6500000",
       "start_order": 4,
       "group": 1
     },
     {
-      "fis_code": "6500000",
+      "fis_code": "6500003",
       "start_order": 5,
       "group": 1
     },
@@ -399,9 +397,9 @@
       "group": 2
     }
   ],
-  "window_opened_at": "2026-12-12T16:00:46.346Z",
-  "laptop_draw_time": "2026-12-12T16:00:56.346Z",
-  "official_draw_time": "2026-12-12T16:00:26.000Z",
+  "locked_at": "2026-12-14T16:00:00.000Z",
+  "laptop_draw_time": "2026-12-14T16:00:56.346Z",
+  "official_draw_time": "2026-12-14T16:00:26.000Z",
   "time_difference_seconds": -30,
   "gap_warning": false,
   "gap_reason": null,
@@ -409,56 +407,38 @@
   "witness": null,
   "event_log": [
     {
-      "at": "2026-12-12T15:49:06.346Z",
+      "at": "2026-12-14T16:00:00.000Z",
       "step": "locked",
       "values": {
         "athletes": 25,
         "start_list_hash": "91fa3c304285fa9538c8145eb4afa1b2c88e70fb7d61f8d8e2268f9e4f1e2df1",
         "rule_set_hash": "714e6d1b0e278f798fb1f8dad9ae5b124ef0bd87e73f112324e9131d38849fa4",
-        "commitment": "88d605366b71ff783baf87acf11dfb9a7b58a513d6aed9d04e70da8274d0b417",
         "warnings": []
       }
     },
     {
-      "at": "2026-12-12T16:00:46.346Z",
-      "step": "reopened",
-      "values": {
-        "reason": "window_expired",
-        "commitment": "0b489f0a168c00b1ba139a24913d8139ba96097974e2f82b261291fcf47eef2c"
-      }
-    },
-    {
-      "at": "2026-12-12T16:00:56.346Z",
+      "at": "2026-12-14T16:00:20.000Z",
       "step": "dice_entered",
       "values": {
         "dice": "0123456789"
       }
     },
     {
-      "at": "2026-12-12T16:00:56.346Z",
+      "at": "2026-12-14T16:00:56.346Z",
       "step": "pressed",
       "values": {
-        "seed": "1ef3f28326827bcf106f5d66dca9405f1b99a549fc78dea41dd98d2a489dbca9"
+        "seed": "f06e5fa9a4168fa352289a6008d6d18cd8799afdebec1459e28e2e562eff08ac"
       }
     },
     {
-      "at": "2026-12-12T16:00:56.346Z",
+      "at": "2026-12-14T16:01:10.000Z",
       "step": "official_time",
       "values": {
-        "official_draw_time": "2026-12-12T16:00:26.000Z",
+        "official_draw_time": "2026-12-14T16:00:26.000Z",
         "time_difference_seconds": -30,
         "gap_reason": null
       }
     }
   ],
-  "superseded": [
-    {
-      "commitment": "88d605366b71ff783baf87acf11dfb9a7b58a513d6aed9d04e70da8274d0b417",
-      "server_secret": "d81d05152464e04628e62b9ad2a70682b61662b64adca4bd00910f551b0cc013",
-      "window_opened_at": "2026-12-12T15:49:06.346Z",
-      "reason": "window_expired",
-      "at": "2026-12-12T16:00:46.346Z"
-    }
-  ],
-  "export_hash": "a59e51d5f5e4125d1c08003029ecd327be23d8f272294efc12b8bae45c57e481"
+  "export_hash": "c79575e049c1d430d9e5afc0c3620d232a67e9eaf4ad0b6548f7c828183506a0"
 }

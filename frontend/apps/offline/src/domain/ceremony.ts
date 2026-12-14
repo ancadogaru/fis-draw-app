@@ -1,11 +1,11 @@
 import {
-  canonicalHash, commitment, computeSeed, diceRandomness, draw, newServerSecret, normalizeStartList, resolveRuleSet,
+  canonicalHash, computeSeed, diceRandomness, draw, normalizeStartList, resolveRuleSet,
   startListHash, startListWarnings, type StartListWarning,
 } from '@fis-draw/draw-core'
 import {
-  DICE_DIGITS, DRY_RUN_SEED, RESTART_CONFIRMATION_WORD, MAX_GAP_SECONDS, MIN_GAP_REASON_LENGTH, MS_PER_SECOND, SECONDS_PER_MINUTE, WINDOW_MINUTES,
+  DICE_DIGITS, DICE_ROUND, DRY_RUN_SEED, RESTART_CONFIRMATION_WORD, MAX_GAP_SECONDS, MIN_GAP_REASON_LENGTH,
 } from '../config/constants'
-import { EventStep, Phase, SupersedeReason } from './enums'
+import { EventStep, Phase } from './enums'
 import { officialMoment, parseClockTime, secondsBetween } from './officialTime'
 import { SessionError, isProtocolPhase, type Session } from './session'
 
@@ -14,7 +14,6 @@ import { SessionError, isProtocolPhase, type Session } from './session'
  * right phase, changes it and writes an entry to the event log.
  */
 
-const WINDOW_CLOSED = 'The 10-minute window has closed. Reopen it with a new commitment.'
 const DICE_PATTERN = new RegExp(`^[0-9]{${DICE_DIGITS}}$`)
 const WHITESPACE = /\s+/g
 
@@ -27,10 +26,10 @@ export function warnings(s: Session): StartListWarning[] {
 }
 
 /**
- * Fixes the start list and the rule set, draws the secret and shows its commitment.
- * Opens the 10-minute window for the dice and the one press.
+ * Fixes the start list and the rule set before the dice are rolled, and shows the
+ * start list's fingerprint to read out: the list cannot change once the dice are known.
  */
-export function lock(s: Session, now: Date, secret: string = newServerSecret()): void {
+export function lock(s: Session, now: Date): void {
   if (s.phase !== Phase.Setup) throw new SessionError('The start list is already locked.')
   if (!s.rule_set) throw new SessionError('Choose a rule set.')
   if (s.athletes.length === 0) throw new SessionError('Load the start list.')
@@ -42,52 +41,17 @@ export function lock(s: Session, now: Date, secret: string = newServerSecret()):
   s.start_list = startList
   s.start_list_hash = startListHash(startList)
   s.rule_set_hash = canonicalHash(ruleSet)
-  s.server_secret = secret
-  s.commitment = commitment(secret)
-  s.window_opened_at = now.toISOString()
+  s.locked_at = now.toISOString()
   s.phase = Phase.Locked
   log(s, now, EventStep.Locked, {
-    athletes: startList.length, start_list_hash: s.start_list_hash, rule_set_hash: s.rule_set_hash, commitment: s.commitment,
+    athletes: startList.length, start_list_hash: s.start_list_hash, rule_set_hash: s.rule_set_hash,
     warnings: warnings(s).map((w) => w.fis_codes),
   })
-}
-
-export function windowClosesAt(s: Session): Date | null {
-  return s.window_opened_at
-    ? new Date(Date.parse(s.window_opened_at) + WINDOW_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND)
-    : null
-}
-
-export function windowOpen(s: Session, now: Date): boolean {
-  const closes = windowClosesAt(s)
-  return s.phase === Phase.Locked && closes !== null && now.getTime() <= closes.getTime()
-}
-
-/** Whole seconds left in the window, never below zero; null before the lock. */
-export function secondsLeft(s: Session, now: Date): number | null {
-  const closes = windowClosesAt(s)
-  return closes ? Math.max(0, Math.floor((closes.getTime() - now.getTime()) / MS_PER_SECOND)) : null
-}
-
-/** The window ran out: the old secret goes into the file as superseded, and a new one is committed. */
-export function reopen(s: Session, now: Date, secret: string = newServerSecret()): void {
-  if (s.phase !== Phase.Locked) throw new SessionError('Only a locked start list can be reopened.')
-  if (windowOpen(s, now)) throw new SessionError('The window is still open.')
-  s.superseded.push({
-    commitment: s.commitment!, server_secret: s.server_secret!, window_opened_at: s.window_opened_at!,
-    reason: SupersedeReason.WindowExpired, at: now.toISOString(),
-  })
-  s.server_secret = secret
-  s.commitment = commitment(secret)
-  s.window_opened_at = now.toISOString()
-  s.dice = null
-  log(s, now, EventStep.Reopened, { reason: SupersedeReason.WindowExpired, commitment: s.commitment })
 }
 
 /** The digits are typed twice, by two people if possible; both entries must match. */
 export function enterDice(s: Session, now: Date, first: string, second: string): void {
   if (s.phase !== Phase.Locked) throw new SessionError('Lock the start list first.')
-  if (!windowOpen(s, now)) throw new SessionError(WINDOW_CLOSED)
   const a = first.replace(WHITESPACE, '')
   const b = second.replace(WHITESPACE, '')
   if (!DICE_PATTERN.test(a)) throw new SessionError(`Enter exactly ${DICE_DIGITS} digits, 0 to 9.`)
@@ -100,8 +64,7 @@ export function enterDice(s: Session, now: Date, first: string, second: string):
 export function press(s: Session, now: Date): void {
   if (s.phase !== Phase.Locked) throw new SessionError(s.phase === Phase.Setup ? 'Lock the start list first.' : 'The draw was already made.')
   if (!s.dice) throw new SessionError('Enter the dice first.')
-  if (!windowOpen(s, now)) throw new SessionError(WINDOW_CLOSED)
-  const seed = computeSeed(s.start_list_hash!, s.rule_set_hash!, s.server_secret!, diceRandomness(s.dice), 0)
+  const seed = computeSeed(s.start_list_hash!, s.rule_set_hash!, diceRandomness(s.dice), DICE_ROUND)
   const { results, groups } = draw(s.start_list!, s.rule_set!, seed)
   s.seed = seed
   s.results = results

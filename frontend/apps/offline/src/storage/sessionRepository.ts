@@ -22,7 +22,7 @@ export class SessionRepository {
 
   /** A finished draw is archived under its seed before a new one starts; nothing is deleted. */
   async archive(s: Session): Promise<void> {
-    await this.store.put(`${ARCHIVE_PREFIX}${s.seed ?? s.commitment ?? Date.now()}`, cloneSession(s))
+    await this.store.put(`${ARCHIVE_PREFIX}${s.seed ?? s.start_list_hash ?? Date.now()}`, cloneSession(s))
     await this.store.delete(CURRENT_KEY)
   }
 }

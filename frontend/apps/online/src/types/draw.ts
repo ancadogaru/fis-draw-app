@@ -19,8 +19,6 @@ export interface DrawEvidence {
   algorithm: string
   start_list_hash: string
   rule_set_hash: string
-  commitment: string | null
-  server_secret: string | null
   external: { source: RandomnessSource; chain_hash: string | null; round: number | null; randomness: string | null; signature: string | null }
   seed: string | null
   signature: { algorithm: string; key_id: string; value: string; signed: Record<string, unknown> }
@@ -64,7 +62,7 @@ export interface DrawSummary {
 }
 
 /** What a failed POST /draws offers when the randomness beacon was unreachable. */
-export interface DiceFallbackOffer { failure_id: string; commitment: string; expires_at: string; dice_digits: number }
+export interface DiceFallbackOffer { failure_id: string; expires_at: string; dice_digits: number }
 
 /** POST /draws/dice: the failed request again, with the dice rolled in front of the jury. */
 export interface DiceFallbackEntry { failure_id: string; dice: string; witnesses: string[]; reason: string }

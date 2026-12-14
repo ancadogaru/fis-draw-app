@@ -19,16 +19,10 @@ export type DrawMode = (typeof DrawMode)[keyof typeof DrawMode]
 /** The steps written to the event log in the file. */
 export const EventStep = {
   Locked: 'locked',
-  Reopened: 'reopened',
   DiceEntered: 'dice_entered',
   Pressed: 'pressed',
   OfficialTime: 'official_time',
   FileSaved: 'file_saved',
 } as const
 export type EventStep = (typeof EventStep)[keyof typeof EventStep]
-
-export const SupersedeReason = {
-  WindowExpired: 'window_expired',
-} as const
-export type SupersedeReason = (typeof SupersedeReason)[keyof typeof SupersedeReason]
 

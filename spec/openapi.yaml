@@ -7,9 +7,9 @@ info:
     with the evidence anyone needs to recompute it. The algorithm is specified
     in docs/ALGORITHM.md; spec/test-vectors.json holds reference results.
 
-    POST /draws is the single-request draw from the brief. Its seed mixes a server
-    secret with the first public drand round (quicknet, https://drand.love) published
-    after the request arrives, so nobody could know the randomness when the draw was
+    POST /draws is the single-request draw from the brief. Its seed is the start list,
+    the rule set and the first public drand round (quicknet, https://drand.love)
+    published after the request arrives; nothing the server chooses goes into it, so nobody could know the randomness when the draw was
     requested, and anyone can recompute the order ("verification: reproducible").
     The request time is recorded as drawn_at and is never part of the seed. A second
     official draw for the same codex in a FIS season is refused (409); a redraw goes
@@ -78,10 +78,9 @@ paths:
                   failure_id: { type: string }
                   dice_fallback:
                     type: object
-                    description: 'The server already committed to its secret; the commitment is published now, before the dice are rolled.'
+                    description: 'The official whose draw failed can make the same draw with dice rolled in front of the jury, once, before expires_at.'
                     properties:
                       failure_id: { type: string }
-                      commitment: { type: string, pattern: '^[0-9a-f]{64}$' }
                       expires_at: { type: string, format: date-time }
                       dice_digits: { type: integer, example: 10 }
   /draws/dice:
@@ -89,7 +88,7 @@ paths:
       summary: Draw with witnessed dice after the randomness beacon was unreachable
       description: >-
         Send the request that failed with 503 again, unchanged, plus dice_fallback. The dice (10 digits, rolled in
-        front of the jury) replace the beacon round; the server secret is the one committed in the 503 answer. Only
+        front of the jury) replace the beacon round and are the only randomness. Only
         the official whose draw failed, only for that request, once, before expires_at. The draw is labelled
         verification witnessed_dice, and the TD still confirms it on screen.
       security: [{ bearerAuth: [] }]
@@ -404,10 +403,10 @@ components:
         note: { type: string }
     OfflineExport:
       type: object
-      description: 'The .fisdraw.json file from the offline app; full schema in spec/offline-export.schema.json'
-      required: [format, mode, start_list, rule_set, start_list_hash, rule_set_hash, commitment, server_secret, dice, seed, algorithm, results, official_draw_time, laptop_draw_time, time_difference_seconds, gap_warning, event_log, export_hash]
+      description: 'The .fisdraw.json file from the offline app (draw-core OfflineExport); the server recomputes it on import'
+      required: [format, mode, start_list, rule_set, start_list_hash, rule_set_hash, dice, seed, algorithm, results, official_draw_time, laptop_draw_time, time_difference_seconds, gap_warning, event_log, export_hash]
       properties:
-        format: { type: string, const: fis-draw-offline/1 }
+        format: { type: string, const: fis-draw-offline/2 }
         dice: { type: string, pattern: '^[0-9]{10}$' }
         export_hash: { type: string, description: 'SHA-256 of the canonical JSON of every other field' }
     Error:
@@ -566,8 +565,6 @@ components:
         algorithm: { type: string, example: fisher-yates-sha256-v1 }
         start_list_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
         rule_set_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
-        commitment: { type: [string, 'null'], description: 'SHA-256(server_secret)' }
-        server_secret: { type: [string, 'null'] }
         seed: { type: [string, 'null'] }
         signature:
           type: object

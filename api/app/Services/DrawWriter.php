@@ -85,8 +85,6 @@ class DrawWriter
             'algorithm' => $a['algorithm'],
             'start_list_hash' => $a['start_list_hash'],
             'rule_set_hash' => $a['rule_set_hash'],
-            'commitment' => $a['commitment'] ?? null,
-            'server_secret' => $a['server_secret'] ?? null,
             'external_source' => $a['external_source'],
             'external_round' => isset($a['external_round']) ? (int) $a['external_round'] : null,
             'external_randomness' => $a['external_randomness'] ?? null,

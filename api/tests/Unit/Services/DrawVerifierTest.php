@@ -26,7 +26,7 @@ class DrawVerifierTest extends TestCase
 
         $this->assertTrue($result['verified']);
         $this->assertSame(Verification::Reproducible, $result['level']);
-        $this->assertSame(['start_list_hash', 'rule_set_hash', 'signature', 'commitment', 'beacon_randomness', 'seed', 'start_order'], array_keys($result['checks']));
+        $this->assertSame(['start_list_hash', 'rule_set_hash', 'signature', 'beacon_randomness', 'seed', 'start_order'], array_keys($result['checks']));
         $this->assertNotContains(false, $result['checks']);
     }
 

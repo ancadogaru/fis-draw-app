@@ -1,15 +1,8 @@
-import { SECONDS_PER_MINUTE } from '../config/constants'
-
 const PLACEHOLDER = '–'
 
 /** A stored ISO time as the laptop's local time of day, or a dash when there is none. */
 export function timeOfDay(iso: string | null): string {
   return iso ? new Date(iso).toLocaleTimeString() : PLACEHOLDER
-}
-
-/** M:SS, for the window countdown. */
-export function minutesSeconds(totalSeconds: number): string {
-  return `${Math.floor(totalSeconds / SECONDS_PER_MINUTE)}:${String(totalSeconds % SECONDS_PER_MINUTE).padStart(2, '0')}`
 }
 
 /** The message shown for a refused step, with the field details a DrawInputError carries. */

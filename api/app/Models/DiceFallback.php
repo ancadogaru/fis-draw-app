@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** The committed secret a failed online draw can still be drawn with, using witnessed dice. Never serialized to the API. */
+/** A failed online draw that its official can still make with witnessed dice: once, with the same request, before it expires. */
 class DiceFallback extends Model
 {
     protected $primaryKey = 'failure_id';
@@ -14,8 +14,6 @@ class DiceFallback extends Model
     protected $keyType = 'string';
 
     protected $guarded = [];
-
-    protected $hidden = ['server_secret'];
 
     protected function casts(): array
     {

@@ -52,24 +52,22 @@ class DiceFallbackTest extends TestCase
         ]];
     }
 
-    public function test_a_beacon_failure_offers_dice_with_a_commitment_and_no_secret(): void
+    public function test_a_beacon_failure_offers_dice(): void
     {
         $offer = $this->failedDraw();
 
         $this->assertSame(Dice::DIGITS, $offer['dice_digits']);
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $offer['commitment']);
-        $this->assertArrayNotHasKey('server_secret', $offer);
+        $this->assertSame(['failure_id', 'expires_at', 'dice_digits'], array_keys($offer));
         $this->assertNotNull($offer['expires_at']);
     }
 
-    public function test_dice_make_a_verifiable_draw_with_the_committed_secret(): void
+    public function test_dice_make_a_verifiable_draw(): void
     {
         $offer = $this->failedDraw();
 
         $res = $this->postJson('/draws/dice', $this->withDice($offer))->assertCreated();
 
         $res->assertJsonPath('verification', Verification::WitnessedDice->value)
-            ->assertJsonPath('evidence.commitment', $offer['commitment'])
             ->assertJsonPath('evidence.external.source', Dice::SOURCE)
             ->assertJsonPath('evidence.external.randomness', Seed::diceRandomness(self::DICE))
             ->assertJsonPath('details.dice', self::DICE)
@@ -78,7 +76,7 @@ class DiceFallbackTest extends TestCase
         $this->assertFalse($res->json('acknowledged'), 'the TD still confirms it on screen');
 
         $verify = $this->getJson('/draws/'.$res->json('id').'/verify')->assertOk();
-        $verify->assertJsonPath('verified', true)->assertJsonPath('checks.dice_randomness', true)->assertJsonPath('checks.commitment', true);
+        $verify->assertJsonPath('verified', true)->assertJsonPath('checks.dice_randomness', true);
         $this->assertSame(1, AuditEvent::where('action', AuditAction::DrawCreatedWithDice)->count());
     }
 

@@ -34,7 +34,6 @@ class DrawVerifier
             return $this->result(false, $draw, $checks);
         }
 
-        $checks['commitment'] = Seed::commitment($draw->server_secret) === $draw->commitment;
         // A beacon round is checked by the beacon that produced it, whichever beacon is configured now.
         if ($this->beacons->has((string) $draw->external_source)) {
             $checks['beacon_randomness'] = $this->beacons->get($draw->external_source)->verify(new BeaconRound(
@@ -45,7 +44,7 @@ class DrawVerifier
         if ($draw->external_source === Dice::SOURCE && Dice::isValid((string) ($draw->details['dice'] ?? ''))) {
             $checks['dice_randomness'] = (new Dice($draw->details['dice']))->randomness() === $draw->external_randomness;
         }
-        $seed = Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->server_secret, $draw->external_randomness, (int) $draw->external_round);
+        $seed = Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->external_randomness, (int) $draw->external_round);
         $checks['seed'] = $seed === $draw->seed;
         $recomputed = array_column($this->engine->draw($start, $draw->rule_set, $seed)['results'], 'fis_code');
         $checks['start_order'] = $recomputed === $draw->results->pluck('fis_code')->all();

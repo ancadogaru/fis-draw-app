@@ -3,7 +3,7 @@ import { ALGORITHM, type DrawResult } from './engine'
 import type { ResolvedRuleSet } from './ruleSet'
 import type { CanonicalAthlete } from './startList'
 
-export const OFFLINE_FORMAT = 'fis-draw-offline/1'
+export const OFFLINE_FORMAT = 'fis-draw-offline/2'
 
 export interface OfflineEvent { at: string; step: string; values: Record<string, unknown> }
 
@@ -18,13 +18,11 @@ export interface OfflineExport {
   rule_set: ResolvedRuleSet
   start_list_hash: string
   rule_set_hash: string
-  commitment: string
-  server_secret: string
   dice: string
   seed: string
   algorithm: typeof ALGORITHM
   results: Pick<DrawResult, 'fis_code' | 'start_order' | 'group'>[]
-  window_opened_at: string | null
+  locked_at: string | null
   laptop_draw_time: string
   official_draw_time: string
   time_difference_seconds: number
@@ -33,7 +31,6 @@ export interface OfflineExport {
   operator: string | null
   witness: string | null
   event_log: OfflineEvent[]
-  superseded: unknown[]
   export_hash: string
 }
 

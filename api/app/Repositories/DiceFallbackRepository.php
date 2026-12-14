@@ -4,7 +4,7 @@ namespace App\Repositories;
 
 use App\Models\DiceFallback;
 
-/** The secrets kept for drawing with dice after a beacon failure. */
+/** Failed draws that can still be made with witnessed dice after a beacon failure. */
 interface DiceFallbackRepository
 {
     public function create(array $attributes): DiceFallback;

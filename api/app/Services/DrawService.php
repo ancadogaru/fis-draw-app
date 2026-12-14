@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
-use App\Domain\Draw\RandomStream;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
 use App\Domain\Randomness\BeaconRound;
@@ -69,19 +68,18 @@ class DrawService
         // the button was pressed. The time itself is evidence only, never part of the seed.
         $pressedAt = now();
         $roundNumber = $this->beacon->roundAfter($pressedAt->getPreciseTimestamp(6) / 1e6);
-        $secret = bin2hex(random_bytes(RandomStream::SEED_BYTES));
 
         $context = $this->context($prepared, $user, $requestHash) + ['beacon' => $this->beacon->name(), 'beacon_round' => $roundNumber];
         try {
             $round = $this->beacon->waitForRound($roundNumber, config('draw.randomness.wait_seconds'));
         } catch (BeaconUnavailable $e) {
             $failureId = $this->failures->record(FailureStage::Randomness, $e, $context);
-            $fallback = $this->offerDiceFallback($failureId, $user, $requestHash, $secret);
+            $fallback = $this->offerDiceFallback($failureId, $user, $requestHash);
             throw new DrawFailed($failureId, "The public randomness beacon ({$this->beacon->name()}) is not reachable, so no draw was made. "
                 .'Retry, roll dice in front of the jury and enter them, or use the offline backup.', $e, $fallback ? ['dice_fallback' => $fallback] : []);
         }
 
-        return $this->drawAndWrite($prepared, $input, $raw, $user, $secret, $round, $pressedAt, Verification::Reproducible, [
+        return $this->drawAndWrite($prepared, $input, $raw, $user, $round, $pressedAt, Verification::Reproducible, [
             'idempotency_key' => $idempotencyKey,
             'request_hash' => $requestHash,
             'supersedes_draw_id' => $supersede['draw_id'] ?? null,
@@ -91,7 +89,7 @@ class DrawService
 
     /**
      * The same draw, after the beacon failed: the randomness is dice rolled in front of the
-     * jury, mixed with the secret the server committed to before the dice were rolled. Only
+     * jury and the officials. Only
      * for the official whose draw failed, with the same request, once, before the fallback expires.
      *
      * @param  list<string>  $witnesses
@@ -116,7 +114,7 @@ class DrawService
         $prepared = $this->prepare($input, null);
         $context = $this->context($prepared, $user, $requestHash) + ['dice_fallback' => $fallback->failure_id];
 
-        return $this->drawAndWrite($prepared, $input, $raw, $user, $fallback->server_secret, $dice->round(), now(), Verification::WitnessedDice, [
+        return $this->drawAndWrite($prepared, $input, $raw, $user, $dice->round(), now(), Verification::WitnessedDice, [
             'request_hash' => $requestHash,
             'details' => [
                 'dice' => $dice->digits,
@@ -166,16 +164,14 @@ class DrawService
         return ['mode' => $prepared['mode'], 'user_id' => $user->id, 'payload_hash' => $requestHash];
     }
 
-    /** Keeps the committed secret so the official can still draw with witnessed dice. Null if it cannot be stored. */
-    private function offerDiceFallback(string $failureId, User $user, string $requestHash, string $secret): ?array
+    /** Lets the official whose draw failed draw the same request with witnessed dice. Null if it cannot be stored. */
+    private function offerDiceFallback(string $failureId, User $user, string $requestHash): ?array
     {
         try {
             $fallback = $this->fallbacks->create([
                 'failure_id' => $failureId,
                 'user_id' => $user->id,
                 'request_hash' => $requestHash,
-                'server_secret' => $secret,
-                'commitment' => Seed::commitment($secret),
                 'beacon' => $this->beacon->name(),
                 'expires_at' => now()->addMinutes(self::DICE_FALLBACK_MINUTES),
             ]);
@@ -185,16 +181,15 @@ class DrawService
 
         return [
             'failure_id' => $failureId,
-            'commitment' => $fallback->commitment,
             'expires_at' => ApiFormat::timestamp($fallback->expires_at),
             'dice_digits' => Dice::DIGITS,
         ];
     }
 
-    private function drawAndWrite(array $p, array $input, array $raw, User $user, string $secret, BeaconRound $round, CarbonInterface $drawnAt,
+    private function drawAndWrite(array $p, array $input, array $raw, User $user, BeaconRound $round, CarbonInterface $drawnAt,
         Verification $verification, array $attributes, AuditAction $action, array $context, ?string $idempotencyKey, ?callable $inTransaction = null): Draw
     {
-        $seed = Seed::compute($p['start_list_hash'], $p['rule_set_hash'], $secret, $round->randomness, $round->round);
+        $seed = Seed::compute($p['start_list_hash'], $p['rule_set_hash'], $round->randomness, $round->round);
         $drawn = $this->engine->draw($p['athletes'], $p['rule_set'], $seed);
 
         try {
@@ -210,8 +205,6 @@ class DrawService
                 'rule_set_hash' => $p['rule_set_hash'],
                 'start_list_hash' => $p['start_list_hash'],
                 'groups' => $drawn['groups'],
-                'server_secret' => $secret,
-                'commitment' => Seed::commitment($secret),
                 'external_source' => $round->source,
                 'external_chain' => $round->chain,
                 'external_round' => $round->round,

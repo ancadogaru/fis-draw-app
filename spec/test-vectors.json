@@ -145,7 +145,6 @@
                     "fis_points": 46.25
                 }
             ],
-            "server_secret": "27018efa6c00e0fec24d663e1119f9a17c68780a44d8e26f3cd4db5d08c71bbb",
             "external": {
                 "source": "drand",
                 "round": 12345678,
@@ -180,30 +179,29 @@
                     ]
                 },
                 "rule_set_hash": "46cfcc25043a15df36f1f5e5d1dc7690c77cf882bbc5286d311079328b1da8f3",
-                "commitment": "3ecac4bee9823eac5696e0d9ab487668b1509c59b2c9a3a34cd5c7bea664509b",
                 "external_randomness": "46c06dd5dd4e080b922e4dc899bab8d09eb11a01580d0c1f372e6591ed17202a",
-                "seed": "90df4b51d7a7d589cd6a4d359e6626f6c21eb7862d7ff494f7aa0b11bade9bf8",
+                "seed": "be5c2176264f05dd2f085536f1d7f2b2a835b0b6a26b18da5526ffd573124af2",
                 "start_order": [
+                    "6530121",
                     "6530142",
-                    "6530128",
+                    "6530135",
+                    "6530100",
                     "6530107",
                     "6530114",
-                    "6530121",
-                    "6530100",
-                    "6530135",
-                    "6530170",
+                    "6530128",
+                    "6530177",
                     "6530198",
                     "6530163",
-                    "6530177",
-                    "6530184",
                     "6530149",
-                    "6530156",
                     "6530191",
-                    "6530219",
+                    "6530156",
+                    "6530170",
+                    "6530184",
+                    "6530233",
                     "6530226",
+                    "6530219",
                     "6530212",
-                    "6530205",
-                    "6530233"
+                    "6530205"
                 ],
                 "groups": [
                     {
@@ -321,7 +319,6 @@
                     "fis_points": 23
                 }
             ],
-            "server_secret": "9db6efee81ae4cd05c2652ea561b83b6b1aedc8f779de076882e15d2d1fbdf65",
             "external": {
                 "source": "drand",
                 "round": 20000001,
@@ -356,21 +353,20 @@
                     ]
                 },
                 "rule_set_hash": "46cfcc25043a15df36f1f5e5d1dc7690c77cf882bbc5286d311079328b1da8f3",
-                "commitment": "50938fc0499a29da389060a7ca6901958da4505f2c7c5e64f0a6fa6e7ef683f4",
                 "external_randomness": "c50cbb71a6ae12e8caeb6e597124da3bcf76b691907e8ac02aca595ea1e66545",
-                "seed": "48d38915822e3dca1a687ab912201885991b7507e10a19d0449b80821540e7f5",
+                "seed": "172f27ad74462cb7d5c7b1d3fb33b33b1af9a94477f51793019df3b821dbdd22",
                 "start_order": [
-                    "6530149",
-                    "6530121",
-                    "6530135",
                     "6530100",
+                    "6530149",
                     "6530114",
                     "6530128",
-                    "6530107",
+                    "6530135",
+                    "6530121",
                     "6530142",
+                    "6530107",
                     "6530177",
-                    "6530170",
                     "6530163",
+                    "6530170",
                     "6530156"
                 ],
                 "groups": [
@@ -546,7 +542,6 @@
                 "seeding_field": "wcsl_points",
                 "tie_policy": "fis"
             },
-            "server_secret": "f4a86833a47af63916c23d8e685747ea400c92809362f715612cae83b06871dc",
             "external": {
                 "source": "drand",
                 "round": 30000003,
@@ -581,28 +576,27 @@
                     ]
                 },
                 "rule_set_hash": "19c95f99ef7ac8f4a46c1bcc1160f03402ae33f40012a61f66651451e809bb25",
-                "commitment": "2b7b21b938ec394a2fc527b553614df9b23c160bb208c6aee4bf58497fd94594",
                 "external_randomness": "eb9412f61ccc2b63edf3d48ae71b3bae09bc10ba4a5b695bdf0dae1341956c60",
-                "seed": "2750a8e5c27985788ff15482ca3415b531ba9d757157f2769e0b465198a19f0d",
+                "seed": "239d09e9c1c5e9ef1054646e62f1160bd4062c7da0d6ffce689e17ad1f4cc538",
                 "start_order": [
-                    "6530128",
-                    "6530107",
                     "6530135",
-                    "6530142",
-                    "6530100",
-                    "6530114",
                     "6530121",
-                    "6530149",
+                    "6530107",
+                    "6530128",
+                    "6530142",
+                    "6530114",
+                    "6530100",
                     "6530191",
                     "6530177",
-                    "6530184",
                     "6530156",
-                    "6530170",
                     "6530163",
-                    "6530198",
-                    "6530205",
+                    "6530149",
+                    "6530184",
+                    "6530170",
+                    "6530219",
                     "6530212",
-                    "6530219"
+                    "6530198",
+                    "6530205"
                 ],
                 "groups": [
                     {
@@ -754,7 +748,6 @@
             "rule_set": {
                 "tie_policy": "draw_tie"
             },
-            "server_secret": "8ac55de7e47d587f5942fcbfaad748ed2c6ef9046613cc7a6c0bfede8d1020b9",
             "external": {
                 "source": "drand",
                 "round": 40000004,
@@ -789,20 +782,19 @@
                     ]
                 },
                 "rule_set_hash": "d4f2627981d5162fe430df00b65119ce0f90316938fb09703257c0729514c651",
-                "commitment": "328a46a406e137abbbe6515f93b22b10e624c58805d6013417e112d4b9cd09d9",
                 "external_randomness": "ddd9cfe2de6d2a976f1c5863df46ffa9fb10d15888559326076ab063d3c84f4d",
-                "seed": "6732d5a8b8c5bd2b551d1d8ad948cb5db522de997b6bbdf814be5be2724d2f78",
+                "seed": "cb7e5265d927778d2b003008c8bdd068c9a60f47c580e064af61f7c768d25849",
                 "start_order": [
-                    "6530135",
-                    "6530107",
-                    "6530100",
+                    "6530128",
                     "6530121",
+                    "6530100",
+                    "6530107",
                     "6530114",
                     "6530149",
-                    "6530156",
-                    "6530128",
                     "6530142",
+                    "6530135",
                     "6530163",
+                    "6530156",
                     "6530170",
                     "6530177",
                     "6530184",
@@ -894,7 +886,6 @@
                     "nation": "FRA"
                 }
             ],
-            "server_secret": "c7259a61ba223dde165199b450679c181740baf08b0e00a4680df9a9d76b5946",
             "external": {
                 "source": "dice",
                 "round": 0,
@@ -929,19 +920,18 @@
                     ]
                 },
                 "rule_set_hash": "46cfcc25043a15df36f1f5e5d1dc7690c77cf882bbc5286d311079328b1da8f3",
-                "commitment": "af52076ea8101428667613d0b64854e79b156f0e1de6e6f94b899d3c168849ee",
                 "external_randomness": "d8fd020a995d4c120b3f0ebbea3c3b66acd91c7a9e2ffdca43c61c85c3f96428",
-                "seed": "05c6703acdf3b688ef8fee6535314090e360e3be4830972aacfd593c0c62737c",
+                "seed": "ca655299d66c2c86b9b2a5ddf389814fa36ffdf81d63af2a7968cbb1c2fb0a15",
                 "start_order": [
-                    "6530142",
-                    "6530114",
-                    "6530135",
+                    "6530100",
                     "6530107",
+                    "6530142",
+                    "6530156",
                     "6530149",
                     "6530121",
-                    "6530156",
                     "6530128",
-                    "6530100"
+                    "6530114",
+                    "6530135"
                 ],
                 "groups": [
                     {

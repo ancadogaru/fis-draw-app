@@ -24,12 +24,12 @@ class EloquentDiceFallbackRepositoryTest extends TestCase
         $repo = new EloquentDiceFallbackRepository;
         $repo->create([
             'failure_id' => $failureId, 'user_id' => $td->id, 'request_hash' => str_repeat('a', 64),
-            'server_secret' => str_repeat('b', 64), 'commitment' => str_repeat('c', 64), 'beacon' => 'drand', 'expires_at' => now()->addMinutes(15),
+            'beacon' => 'drand', 'expires_at' => now()->addMinutes(15),
         ]);
         $input = ['athletes' => $this->athletes(4)];
         $draw = app(DrawService::class)->create($input, $input, $td);
 
-        $this->assertSame(str_repeat('b', 64), $repo->find(strtoupper($failureId))->server_secret);
+        $this->assertSame('drand', $repo->find(strtoupper($failureId))->beacon);
         $this->assertNull($repo->find('01aaaaaaaaaaaaaaaaaaaaaaaa'));
         $this->assertTrue($repo->markUsed($failureId, $draw->id));
         $this->assertFalse($repo->markUsed($failureId, $draw->id));

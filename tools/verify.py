@@ -7,7 +7,7 @@ Standard library only, so a team can run it without installing anything.
     python3 verify.py --url https://.../draws/01J...
     python3 verify.py --vectors spec/test-vectors.json
 
-It recomputes the start-list hash, rule-set hash, commitment, seed and the full
+It recomputes the start-list hash, rule-set hash, randomness, seed and the full
 start order from the published evidence, and reports every mismatch.
 """
 import argparse
@@ -17,7 +17,7 @@ import struct
 import sys
 import urllib.request
 
-DOMAIN = b"FIS-DRAW-v1"
+DOMAIN = b"FIS-DRAW-v2"
 # Mirrors App\Enums\SeedingType. Types found under "seeding" are kept even when
 # they are not listed here; values are points (2 decimals) unless the type is an integer type.
 SEEDING_FIELDS = ("fis_points", "wc_points", "wcsl_points", "rank")
@@ -109,9 +109,9 @@ def resolve_rule_set(rule_set, groups):
 
 # --- seed and random stream --------------------------------------------------
 
-def compute_seed(start_list_hash, rule_set_hash, server_secret, external_randomness, external_round):
+def compute_seed(start_list_hash, rule_set_hash, external_randomness, external_round):
     data = (DOMAIN + bytes.fromhex(start_list_hash) + bytes.fromhex(rule_set_hash)
-            + bytes.fromhex(server_secret) + bytes.fromhex(external_randomness)
+            + bytes.fromhex(external_randomness)
             + struct.pack(">Q", external_round))
     return hashlib.sha256(data).hexdigest()
 
@@ -247,13 +247,13 @@ def check_vector(v):
     rsh = sha256_hex(canonical(rs))
     ext = v["external"]
     rnd = dice_randomness(ext["dice"]) if ext.get("dice") else ext["randomness"]
-    seed = compute_seed(slh, rsh, v["server_secret"], rnd, ext["round"])
+    seed = compute_seed(slh, rsh, rnd, ext["round"])
     results, groups = draw(athletes, rs, seed)
     for name, mine, theirs in [
         ("start_list_canonical", canonical(athletes), exp["start_list_canonical"]),
         ("start_list_hash", slh, exp["start_list_hash"]),
         ("rule_set_hash", rsh, exp["rule_set_hash"]),
-        ("commitment", sha256_hex(bytes.fromhex(v["server_secret"])), exp["commitment"]),
+        ("external_randomness", rnd, exp["external_randomness"]),
         ("seed", seed, exp["seed"]),
         ("start_order", [r["fis_code"] for r in results], exp["start_order"]),
         ("groups", groups, exp["groups"]),
@@ -271,8 +271,6 @@ def check_draw(d):
         errors.append("start_list_hash does not match the published start list")
     if sha256_hex(canonical(d["rule_set"])) != e["rule_set_hash"]:
         errors.append("rule_set_hash does not match the published rule set")
-    if e.get("commitment") and sha256_hex(bytes.fromhex(e["server_secret"])) != e["commitment"]:
-        errors.append("server_secret does not match the commitment")
     ext = e["external"]
     if ext["source"] == "drand" and ext.get("signature"):
         if sha256_hex(bytes.fromhex(ext["signature"])) != ext["randomness"]:
@@ -280,7 +278,7 @@ def check_draw(d):
     dice = (d.get("details") or {}).get("dice")
     if ext["source"] == "dice" and dice and dice_randomness(dice) != ext["randomness"]:
         errors.append("dice randomness does not match the dice on record")
-    seed = compute_seed(e["start_list_hash"], e["rule_set_hash"], e["server_secret"], ext["randomness"], ext["round"] or 0)
+    seed = compute_seed(e["start_list_hash"], e["rule_set_hash"], ext["randomness"], ext["round"] or 0)
     if seed != e["seed"]:
         errors.append("seed does not match its inputs")
     results, _ = draw(start_list, d["rule_set"], seed)
@@ -315,7 +313,7 @@ def main():
 
     errs = check_draw(d)
     if d.get("verification") == "reproducible":
-        print("Note: one-shot draw. It is reproducible, but no commitment was published before it.")
+        print("Note: one-shot draw. The randomness is the first drand round published after the request, so nobody knew it in advance.")
     elif d.get("verification") == "witnessed_dice":
         fb = (d.get("details") or {}).get("randomness_fallback") or {}
         print(f"Note: the randomness beacon was unreachable; witnessed dice ({', '.join(fb.get('witnesses', []))}) were used instead.")

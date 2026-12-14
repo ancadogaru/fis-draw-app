@@ -25,13 +25,13 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Imports a draw made in the offline backup app (.fisdraw.json).
  *
- * The server trusts nothing in the file: it recomputes the export hash, checks
- * the secret against the commitment, recomputes the seed from the dice and the
- * full start order, and refuses the file on any difference.
+ * The server trusts nothing in the file: it recomputes the export hash, the
+ * seed from the dice and the full start order, and refuses the file on any
+ * difference.
  */
 class OfflineImportService
 {
-    public const FORMAT = 'fis-draw-offline/1';
+    public const FORMAT = 'fis-draw-offline/2';
 
     public function __construct(
         private readonly DrawEngine $engine,
@@ -78,8 +78,6 @@ class OfflineImportService
             'rule_set_hash' => $export['rule_set_hash'],
             'start_list_hash' => $export['start_list_hash'],
             'groups' => $drawn['groups'],
-            'server_secret' => $export['server_secret'],
-            'commitment' => $export['commitment'],
             'external_source' => Dice::SOURCE,
             'external_round' => Dice::ROUND,
             'external_randomness' => (new Dice($export['dice']))->randomness(),
@@ -104,7 +102,7 @@ class OfflineImportService
                 'export_file' => $path,
                 'protocol_file' => $protocolPath,
                 'event_log' => $export['event_log'],
-                'superseded_in_file' => $export['superseded'] ?? [],
+                'locked_at' => $export['locked_at'] ?? null,
                 'imported_by' => $user->email,
                 'imported_at' => now()->toIso8601ZuluString(),
             ],
@@ -159,8 +157,8 @@ class OfflineImportService
     /** @return list<string> every reason the file does not verify */
     public function check(array $e): array
     {
-        $required = ['format', 'mode', 'start_list', 'rule_set', 'start_list_hash', 'rule_set_hash', 'commitment',
-            'server_secret', 'dice', 'seed', 'algorithm', 'results', 'official_draw_time', 'laptop_draw_time',
+        $required = ['format', 'mode', 'start_list', 'rule_set', 'start_list_hash', 'rule_set_hash',
+            'dice', 'seed', 'algorithm', 'results', 'official_draw_time', 'laptop_draw_time',
             'time_difference_seconds', 'gap_warning', 'event_log', 'export_hash'];
         $missing = array_values(array_diff($required, array_keys($e)));
         if ($missing !== []) {
@@ -175,7 +173,7 @@ class OfflineImportService
         if (! DrawMode::tryFrom((string) $e['mode']) || ! Dice::isValid((string) $e['dice'])) {
             return ['mode must be one of '.implode(', ', DrawMode::values()).', and dice exactly '.Dice::DIGITS.' digits'];
         }
-        foreach (['start_list_hash', 'rule_set_hash', 'commitment', 'server_secret', 'seed', 'export_hash'] as $k) {
+        foreach (['start_list_hash', 'rule_set_hash', 'seed', 'export_hash'] as $k) {
             if (! is_string($e[$k]) || ! preg_match('/^[0-9a-f]{64}$/', $e[$k])) {
                 return ["$k must be 64 lowercase hex characters"];
             }
@@ -201,12 +199,9 @@ class OfflineImportService
         if (CanonicalJson::hash($e['rule_set']) !== $e['rule_set_hash']) {
             $errors[] = 'rule_set_hash does not match the rule set';
         }
-        if (Seed::commitment($e['server_secret']) !== $e['commitment']) {
-            $errors[] = 'the revealed secret does not match the commitment';
-        }
-        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['server_secret'], (new Dice((string) $e['dice']))->randomness(), Dice::ROUND);
+        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], (new Dice((string) $e['dice']))->randomness(), Dice::ROUND);
         if ($seed !== $e['seed']) {
-            $errors[] = 'seed does not match the secret and the dice';
+            $errors[] = 'seed does not match the dice';
         }
         if ($errors === []) {
             try {

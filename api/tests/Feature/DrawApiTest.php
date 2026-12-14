@@ -65,8 +65,7 @@ class DrawApiTest extends TestCase
         $draw = $this->postJson('/draws', ['athletes' => $this->athletes(16)])->assertCreated()->json();
         $e = $draw['evidence'];
 
-        $this->assertSame(hash('sha256', hex2bin($e['server_secret'])), $e['commitment']);
-        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['server_secret'], $e['external']['randomness'], $e['external']['round']);
+        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['external']['randomness'], $e['external']['round']);
         $this->assertSame($seed, $e['seed']);
         $this->assertSame($e['start_list_hash'], CanonicalJson::hash($e['start_list']));
         $recomputed = (new DrawEngine)->draw($e['start_list'], $draw['rule_set'], $seed);

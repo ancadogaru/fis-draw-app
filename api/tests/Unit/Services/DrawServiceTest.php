@@ -82,10 +82,10 @@ class DrawServiceTest extends TestCase
 
         $this->assertSame(['other-beacon', 'net-1', 77, str_repeat('5', 64), 'proof'],
             [$draw->external_source, $draw->external_chain, $draw->external_round, $draw->external_randomness, $draw->external_signature]);
-        $this->assertSame(Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->server_secret, str_repeat('5', 64), 77), $draw->seed);
+        $this->assertSame(Seed::compute($draw->start_list_hash, $draw->rule_set_hash, str_repeat('5', 64), 77), $draw->seed);
     }
 
-    public function test_a_draw_uses_the_first_drand_round_after_the_press_and_a_committed_secret(): void
+    public function test_a_draw_uses_the_first_drand_round_after_the_press(): void
     {
         $draw = $this->create(['athletes' => $this->athletes(10)]);
         $drand = app(RandomnessBeacon::class);
@@ -95,8 +95,7 @@ class DrawServiceTest extends TestCase
         $this->assertSame(Verification::Reproducible, $draw->verification);
         $this->assertSame($round, $draw->external_round);
         $this->assertGreaterThan($draw->drawn_at->getTimestamp(), $drand->roundTime($round)); // published after the press
-        $this->assertSame(Seed::commitment($draw->server_secret), $draw->commitment);
-        $this->assertSame(Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->server_secret, $draw->external_randomness, $round), $draw->seed);
+        $this->assertSame(Seed::compute($draw->start_list_hash, $draw->rule_set_hash, $draw->external_randomness, $round), $draw->seed);
         $this->assertCount(10, $draw->results);
     }
 

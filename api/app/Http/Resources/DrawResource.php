@@ -45,8 +45,6 @@ class DrawResource extends JsonResource
                 'algorithm' => $this->algorithm,
                 'start_list_hash' => $this->start_list_hash,
                 'rule_set_hash' => $this->rule_set_hash,
-                'commitment' => $this->commitment,
-                'server_secret' => $this->server_secret,
                 'external' => [
                     'source' => $this->external_source,
                     'chain_hash' => $this->external_chain,

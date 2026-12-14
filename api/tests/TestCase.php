@@ -59,27 +59,25 @@ abstract class TestCase extends BaseTestCase
     {
         $start = StartList::normalize($this->athletes(10));
         $rules = RuleSet::resolve(null, null);
-        $secret = hash('sha256', 'offline-secret');
         $dice = '3870142596';
         $slh = StartList::hash($start);
         $rsh = CanonicalJson::hash($rules);
-        $seed = Seed::compute($slh, $rsh, $secret, Seed::diceRandomness($dice), 0);
+        $seed = Seed::compute($slh, $rsh, Seed::diceRandomness($dice), 0);
         $drawn = (new DrawEngine)->draw($start, $rules, $seed);
 
         $export = [
-            'format' => 'fis-draw-offline/1', 'app_version' => '1.0.0', 'app_sha256' => str_repeat('a', 64),
+            'format' => 'fis-draw-offline/2', 'app_version' => '1.0.0', 'app_sha256' => str_repeat('a', 64),
             'mode' => 'official', 'competition' => $competition,
             'start_list' => $start, 'rule_set' => $rules, 'start_list_hash' => $slh, 'rule_set_hash' => $rsh,
-            'commitment' => Seed::commitment($secret), 'server_secret' => $secret, 'dice' => $dice,
+            'dice' => $dice,
             'seed' => $seed, 'algorithm' => DrawEngine::ALGORITHM,
             'results' => array_map(fn ($r) => ['fis_code' => $r['fis_code'], 'start_order' => $r['start_order'], 'group' => $r['group']], $drawn['results']),
-            'window_opened_at' => '2027-01-09T09:00:02.120+01:00',
+            'locked_at' => '2027-01-09T09:00:02.120+01:00',
             'laptop_draw_time' => '2027-01-09T10:05:46.311+01:00',
             'official_draw_time' => '2027-01-09T10:04:32+01:00',
             'time_difference_seconds' => 74, 'gap_warning' => true, 'gap_reason' => 'laptop clock not synced',
             'operator' => 'TD Example', 'witness' => 'Witness Example',
-            'event_log' => [['at' => '2027-01-09T09:00:02.120+01:00', 'step' => 'window_opened', 'values' => []]],
-            'superseded' => [],
+            'event_log' => [['at' => '2027-01-09T09:00:02.120+01:00', 'step' => 'locked', 'values' => []]],
         ];
         $export['export_hash'] = CanonicalJson::hash($export);
 

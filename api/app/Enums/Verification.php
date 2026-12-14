@@ -19,8 +19,8 @@ enum Verification: string
     {
         return match ($this) {
             self::Reproducible => "Single-request draw: the randomness is the first $randomnessSource round published after the request, and the order is reproducible from the evidence.",
-            self::WitnessedDice => 'The randomness beacon was unreachable. Dice rolled in front of the jury were the outside randomness, '
-                .'mixed with a server secret committed to before the dice were entered; the order is reproducible from the evidence.',
+            self::WitnessedDice => 'The randomness beacon was unreachable. Dice rolled in front of the jury and the officials '
+                .'were the randomness; the order is reproducible from the evidence.',
             self::Offline => 'Offline backup draw: dice rolled in public were the outside randomness; recomputed on import.',
             self::Manual => 'A manual draw cannot be verified cryptographically. The signed paper protocol is the evidence.',
         };

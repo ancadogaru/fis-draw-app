@@ -25,13 +25,11 @@ export function buildExport(s: Session, appSha256: string | null = null): Offlin
     rule_set: s.rule_set!,
     start_list_hash: s.start_list_hash!,
     rule_set_hash: s.rule_set_hash!,
-    commitment: s.commitment!,
-    server_secret: s.server_secret!,
     dice: s.dice!,
     seed: s.seed!,
     algorithm: ALGORITHM,
     results: s.results!.map((r) => ({ fis_code: r.fis_code, start_order: r.start_order, group: r.group })),
-    window_opened_at: s.window_opened_at,
+    locked_at: s.locked_at,
     laptop_draw_time: s.laptop_draw_time!,
     official_draw_time: s.official_draw_time,
     time_difference_seconds: s.time_difference_seconds!,
@@ -40,7 +38,6 @@ export function buildExport(s: Session, appSha256: string | null = null): Offlin
     operator: s.operator.trim() || null,
     witness: s.witness.trim() || null,
     event_log: s.event_log,
-    superseded: s.superseded,
   })
 }
 

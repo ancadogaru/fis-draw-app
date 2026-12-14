@@ -213,8 +213,7 @@ function submit() {
   <section v-if="diceOffer" class="card notice warn">
     <h2>Draw with dice instead</h2>
     <p>The randomness beacon could not be reached, so nothing was drawn. You can draw the same start list with dice rolled in front of the jury.
-      The server has already fixed its secret; this is its fingerprint (commitment), shown before anyone rolls:
-      <span class="hash">{{ diceOffer.offer.commitment }}</span></p>
+      The dice are the only randomness: anyone can recompute the order from them.</p>
     <ol>
       <li>Roll a ten-sided die (0–9) {{ diceOffer.offer.dice_digits }} times in front of the jury.</li>
       <li>Type the digits in the order rolled, twice. They can be entered once: there is no second try.</li>

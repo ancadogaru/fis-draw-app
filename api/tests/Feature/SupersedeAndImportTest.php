@@ -75,7 +75,7 @@ class SupersedeAndImportTest extends TestCase
         $export = $this->buildOfflineExport($this->competition);
         $export['dice'] = '1111111111';
         $this->postJson('/draws/offline', $export)->assertUnprocessable()
-            ->assertJsonFragment(['seed does not match the secret and the dice']);
+            ->assertJsonFragment(['seed does not match the dice']);
         $this->assertSame(0, Draw::count());
     }
 

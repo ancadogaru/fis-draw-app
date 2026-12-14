@@ -1,7 +1,7 @@
 import type { OfflineExport } from '@fis-draw/draw-core'
 import { inject, ref, watch, type InjectionKey } from 'vue'
 import { defaultRuleSetKey, findRuleSet, RULE_SETS, type RuleSetChoice } from '../data/ruleSets'
-import { enterDice, isRestartConfirmed, lock, markFileSaved, press, reopen, setOfficialTime } from '../domain/ceremony'
+import { enterDice, isRestartConfirmed, lock, markFileSaved, press, setOfficialTime } from '../domain/ceremony'
 import { newSession, type Session } from '../domain/session'
 import { downloadJson } from '../io/browser'
 import { buildExport, exportFileName } from '../io/drawFile'
@@ -67,8 +67,6 @@ export function createDrawSessionStore(
       session.value.rule_set = findRuleSet(ruleSetKey.value, ruleSets)?.ruleSet ?? null
       lock(session.value, clock())
     }),
-
-    reopen: () => attempt(() => reopen(session.value, clock())),
 
     enterDice: (first: string, second: string) => attempt(() => enterDice(session.value, clock(), first, second)),
 

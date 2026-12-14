@@ -31,11 +31,11 @@ class OfflineImportServiceTest extends TestCase
 
     public function test_a_file_from_the_offline_app_verifies_on_the_server(): void
     {
-        // Written by frontend/apps/offline (draw-core): reopened window, WCSL rule set, unseeded athletes.
+        // Written by frontend/apps/offline (draw-core): WCSL rule set, unseeded athletes.
         $e = json_decode(file_get_contents(base_path('tests/fixtures/offline-from-draw-core.fisdraw.json')), true);
 
         $this->assertSame([], app(OfflineImportService::class)->check($e));
-        $this->assertCount(1, $e['superseded']);
+        $this->assertArrayNotHasKey('server_secret', $e);
     }
 
     public function test_an_edited_file_is_caught_by_the_export_hash(): void
@@ -56,7 +56,7 @@ class OfflineImportServiceTest extends TestCase
     {
         $e = $this->buildOfflineExport();
         $e['dice'] = '1111111111';
-        $this->assertContains('seed does not match the secret and the dice', app(OfflineImportService::class)->check($this->rehash($e)));
+        $this->assertContains('seed does not match the dice', app(OfflineImportService::class)->check($this->rehash($e)));
     }
 
     public function test_wrong_format_and_missing_fields_are_reported(): void

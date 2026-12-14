@@ -35,8 +35,7 @@ return new class extends Migration
                         AND NEW.verification <=> OLD.verification AND NEW.competition <=> OLD.competition
                         AND NEW.rule_set <=> OLD.rule_set AND NEW.groups <=> OLD.groups
                         AND NEW.seed <=> OLD.seed AND NEW.start_list_hash <=> OLD.start_list_hash
-                        AND NEW.rule_set_hash <=> OLD.rule_set_hash AND NEW.server_secret <=> OLD.server_secret
-                        AND NEW.commitment <=> OLD.commitment AND NEW.external_round <=> OLD.external_round
+                        AND NEW.rule_set_hash <=> OLD.rule_set_hash AND NEW.external_round <=> OLD.external_round
                         AND NEW.external_randomness <=> OLD.external_randomness
                         AND NEW.created_at <=> OLD.created_at AND NEW.created_by <=> OLD.created_by
                         AND NEW.drawn_at <=> OLD.drawn_at AND NEW.signature <=> OLD.signature
