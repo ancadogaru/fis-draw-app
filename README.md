@@ -134,6 +134,7 @@ orderings of a group of 4, and a check that the same test fails on a known-biase
 | `spec/test-vectors.json` | Reference draws that every implementation must reproduce |
 | `docker/`, `docker-compose.yml` | nginx, PHP-FPM app, MySQL |
 | `tools/verify.py` | Independent verifier in Python: recomputes a draw from its evidence |
+| `docs/TECHNICAL.md` | Technical guide: architecture, randomness, verification, audit, signing, offline import, monitoring, CI |
 
 ## Example data
 
