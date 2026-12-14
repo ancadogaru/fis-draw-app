@@ -10,7 +10,3 @@ export function downloadJson(fileName: string, value: unknown): void {
   a.click()
   URL.revokeObjectURL(a.href)
 }
-
-export function printPage(): void {
-  window.print()
-}
