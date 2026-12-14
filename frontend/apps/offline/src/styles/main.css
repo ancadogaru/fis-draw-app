@@ -23,6 +23,7 @@ th, td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid #edf0f
 table.kv th { width: 13rem; color: #4a5565; font-weight: 500; }
 .notice { padding: .6rem .8rem; border-radius: 4px; }
 .notice.warn { background: #fff6dd; border: 1px solid #f0d58a; }
+.notice.info { background: #eef3fa; border: 1px solid #c9d6e8; margin: .6rem 0; }
 .notice.bad { background: #fde8e7; border: 1px solid #f2b8b5; }
 .muted { color: #6a7584; }
 .small { font-size: .8rem; }
