@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 
 Artisan::command('monitors:check', function (MonitorRunner $runner) {
     foreach ($runner->runAll() as $key => $state) {
-        $this->line(str_pad($key, 16).$state);
+        $this->line(str_pad($key, 16).$state->value);
     }
 })->purpose('Run the in-app monitors, open or resolve incidents, send deduplicated alerts');
 
