@@ -148,8 +148,11 @@ function submit() {
 <template>
   <h1>New draw</h1>
   <p class="muted">
-    The randomness comes from drand, a public randomness beacon run by independent organisations (League of Entropy):
-    <a href="https://drand.love" target="_blank" rel="noopener">https://drand.love</a>
+    How the order is drawn: when you press START, the draw waits for the next random number published by drand,
+    a public randomness service run by independent organisations (the League of Entropy,
+    <a href="https://drand.love" target="_blank" rel="noopener">https://drand.love</a>). drand publishes a new number every few seconds,
+    and nobody, including us, can know or choose it before it is published. That number is combined with the start list and the
+    rule set to shuffle each group. The draw page shows the drand number used, so anyone can check it on drand and recompute the same order.
   </p>
 
   <section v-for="p in pending" :key="p.key" class="card notice warn">
