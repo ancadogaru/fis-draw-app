@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, ApiError } from '../lib/api'
-import { signIn, type SessionUser } from '../lib/session'
+import { login } from '../api/auth'
+import { ApiError } from '../api/http'
+import { NEXT_QUERY, RoutePath } from '../router/routes'
+import { signIn } from '../stores/auth'
 
 const email = ref('')
 const password = ref('')
@@ -15,11 +17,9 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const { data } = await api<{ token: string; expires_at: string | null; user: SessionUser }>('/auth/token', {
-      body: { email: email.value, password: password.value, device_name: 'web' },
-    })
+    const data = await login(email.value, password.value)
     signIn(data.token, data.user, data.expires_at)
-    router.push((route.query.next as string) || '/draws')
+    router.push((route.query[NEXT_QUERY] as string) || RoutePath.Draws)
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : String(e)
   } finally {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { DrawAthlete } from '../lib/types'
+import type { DrawAthlete } from '../types/draw'
 
 const props = defineProps<{ athletes: DrawAthlete[] }>()
 const rows = computed(() => [...props.athletes].sort((a, b) => a.start_order - b.start_order))

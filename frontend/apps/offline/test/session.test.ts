@@ -1,10 +1,10 @@
 import { computeSeed, diceRandomness, draw, exportHashMatches, DrawInputError } from '@fis-draw/draw-core'
 import { describe, expect, it } from 'vitest'
-import { RULE_SETS } from '../src/ruleSets'
-import {
-  MAX_GAP_SECONDS, buildExport, enterDice, lock, newSession, press, protocolCode, reopen, setOfficialTime,
-  windowOpen, SessionError, type Session,
-} from '../src/session'
+import { MAX_GAP_SECONDS } from '../src/config/constants'
+import { RULE_SETS } from '../src/data/ruleSets'
+import { enterDice, lock, press, reopen, setOfficialTime, windowOpen } from '../src/domain/ceremony'
+import { newSession, SessionError, type Session } from '../src/domain/session'
+import { buildExport, exportFileName, protocolCode } from '../src/io/drawFile'
 
 const SECRET = 'a3f1c2d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90'
 const T0 = new Date('2027-01-09T09:30:00Z')
@@ -55,6 +55,7 @@ describe('offline session', () => {
       .toEqual(e.results.map((r) => [r.fis_code, r.start_order]))
     expect(e.event_log.map((x) => x.step)).toEqual(['locked', 'dice_entered', 'pressed', 'official_time'])
     expect(protocolCode(e)).toContain(e.export_hash)
+    expect(exportFileName(e)).toBe(`0042-${e.official_draw_time.slice(0, 10)}-${e.export_hash.slice(0, 8)}.fisdraw.json`)
   })
 
   it('refuses a start list with the same FIS code twice at the lock', () => {

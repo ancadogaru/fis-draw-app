@@ -1,18 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { api } from '../lib/api'
+import { getOperations } from '../api/operations'
 import AuditTrail from '../components/AuditTrail.vue'
+import type { OperationsReport } from '../types/operations'
+import { errorMessage, localDateTime } from '../utils/format'
 
-interface Ops {
-  incidents: { id: number; severity: string; opened_at: string; resolved_at: string | null; last_error: string; monitor: { name: string } }[]
-  draw_failures: { id: string; occurred_at: string; stage: string; mode: string | null; message: string }[]
-  spool_lines: number
-  audit: { events: number; head: string | null; first_broken_row: number | null }
-}
-const ops = ref<Ops | null>(null)
+const ops = ref<OperationsReport | null>(null)
 const error = ref('')
 onMounted(async () => {
-  try { ops.value = (await api<Ops>('/operations')).data } catch (e) { error.value = (e as Error).message }
+  try { ops.value = await getOperations() } catch (e) { error.value = errorMessage(e) }
 })
 </script>
 
@@ -33,8 +29,8 @@ onMounted(async () => {
       <table>
         <thead><tr><th>Monitor</th><th>Severity</th><th>Opened</th><th>Resolved</th><th>Last error</th></tr></thead>
         <tbody><tr v-for="i in ops.incidents" :key="i.id">
-          <td>{{ i.monitor.name }}</td><td>{{ i.severity }}</td><td>{{ new Date(i.opened_at).toLocaleString() }}</td>
-          <td>{{ i.resolved_at ? new Date(i.resolved_at).toLocaleString() : 'open' }}</td><td>{{ i.last_error }}</td>
+          <td>{{ i.monitor.name }}</td><td>{{ i.severity }}</td><td>{{ localDateTime(i.opened_at) }}</td>
+          <td>{{ i.resolved_at ? localDateTime(i.resolved_at) : 'open' }}</td><td>{{ i.last_error }}</td>
         </tr><tr v-if="!ops.incidents.length"><td colspan="5" class="muted">None.</td></tr></tbody>
       </table>
     </section>
@@ -43,7 +39,7 @@ onMounted(async () => {
       <table>
         <thead><tr><th>When</th><th>Stage</th><th>Mode</th><th>Message</th></tr></thead>
         <tbody><tr v-for="f in ops.draw_failures" :key="f.id">
-          <td>{{ new Date(f.occurred_at).toLocaleString() }}</td><td>{{ f.stage }}</td><td>{{ f.mode }}</td><td>{{ f.message }}</td>
+          <td>{{ localDateTime(f.occurred_at) }}</td><td>{{ f.stage }}</td><td>{{ f.mode }}</td><td>{{ f.message }}</td>
         </tr><tr v-if="!ops.draw_failures.length"><td colspan="4" class="muted">None.</td></tr></tbody>
       </table>
     </section>

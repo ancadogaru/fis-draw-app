@@ -3,8 +3,8 @@ import {
 } from '@fis-draw/draw-core'
 import { hexToBytes } from '@noble/hashes/utils'
 import { describe, expect, it } from 'vitest'
-import type { Draw } from '../src/lib/types'
-import { verifyInBrowser } from '../src/lib/verify'
+import type { Draw } from '../src/types/draw'
+import { verifyInBrowser } from '../src/domain/verify'
 
 /** A draw as GET /draws/{id} returns it, built with the shared engine. */
 function sampleDraw(): Draw {

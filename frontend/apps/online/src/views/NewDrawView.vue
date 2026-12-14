@@ -3,25 +3,37 @@ import { draw, DrawInputError, normalizeStartList, resolveRuleSet, startListWarn
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PressClock from '../components/PressClock.vue'
-import { api, ApiError, newIdempotencyKey } from '../lib/api'
+import { listAthletes, listRuleSets } from '../api/catalog'
+import { createDraw, createDrawWithDice, newIdempotencyKey } from '../api/draws'
+import { ApiError } from '../api/http'
+import { ApiPath } from '../api/paths'
 import { parseStartList } from '@fis-draw/draw-core'
-import { forget, loadPending, remember, type PendingRequest } from '../lib/pending'
-import type { AthleteRow, DiceFallbackOffer, RuleSetVersion } from '../lib/types'
+import { DrawMode } from '../domain/enums'
+import { RoutePath } from '../router/routes'
+import { forget, loadPending, remember, type PendingRequest } from '../storage/pendingRequests'
+import type { RuleSetVersion } from '../types/catalog'
+import type { DiceFallbackOffer, NewDrawRequest } from '../types/draw'
+import { errorMessage } from '../utils/format'
 
-const router = useRouter()
-
-const DICE_PATH = '/draws/dice'
+const CSV_TEMPLATE = 'fis_code;name;nation;birth_year;fis_points\n'
+/** The dry run uses a fixed seed: it only checks that the list can be drawn. */
+const DRY_RUN_SEED = '0'.repeat(64)
+const NO_RULE_SET = ''
 /** As the API requires (StoreDiceDrawRequest). */
 const MIN_WITNESSES = 1
 const MIN_REASON_LENGTH = 10
+const DICE_UNKNOWN_OUTCOME = 'No answer from the server. Send the same dice again: if the draw was stored, you get it back, never a second draw.'
+const UNKNOWN_OUTCOME = 'No answer from the server. The draw may already be stored. Retry: the same request key is sent, so it cannot be drawn twice.'
+
+const router = useRouter()
 
 const competition = ref({ name: '', codex: '' })
 /** The moment START was clicked: the clock stops here; the server's drawn_at is the recorded time. */
 const pressedAt = ref<string | null>(null)
-const mode = ref<'official' | 'test'>('test')
+const mode = ref<DrawMode>(DrawMode.Test)
 const ruleSets = ref<RuleSetVersion[]>([])
-const ruleSetId = ref<number | ''>('')
-const csv = ref('fis_code;name;nation;birth_year;fis_points\n')
+const ruleSetId = ref<number | typeof NO_RULE_SET>(NO_RULE_SET)
+const csv = ref(CSV_TEMPLATE)
 const athletes = ref<Record<string, unknown>[]>([])
 const csvErrors = ref<string[]>([])
 const error = ref('')
@@ -29,7 +41,7 @@ const busy = ref(false)
 const pending = ref<PendingRequest[]>([])
 
 /** The beacon was unreachable: the failed request, and the server's offer to draw it with witnessed dice instead. */
-const diceOffer = ref<{ offer: DiceFallbackOffer; body: unknown } | null>(null)
+const diceOffer = ref<{ offer: DiceFallbackOffer; body: NewDrawRequest } | null>(null)
 const dice = ref('')
 const diceAgain = ref('')
 const witnesses = ref('')
@@ -41,12 +53,11 @@ const diceReady = computed(() => !!diceOffer.value && new RegExp(`^[0-9]{${diceO
 
 onMounted(async () => {
   pending.value = loadPending()
-  ruleSets.value = (await api<{ data: RuleSetVersion[] }>('/rule-sets')).data.data
+  ruleSets.value = await listRuleSets()
 })
 
 async function loadExampleAthletes() {
-  const { data } = await api<{ data: AthleteRow[] }>('/athletes')
-  athletes.value = data.data.map(({ gender, sector, ...a }) => a)
+  athletes.value = (await listAthletes()).map(({ gender, sector, ...a }) => a)
   csvErrors.value = []
 }
 
@@ -65,7 +76,7 @@ const resolved = computed<ResolvedRuleSet | null>(() => {
 const preflight = computed(() => {
   if (!athletes.value.length || !resolved.value) return ''
   try {
-    draw(normalizeStartList(athletes.value as never), resolved.value, '0'.repeat(64))
+    draw(normalizeStartList(athletes.value as never), resolved.value, DRY_RUN_SEED)
     return ''
   } catch (e) {
     if (!(e instanceof DrawInputError)) return String(e)
@@ -77,13 +88,13 @@ const preflight = computed(() => {
 /** Probable mistakes that do not block the draw (the API returns the same warnings). */
 const warnings = computed(() => startListWarnings(athletes.value as never))
 
-function body() {
+function body(): NewDrawRequest {
   const c = Object.fromEntries(Object.entries(competition.value).filter(([, v]) => v !== ''))
   return {
     athletes: athletes.value,
     mode: mode.value,
     ...(Object.keys(c).length ? { competition: c } : {}),
-    ...(ruleSetId.value !== '' ? { rule_set_id: ruleSetId.value } : {}),
+    ...(ruleSetId.value !== NO_RULE_SET ? { rule_set_id: ruleSetId.value } : {}),
   }
 }
 
@@ -92,20 +103,20 @@ async function send(p: PendingRequest) {
   busy.value = true
   error.value = ''
   try {
-    const { data } = await api<{ id: string }>(p.path, { body: p.body, idempotencyKey: p.key })
+    const { id } = await createDraw(p.body as NewDrawRequest, p.key)
     forget(p.key)
-    router.push(`/draws/${data.id}`)
+    router.push(RoutePath.draw(id))
   } catch (e) {
     if (e instanceof ApiError && e.unknownOutcome) {
-      error.value = 'No answer from the server. The draw may already be stored. Retry: the same request key is sent, so it cannot be drawn twice.'
+      error.value = UNKNOWN_OUTCOME
       pending.value = loadPending()
     } else {
       forget(p.key)
       pending.value = loadPending()
-      error.value = (e as Error).message
+      error.value = errorMessage(e)
       pressedAt.value = null // nothing was drawn: the clock runs again
       const offer = e instanceof ApiError ? (e.body.dice_fallback as DiceFallbackOffer | undefined) : undefined
-      if (offer) diceOffer.value = { offer, body: p.body }
+      if (offer) diceOffer.value = { offer, body: p.body as NewDrawRequest }
     }
   } finally {
     busy.value = false
@@ -118,14 +129,12 @@ async function drawWithDice() {
   busy.value = true
   error.value = ''
   try {
-    const { data } = await api<{ id: string }>(DICE_PATH, {
-      body: { ...(failed as object), dice_fallback: { failure_id: offer.failure_id, dice: dice.value, witnesses: witnessList.value, reason: diceReason.value.trim() } },
+    const { id } = await createDrawWithDice(failed, {
+      failure_id: offer.failure_id, dice: dice.value, witnesses: witnessList.value, reason: diceReason.value.trim(),
     })
-    router.push(`/draws/${data.id}`)
+    router.push(RoutePath.draw(id))
   } catch (e) {
-    error.value = e instanceof ApiError && e.unknownOutcome
-      ? 'No answer from the server. Send the same dice again: if the draw was stored, you get it back, never a second draw.'
-      : (e as Error).message
+    error.value = e instanceof ApiError && e.unknownOutcome ? DICE_UNKNOWN_OUTCOME : errorMessage(e)
   } finally {
     busy.value = false
   }
@@ -135,7 +144,7 @@ function submit() {
   diceOffer.value = null
   const p: PendingRequest = {
     key: newIdempotencyKey(),
-    path: '/draws',
+    path: ApiPath.Draws,
     body: body(),
     startedAt: new Date().toISOString(),
     label: `Draw: ${competition.value.name || athletes.value.length + ' athletes'}`,
@@ -167,10 +176,10 @@ function submit() {
     </div>
     <div class="row">
       <div><label>Draw type</label>
-        <select v-model="mode"><option value="test">Test</option><option value="official">Official</option></select></div>
+        <select v-model="mode"><option :value="DrawMode.Test">Test</option><option :value="DrawMode.Official">Official</option></select></div>
       <div><label>Rule set</label>
         <select v-model="ruleSetId">
-          <option value="">Default: groups 1-7, 8-15, rest (FIS points)</option>
+          <option :value="NO_RULE_SET">Default: groups 1-7, 8-15, rest (FIS points)</option>
           <option v-for="r in ruleSets" :key="r.id" :value="r.id">{{ r.name }} (v{{ r.version }})</option>
         </select></div>
     </div>
@@ -207,8 +216,8 @@ function submit() {
       The server has already fixed its secret; this is its fingerprint (commitment), shown before anyone rolls:
       <span class="hash">{{ diceOffer.offer.commitment }}</span></p>
     <ol>
-      <li>Roll a ten-sided die (0–9) {{ diceOffer.offer.dice_digits }} times in front of the jury, or {{ diceOffer.offer.dice_digits }} dice in a row from left to right.</li>
-      <li>Type the digits in the order rolled. They can be entered once: there is no second try.</li>
+      <li>Roll a ten-sided die (0–9) {{ diceOffer.offer.dice_digits }} times in front of the jury.</li>
+      <li>Type the digits in the order rolled, twice. They can be entered once: there is no second try.</li>
       <li>Available until {{ new Date(diceOffer.offer.expires_at).toLocaleTimeString() }}. After that, start a new draw.</li>
     </ol>
     <div class="row">
@@ -217,9 +226,7 @@ function submit() {
       <div><label>Dice again (to catch a typo)</label>
         <input v-model="diceAgain" inputmode="numeric" :maxlength="diceOffer.offer.dice_digits" autocomplete="off" /></div>
     </div>
-    <div class="row">
-      <div><label>Reason</label><input v-model="diceReason" placeholder="e.g. drand unreachable at the team captains' meeting" /></div>
-    </div>
+    <label>Reason</label><input v-model="diceReason" placeholder="e.g. drand unreachable at the team captains' meeting" />
     <label>Witnesses (one per line)</label>
     <textarea v-model="witnesses" rows="3" placeholder="Jury member names" />
     <p><button :disabled="busy || !diceReady" @click="drawWithDice">Draw with these dice</button></p>

@@ -1,22 +1,20 @@
 <script setup lang="ts">
-import { VERIFICATION_LABEL, type Verification } from '../lib/types'
 import { onMounted, ref } from 'vue'
-import { api } from '../lib/api'
-import { canDraw } from '../lib/session'
+import { listDraws } from '../api/draws'
+import { DrawMode, DrawStatus, VerificationLabel } from '../domain/enums'
+import { RoutePath } from '../router/routes'
+import type { DrawSummary } from '../types/draw'
+import { errorMessage, localDateTime, shortId } from '../utils/format'
 
-interface Row {
-  id: string; mode: string; source: string; status: string; acknowledged: boolean; verification: Verification
-  competition: { name?: string; codex?: string; date?: string } | null; created_at: string; drawn_at: string | null; athletes: number
-}
-const rows = ref<Row[]>([])
+const rows = ref<DrawSummary[]>([])
 const codex = ref('')
 const error = ref('')
 
 async function load() {
   try {
-    rows.value = (await api<{ data: Row[] }>('/draws' + (codex.value ? `?codex=${encodeURIComponent(codex.value)}` : ''))).data.data
+    rows.value = await listDraws(codex.value)
   } catch (e) {
-    error.value = (e as Error).message
+    error.value = errorMessage(e)
   }
 }
 onMounted(load)
@@ -37,15 +35,15 @@ onMounted(load)
       <tbody>
         <tr v-for="d in rows" :key="d.id">
           <td>
-            <RouterLink :to="`/draws/${d.id}`">{{ d.competition?.name ?? 'Draw ' + d.id.slice(-6) }}</RouterLink>
+            <RouterLink :to="RoutePath.draw(d.id)">{{ d.competition?.name ?? 'Draw ' + shortId(d.id) }}</RouterLink>
             <span class="muted"> {{ d.competition?.codex }} {{ d.competition?.date }}</span>
-            <span v-if="d.mode === 'test'" class="pill warn">test</span>
+            <span v-if="d.mode === DrawMode.Test" class="pill warn">test</span>
           </td>
-          <td>{{ new Date(d.drawn_at ?? d.created_at).toLocaleString() }}</td>
-          <td>{{ d.source }} · {{ VERIFICATION_LABEL[d.verification] ?? d.verification }}</td>
+          <td>{{ localDateTime(d.drawn_at ?? d.created_at) }}</td>
+          <td>{{ d.source }} · {{ VerificationLabel[d.verification] ?? d.verification }}</td>
           <td>
-            <span class="pill" :class="d.status === 'completed' ? 'ok' : 'bad'">{{ d.status }}</span>
-            <span v-if="!d.acknowledged && d.status === 'completed'" class="pill warn">not confirmed</span>
+            <span class="pill" :class="d.status === DrawStatus.Completed ? 'ok' : 'bad'">{{ d.status }}</span>
+            <span v-if="!d.acknowledged && d.status === DrawStatus.Completed" class="pill warn">not confirmed</span>
           </td>
           <td class="num">{{ d.athletes }}</td>
         </tr>

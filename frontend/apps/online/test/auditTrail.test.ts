@@ -3,24 +3,30 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import AuditTrail from '../src/components/AuditTrail.vue'
 
 const calls: string[] = []
-vi.mock('../src/lib/api', () => ({
-  api: vi.fn(async (path: string) => {
-    calls.push(path)
-    if (path === '/audit-events/actors') {
-      return { status: 200, headers: new Headers(), data: { data: [{ actor: 'admin@x.org', events: 1 }, { actor: 'td@x.org', events: 30 }] } }
-    }
-    const q = new URLSearchParams(path.split('?')[1])
-    const page = Number(q.get('page'))
-    const total = q.get('actor') === 'admin@x.org' ? 1 : 30
-    return {
-      status: 200, headers: new Headers(),
-      data: {
-        data: [{ id: 100 - page, occurred_at: '2026-12-13T18:00:00.000000+00:00', action: 'draw.created', actor_label: q.get('actor') ?? 'td@x.org', subject_id: 'd' }],
-        meta: { page, last_page: Math.ceil(total / 25), per_page: 25, total },
-      },
-    }
-  }),
-}))
+vi.mock('../src/api/client', async () => {
+  const { withQuery } = await import('../src/api/http')
+  return {
+    apiClient: {
+      get: vi.fn(async (base: string, query?: Record<string, string | number | undefined>) => {
+        const path = withQuery(base, query)
+        calls.push(path)
+        if (path === '/audit-events/actors') {
+          return { status: 200, headers: new Headers(), data: { data: [{ actor: 'admin@x.org', events: 1 }, { actor: 'td@x.org', events: 30 }] } }
+        }
+        const q = new URLSearchParams(path.split('?')[1])
+        const page = Number(q.get('page'))
+        const total = q.get('actor') === 'admin@x.org' ? 1 : 30
+        return {
+          status: 200, headers: new Headers(),
+          data: {
+            data: [{ id: 100 - page, occurred_at: '2026-12-13T18:00:00.000000+00:00', action: 'draw.created', actor_label: q.get('actor') ?? 'td@x.org', subject_id: 'd' }],
+            meta: { page, last_page: Math.ceil(total / 25), per_page: 25, total },
+          },
+        }
+      }),
+    },
+  }
+})
 
 afterEach(() => { calls.length = 0 })
 
