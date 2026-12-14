@@ -1,0 +1,21 @@
+/**
+ * String enums as const objects: the values are what the session stores and
+ * what the .fisdraw.json file carries, so they stay plain strings.
+ */
+export const Phase = {
+  Setup: 'setup',
+  Locked: 'locked',
+  Drawn: 'drawn',
+  Exported: 'exported',
+} as const
+export type Phase = (typeof Phase)[keyof typeof Phase]
+
+/** The steps written to the event log in the file. */
+export const EventStep = {
+  Locked: 'locked',
+  DiceEntered: 'dice_entered',
+  Pressed: 'pressed',
+  FileSaved: 'file_saved',
+} as const
+export type EventStep = (typeof EventStep)[keyof typeof EventStep]
+

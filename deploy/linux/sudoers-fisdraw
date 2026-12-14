@@ -1,0 +1,3 @@
+# /etc/sudoers.d/fisdraw  (install with: visudo -cf this-file && cp ... && chmod 440)
+# The deploy user may reload PHP-FPM and restart the scheduler, nothing else.
+fisdraw ALL=(root) NOPASSWD: /usr/bin/systemctl reload php8.4-fpm, /usr/bin/systemctl restart fis-draw-scheduler

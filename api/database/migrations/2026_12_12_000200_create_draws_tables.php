@@ -1,0 +1,86 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('draws', function (Blueprint $table) {
+            $table->ulid('id')->primary();
+            $table->string('mode', 16);          // official, test
+            $table->string('source', 16);        // automatic, offline, manual
+            $table->string('status', 16);        // completed, superseded
+            $table->string('verification', 16);  // reproducible, witnessed_dice, offline, manual
+            $table->json('competition')->nullable();
+            $table->json('request_meta')->nullable(); // top-level request fields echoed back
+            $table->json('rule_set');
+            $table->char('rule_set_hash', 64);
+            $table->char('start_list_hash', 64);
+            $table->json('groups');
+            $table->string('external_source', 16); // drand, dice, none
+            $table->string('external_chain', 64)->nullable();
+            $table->unsignedBigInteger('external_round')->nullable();
+            $table->char('external_randomness', 64)->nullable();
+            $table->text('external_signature')->nullable();
+            $table->char('seed', 64)->nullable();
+            $table->string('algorithm', 64);
+            $table->foreignId('created_by')->nullable()->constrained('users');
+            $table->timestamp('created_at', 6);
+            $table->ulid('supersedes_draw_id')->nullable()->index();
+            $table->text('supersede_reason')->nullable();
+            $table->string('idempotency_key', 100)->nullable();
+            $table->char('request_hash', 64)->nullable();
+            $table->unique(['created_by', 'idempotency_key']);
+            $table->index(['mode', 'created_at']);
+        });
+
+        Schema::create('draw_results', function (Blueprint $table) {
+            $table->id();
+            $table->foreignUlid('draw_id')->constrained('draws');
+            $table->string('fis_code', 16);
+            $table->string('name');
+            $table->unsignedSmallInteger('birth_year');
+            $table->char('nation', 3);
+            $table->json('seeding');
+            $table->json('input');
+            $table->unsignedInteger('rank');
+            $table->boolean('seeded');
+            $table->unsignedSmallInteger('group_index');
+            $table->unsignedSmallInteger('position_in_group');
+            $table->unsignedInteger('start_order');
+            $table->unique(['draw_id', 'fis_code']);
+            $table->unique(['draw_id', 'start_order']);
+        });
+
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
+
+        // Third lock on immutability (after "no routes" and the model guards): the
+        // database itself refuses to delete a stored draw or change its results. Which
+        // changes to a draw row are allowed is in the draws_no_update trigger, created
+        // once all its columns exist (add_acknowledged_to_draws).
+        DB::unprepared(<<<'SQL'
+                CREATE TRIGGER draws_no_delete BEFORE DELETE ON draws FOR EACH ROW
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draws are immutable'
+            SQL);
+        DB::unprepared(<<<'SQL'
+                CREATE TRIGGER draw_results_no_update BEFORE UPDATE ON draw_results FOR EACH ROW
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draw results are immutable'
+            SQL);
+        DB::unprepared(<<<'SQL'
+                CREATE TRIGGER draw_results_no_delete BEFORE DELETE ON draw_results FOR EACH ROW
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draw results are immutable'
+            SQL);
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('draw_results');
+        Schema::dropIfExists('draws');
+    }
+};

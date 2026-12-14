@@ -1,0 +1,118 @@
+name: CI
+
+# All tests and linters. Runs on every pull request, and is called by every deploy
+# pipeline (deploy.yml for dev and staging, deploy-production.yml) before anything is
+# deployed: a failing job here, PHPStan and PHP CS Fixer included, stops the deploy.
+# The job names below are the required status checks for master (see
+# .github/rulesets/master.json).
+on:
+  pull_request:
+    branches: [main, dev, staging, master]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, intl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Static analysis (PHPStan with Larastan, config in api/phpstan.neon)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
+
+  php-cs-fixer:
+    name: PHP CS Fixer
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Code style (PHP CS Fixer, config in api/.php-cs-fixer.dist.php)
+        run: vendor/bin/php-cs-fixer check --diff --show-progress=none
+
+  api:
+    name: API tests
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: fis_draw_test
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=3s --health-retries=30
+        ports: ["3306:3306"]
+    defaults:
+      run:
+        working-directory: api
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, intl
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Tests (PHPUnit, includes the uniformity tests and OpenAPI conformance)
+        run: vendor/bin/phpunit
+
+  frontend:
+    name: Frontend tests and lint
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: frontend/package.json }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (type check, vue-tsc and tsc)
+        run: pnpm -r typecheck
+      - name: Lint (ESLint, descriptive names)
+        run: pnpm lint
+      - name: Tests (Vitest; draw-core runs the shared test vectors)
+        run: pnpm -r test
+      - name: Build (online app and the single-file offline app)
+        run: pnpm --filter @fis-draw/online build && pnpm --filter @fis-draw/offline build
+
+  verifier:
+    name: Independent verifier
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python3 tools/verify.py --vectors spec/test-vectors.json
+      - run: python3 tools/check_names.py

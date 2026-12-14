@@ -1,0 +1,8 @@
+.git
+**/node_modules
+api/vendor
+api/.env
+api/storage/logs/*
+api/storage/framework/*/*
+api/database/database.sqlite
+frontend/**/dist

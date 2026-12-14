@@ -1,0 +1,29 @@
+{
+  "key": "example-brief",
+  "name": "Example: brief groups 1-7, 8-15, rest (FIS points)",
+  "description": "The grouping from the brief: two drawn seeded groups, then everyone else drawn.",
+  "sector": null,
+  "discipline": null,
+  "definition": {
+    "seeding_field": "fis_points",
+    "seeding_order": "asc",
+    "tie_policy": "fis",
+    "groups": [
+      {
+        "from": 1,
+        "to": 7,
+        "order": "random"
+      },
+      {
+        "from": 8,
+        "to": 15,
+        "order": "random"
+      },
+      {
+        "from": 16,
+        "to": null,
+        "order": "random"
+      }
+    ]
+  }
+}

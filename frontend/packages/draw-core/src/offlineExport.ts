@@ -1,0 +1,39 @@
+import { canonicalHash } from './canonicalJson'
+import { ALGORITHM, type DrawResult } from './engine'
+import type { ResolvedRuleSet } from './ruleSet'
+import type { CanonicalAthlete } from './startList'
+
+export const OFFLINE_FORMAT = 'fis-draw-offline/2'
+
+export interface OfflineEvent { at: string; step: string; values: Record<string, unknown> }
+
+/** The .fisdraw.json file the offline app writes and POST /draws/offline imports. */
+export interface OfflineExport {
+  format: typeof OFFLINE_FORMAT
+  app_version: string
+  app_sha256: string | null
+  mode: 'official' | 'test'
+  competition: { name?: string; codex?: string; place?: string; date?: string } | null
+  start_list: CanonicalAthlete[]
+  rule_set: ResolvedRuleSet
+  start_list_hash: string
+  rule_set_hash: string
+  dice: string
+  seed: string
+  algorithm: typeof ALGORITHM
+  results: Pick<DrawResult, 'fis_code' | 'start_order' | 'group'>[]
+  locked_at: string | null
+  laptop_draw_time: string
+  event_log: OfflineEvent[]
+  export_hash: string
+}
+
+/** export_hash = SHA-256 of the canonical JSON of everything else in the file. */
+export function sealExport(exported: Omit<OfflineExport, 'export_hash'>): OfflineExport {
+  return { ...exported, export_hash: canonicalHash(exported) }
+}
+
+export function exportHashMatches(exported: OfflineExport): boolean {
+  const { export_hash, ...rest } = exported
+  return canonicalHash(rest) === export_hash
+}

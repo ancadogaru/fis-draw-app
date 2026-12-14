@@ -1,0 +1,90 @@
+# docker compose up  ->  API on http://localhost:8080 (OpenAPI UI at /docs)
+name: fis-draw
+
+x-app-env: &app-env
+  APP_ENV: local
+  APP_DEBUG: "false"
+  APP_URL: http://localhost:8080
+  LOG_CHANNEL: stderr
+  LOG_STDERR_FORMATTER: Monolog\Formatter\JsonFormatter
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: 3306
+  DB_DATABASE: fis_draw
+  DB_USERNAME: fis_app
+  DB_PASSWORD: fis_app_local
+  CACHE_STORE: database
+  SESSION_DRIVER: database
+  QUEUE_CONNECTION: sync # nothing is queued; alerts go out from the scheduler
+  MAIL_MAILER: smtp
+  MAIL_HOST: mailpit
+  MAIL_PORT: 1025
+  MAIL_FROM_ADDRESS: draw-alerts@fis-draw.local
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--log-bin-trust-function-creators=1"]
+    environment:
+      MYSQL_ROOT_PASSWORD: root_local_only
+      MYSQL_DATABASE: fis_draw
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_local_only"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # One-off: migrations and the example athletes, before the API starts.
+  init:
+    build: { context: ., dockerfile: docker/app/Dockerfile }
+    image: fis-draw-app:local
+    environment: *app-env
+    command: ["sh", "-c", "php artisan migrate --force && php artisan db:seed --force && php artisan users:seed-demo && php artisan rule-sets:load-fixtures && php artisan fis:import"]
+    volumes: [app-storage:/var/www/html/storage]
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    image: fis-draw-app:local
+    restart: unless-stopped
+    environment: *app-env
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [app-storage:/var/www/html/storage]
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+  # Scheduler (same image): monitors every 30 s, failure spool replay, audit anchors.
+  scheduler:
+    image: fis-draw-app:local
+    restart: unless-stopped
+    environment: *app-env
+    command: ["php", "artisan", "schedule:work"]
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [app-storage:/var/www/html/storage]
+    healthcheck: { disable: true }
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+  # Catches alert emails locally: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports: ["8025:8025"]
+
+  nginx:
+    build: { context: ., dockerfile: docker/nginx/Dockerfile }
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    depends_on:
+      app: { condition: service_healthy }
+
+volumes:
+  mysql-data:
+  app-storage:

@@ -1,0 +1,50 @@
+/* One look for both apps: the online app and the offline backup share this stylesheet. */
+:root { --fis-blue: #0b3d91; --ok: #1a7f37; --bad: #c62828; --warn: #b26a00; --line: #d8dde6; --muted: #5b6472; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1c2430; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f7fa; }
+header.bar { display: flex; gap: 1.25rem; align-items: center; padding: .75rem 1.5rem; background: var(--fis-blue); color: #fff; flex-wrap: wrap; }
+header.bar a, header.bar .link { color: #fff; text-decoration: none; opacity: .85; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+header.bar a.router-link-active, header.bar .link.active { opacity: 1; font-weight: 600; }
+header.bar .spacer { flex: 1; }
+header.bar .muted { color: #c9d6ef; }
+main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem; }
+h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+section.card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.group-start td { border-top: 2px solid var(--fis-blue); }
+code, .hash { font-family: ui-monospace, Consolas, monospace; font-size: .82rem; word-break: break-all; }
+.mono { font-family: ui-monospace, Consolas, monospace; word-break: break-all; }
+button { font: inherit; padding: .45rem .9rem; border-radius: 6px; border: 1px solid var(--fis-blue); background: var(--fis-blue); color: #fff; cursor: pointer; }
+button.secondary { background: #fff; color: var(--fis-blue); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+label { display: block; margin: .5rem 0 .2rem; font-weight: 600; font-size: .9rem; }
+input, select, textarea { font: inherit; padding: .4rem .5rem; border: 1px solid var(--line); border-radius: 6px; width: 100%; box-sizing: border-box; }
+input:disabled, select:disabled, textarea:disabled { background: #f0f2f5; color: #4a5565; }
+.row { display: flex; gap: 1rem; flex-wrap: wrap; } .row > * { flex: 1; min-width: 160px; }
+/* Fields side by side keep their inputs on one line even when a label wraps. */
+.row > div { display: flex; flex-direction: column; justify-content: space-between; }
+.pill { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; background: #e8edf5; }
+.pill.ok { background: #e3f4e8; color: var(--ok); } .pill.bad { background: #fde8e8; color: var(--bad); } .pill.warn { background: #fff3dc; color: var(--warn); }
+.notice { padding: .75rem 1rem; border-radius: 6px; margin-bottom: 1rem; border: 1px solid; }
+.notice.warn { background: #fff8e8; border-color: #f0c36d; } .notice.bad { background: #fdecec; border-color: #f0a3a3; } .notice.ok { background: #eaf6ee; border-color: #9fd3ae; }
+.notice.info { background: #eef3fa; border-color: #c9d6e8; }
+.muted { color: var(--muted); }
+.small { font-size: .8rem; }
+.big { font-size: 2.4rem; letter-spacing: .15em; margin: .3rem 0; }
+.hint { display: block; color: #6a7584; font-size: .8rem; margin-top: .2rem; }
+.start-row { text-align: center; margin: 1.5rem 0; }
+button.start { font-size: 1.8rem; font-weight: 700; letter-spacing: .1em; padding: 1rem 4rem; border-radius: 12px; background: #1e7d32; border-color: #1e7d32; color: #fff; }
+button.start:disabled { opacity: .45; }
+.sign { display: none; gap: 3rem; align-items: flex-end; margin-top: 2rem; }
+.qr svg { width: 130px; height: 130px; }
+@media print {
+  nav, header, .no-print, button { display: none !important; }
+  body { background: #fff; }
+  main { margin: 0; max-width: none; }
+  .card { border: 0; box-shadow: none; }
+  .sign { display: flex; }
+}

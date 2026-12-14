@@ -1,0 +1,24 @@
+{
+  "key": "example-rank-draw-tie",
+  "name": "Example: explicit ranks, ties drawn",
+  "description": "Seeded by an explicit rank (lower is better); a tie across a group boundary is decided by the draw.",
+  "sector": null,
+  "discipline": null,
+  "definition": {
+    "seeding_field": "rank",
+    "seeding_order": "asc",
+    "tie_policy": "draw_tie",
+    "groups": [
+      {
+        "from": 1,
+        "to": 10,
+        "order": "random"
+      },
+      {
+        "from": 11,
+        "to": null,
+        "order": "random"
+      }
+    ]
+  }
+}

@@ -1,0 +1,595 @@
+openapi: 3.1.0
+info:
+  title: FIS Competition Draw API
+  version: 1.0.0
+  description: |
+    Draws a start order within seeded groups and stores every draw immutably,
+    with the evidence anyone needs to recompute it. The algorithm is specified
+    in docs/ALGORITHM.md; spec/test-vectors.json holds reference results.
+
+    POST /draws is the single-request draw from the brief. Its seed is the start list,
+    the rule set and the first public drand round (quicknet, https://drand.love)
+    published after the request arrives; nothing the server chooses goes into it, so nobody could know the randomness when the draw was
+    requested, and anyone can recompute the order ("verification: reproducible").
+    The request time is recorded as drawn_at and is never part of the seed. A second
+    official draw for the same codex in a FIS season is refused (409); a redraw goes
+    through supersede (admin, with a public reason).
+servers:
+  - url: http://localhost:8080
+security: []
+paths:
+  /draws:
+    post:
+      summary: Draw a start order
+      operationId: createDraw
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: |
+            Recommended. A retry with the same key (same user, same body) returns the stored
+            draw with 200 instead of drawing again, so a lost response never becomes a second draw.
+            The same key with a different body is refused with 409.
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DrawRequest' }
+            example:
+              mode: test
+              competition: { name: "Example GS", codex: "0042", place: "Adelboden", date: "2027-01-09", discipline: GS }
+              groups:
+                - { from: 1, to: 7 }
+                - { from: 8, to: 15 }
+                - { from: 16, to: null }
+              athletes:
+                - { fis_code: "6545810", name: "BRENNER Lukas", birth_year: 2003, nation: USA, fis_points: 0.73 }
+                - { fis_code: "6558648", name: "KESSLER Marco", birth_year: 2002, nation: USA, fis_points: 1.95 }
+      responses:
+        '201':
+          description: The draw was stored. Every athlete carries start_order.
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Draw' }
+        '200':
+          description: Replay of an earlier request with the same Idempotency-Key; the stored draw.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Draw' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503':
+          description: 'No draw was stored (for example drand unreachable or the database failed before commit). When the randomness beacon was unreachable, dice_fallback says how to draw with witnessed dice instead (POST /draws/dice).'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, failure_id]
+                properties:
+                  message: { type: string }
+                  failure_id: { type: string }
+                  dice_fallback:
+                    type: object
+                    description: 'The official whose draw failed can make the same draw with dice rolled in front of the jury, once, before expires_at.'
+                    properties:
+                      failure_id: { type: string }
+                      expires_at: { type: string, format: date-time }
+                      dice_rolls: { type: integer, example: 15 }
+                      dice_faces: { type: integer, example: 6 }
+  /draws/dice:
+    post:
+      summary: Draw with witnessed dice after the randomness beacon was unreachable
+      description: >-
+        Send the request that failed with 503 again, unchanged, plus dice_fallback. The dice (15 rolls of a six-sided die, each 1 to 6, rolled in
+        front of the jury) replace the beacon round and are the only randomness. Only
+        the official whose draw failed, only for that request, once, before expires_at. The draw is labelled
+        verification witnessed_dice, and the TD still confirms it on screen.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DrawRequest'
+                - type: object
+                  required: [dice_fallback]
+                  properties:
+                    dice_fallback:
+                      type: object
+                      required: [failure_id, dice, witnesses, reason]
+                      properties:
+                        failure_id: { type: string }
+                        dice: { type: string, pattern: '^[1-6]{15}$' }
+                        witnesses: { type: array, minItems: 1, items: { type: string } }
+                        reason: { type: string, minLength: 10 }
+      responses:
+        '201': { description: The stored draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: 'No open fallback for this official and request (used, expired, or the request changed)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /draws/{id}/verify:
+    get:
+      summary: Recompute a stored draw on the server
+      security: [{}, { bearerAuth: [] }]
+      description: The same checks tools/verify.py runs. Manual draws report verified false, with the reason.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200':
+          description: Result of the recomputation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Verification' }
+        '404': { $ref: '#/components/responses/Error' }
+  /draws/{id}/acknowledge:
+    post:
+      summary: 'The TD confirms the draw reached their screen. Until then the draw is not public (404 for anyone who cannot draw).'
+      description: |
+        An online draw is stored before the response is sent, so a lost response never loses a draw.
+        The TD's screen reloads it (GET /draws/{id} with the token) and confirms it here.
+        If the connection was lost and the TD ran the offline backup instead, importing it supersedes the
+        unconfirmed online draw; that draw stays public, marked superseded, and support is alerted every time.
+        Repeating the call is harmless. Only the official who made the draw, or an admin.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: 'The draw, with acknowledged: true', content: { application/json: { schema: { type: object } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { description: 'The draw was superseded (for example by an offline import) and can no longer be confirmed', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /draws/{id}/supersede:
+    post:
+      summary: Redraw (admin), keeping the first draw on record
+      description: |
+        Allowed only for a factual error (such as a wrong start list) or a postponement of a day or
+        more (FIS ICR 217.5). The old draw becomes "superseded" and links to the new one.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DrawRequest'
+                - type: object
+                  required: [reason_code, reason]
+                  properties:
+                    reason_code: { type: string, enum: [factual_error, postponement] }
+                    reason: { type: string, minLength: 10 }
+      responses:
+        '201': { description: The new draw, content: { application/json: { schema: { type: object } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /draws/offline:
+    post:
+      summary: Import a draw made in the offline backup app
+      description: |
+        The server recomputes everything in the file and refuses it on any difference.
+        If the competition (codex and date) already has an official online draw the TD never confirmed,
+        the offline draw becomes official and supersedes it with the reason "connection_lost";
+        the replaced draw stays public, marked superseded, and support is alerted every time.
+        Replacing a confirmed online draw needs an admin and supersede_reason; otherwise 409.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: supersede_reason, in: query, required: false, schema: { type: string, minLength: 10 }, description: 'Admin only: why a confirmed online draw is replaced' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfflineExport' }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [export]
+              properties:
+                export: { type: string, format: binary, description: The .fisdraw.json file }
+                protocol: { type: string, format: binary, description: Scan of the signed printed protocol }
+      responses:
+        '201': { description: The stored offline draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /draws/manual:
+    post:
+      summary: Record a draw made by another method (for example tokens from a bag)
+      description: It cannot be verified cryptographically; the API and the verify page say so.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/DrawRequest'
+                - type: object
+                  required: [method, drawn_at]
+                  properties:
+                    method: { type: string }
+                    drawn_at: { type: string, format: date-time }
+                    witnesses: { type: array, items: { type: string } }
+      responses:
+        '201': { description: The stored manual draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /draws/{id}:
+    get:
+      summary: Fetch a stored draw
+      operationId: getDraw
+      security: [{}, { bearerAuth: [] }]
+      description: Public. Test draws are visible only with an official's token; anyone else gets 404.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[0-9A-Za-z]{26}$' }
+      responses:
+        '200':
+          description: The stored draw, identical to the 201 response of POST /draws.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Draw' }
+        '404': { $ref: '#/components/responses/Error' }
+  /auth/token:
+    post:
+      summary: Exchange email and password for a 12-hour API token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                device_name: { type: string }
+      responses:
+        '201':
+          description: Token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  expires_at: { type: string, format: date-time }
+                  user: { type: object }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /signing-key:
+    get:
+      summary: PEM public key that verifies draw signatures (ECDSA P-256, SHA-256)
+      responses:
+        '200': { description: PEM, content: { application/x-pem-file: { schema: { type: string } } } }
+  /rule-sets:
+    get:
+      summary: Published rule-set versions (the seeded ones are examples)
+      responses:
+        '200': { description: List, content: { application/json: { schema: { type: object } } } }
+  /seeding-types:
+    get:
+      summary: 'Seeding types (points lists and rank) from App\\Domain\\Draw\\SeedingType'
+      responses:
+        '200': { description: 'List of key, label, default_order and integer', content: { application/json: { schema: { type: object } } } }
+  /athletes:
+    get:
+      summary: 'Imported athletes with their current points per seeding type (from athlete_seedings)'
+      parameters:
+        - { name: discipline, in: query, schema: { type: string }, description: 'Prefer values for this discipline (GS, SL...) over overall values' }
+        - { name: sector, in: query, schema: { type: string } }
+        - { name: gender, in: query, schema: { type: string } }
+      responses:
+        '200': { description: List, content: { application/json: { schema: { type: object } } } }
+  /audit-events:
+    get:
+      summary: Audit trail, newest first, page by page (admin)
+      operationId: listAuditEvents
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: actor, in: query, schema: { type: string, maxLength: 100 }, description: 'Only events by this actor (as listed by GET /audit-events/actors); "system" means events with no person' }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: One page of events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, occurred_at, action, actor_label]
+                      properties:
+                        id: { type: integer }
+                        occurred_at: { type: string, format: date-time }
+                        action: { type: string }
+                        actor_label: { type: [string, 'null'] }
+                        subject_type: { type: [string, 'null'] }
+                        subject_id: { type: [string, 'null'] }
+                  meta:
+                    type: object
+                    required: [page, last_page, per_page, total]
+                    properties:
+                      page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /audit-events/actors:
+    get:
+      summary: Everyone who appears in the audit trail, with their number of events (admin)
+      operationId: listAuditActors
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Actors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [actor, events]
+                      properties:
+                        actor: { type: string }
+                        events: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /health/live:
+    get:
+      summary: Process is up
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object } } } }
+  /health/ready:
+    get:
+      summary: Database and storage reachable
+      responses:
+        '200': { description: Ready, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+        '503': { description: Not ready, content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } } }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: 'Sanctum token from POST /auth/token. Optional on public reads: with it, the person who can draw also sees unconfirmed and test draws.'
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationError:
+      description: The input cannot be drawn. Not a draw failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[0-9A-Za-z]{26}$' }
+  schemas:
+    Verification:
+      type: object
+      required: [id, verified, level, checks]
+      properties:
+        id: { type: string }
+        verified: { type: boolean }
+        level: { type: string, enum: [reproducible, witnessed_dice, offline, manual] }
+        checks: { type: object, additionalProperties: { type: boolean } }
+        note: { type: string }
+    OfflineExport:
+      type: object
+      description: 'The .fisdraw.json file from the offline app (draw-core OfflineExport); the server recomputes it on import'
+      required: [format, mode, start_list, rule_set, start_list_hash, rule_set_hash, dice, seed, algorithm, results, laptop_draw_time, event_log, export_hash]
+      properties:
+        format: { type: string, const: fis-draw-offline/2 }
+        dice: { type: string, pattern: '^[1-6]{15}$' }
+        export_hash: { type: string, description: 'SHA-256 of the canonical JSON of every other field' }
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+    Health:
+      type: object
+      required: [status, checks]
+      properties:
+        status: { type: string, enum: [ok, failing] }
+        checks: { type: object, additionalProperties: { type: string } }
+    AthleteInput:
+      type: object
+      required: [fis_code, name, birth_year, nation]
+      additionalProperties: true
+      properties:
+        fis_code: { type: [string, integer], description: 'FIS code, digits only' }
+        name: { type: string }
+        birth_year: { type: integer, minimum: 1900 }
+        nation: { type: string, pattern: '^[A-Za-z]{3}$' }
+        fis_points: { type: [number, 'null'], minimum: 0, description: Lower is better }
+        wc_points: { type: [number, 'null'], minimum: 0, description: Higher is better }
+        wcsl_points: { type: [number, 'null'], minimum: 0, description: 'World Cup Starting List points, higher is better' }
+        rank: { type: [integer, 'null'], minimum: 1, description: 'Explicit seeding rank, lower is better' }
+        seeding:
+          type: object
+          description: 'Alternative to the flat fields: values keyed by seeding type (GET /seeding-types). A flat field wins over the same key here.'
+          additionalProperties: { type: [number, 'null'] }
+    GroupInput:
+      type: object
+      required: [from]
+      properties:
+        from: { type: integer, minimum: 1, description: 'First rank in the group: 1 for the first group, then the previous to + 1' }
+        to: { type: [integer, 'null'], minimum: 1, description: Last rank; null for the open-ended last group }
+        order: { type: string, enum: [random, by_seeding, reverse_seeding], default: random }
+    RuleSetInput:
+      type: object
+      properties:
+        name: { type: string }
+        seeding_field: { type: string, enum: [fis_points, wc_points, wcsl_points, rank], default: fis_points }
+        seeding_order: { type: string, enum: [asc, desc], description: 'Default: asc for fis_points and rank, desc for wc_points and wcsl_points' }
+        tie_policy:
+          type: string
+          enum: [fis, extend_group, draw_tie, reject]
+          default: fis
+          description: |
+            What happens when athletes tie on the seeding value across a group boundary.
+            fis: extend the group to all tied athletes, order ties by FIS points, then draw.
+            extend_group: extend, ties ordered by FIS code. draw_tie: a draw decides who goes up.
+            reject: 422, the official resolves it first.
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/GroupInput' }
+    DrawRequest:
+      type: object
+      required: [athletes]
+      additionalProperties: true
+      properties:
+        mode: { type: string, enum: [official, test], default: official }
+        competition:
+          type: object
+          properties:
+            name: { type: string }
+            codex: { type: [string, 'null'] }
+            place: { type: [string, 'null'] }
+            date: { type: [string, 'null'], format: date }
+            discipline: { type: [string, 'null'] }
+        athletes:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: '#/components/schemas/AthleteInput' }
+        groups:
+          type: array
+          description: 'Draw groups. Default: ranks 1-7, 8-15, then everyone else, all drawn.'
+          items: { $ref: '#/components/schemas/GroupInput' }
+        rule_set: { $ref: '#/components/schemas/RuleSetInput' }
+    AthleteResult:
+      allOf:
+        - $ref: '#/components/schemas/AthleteInput'
+        - type: object
+          required: [start_order, group, position_in_group, rank]
+          properties:
+            start_order: { type: integer, minimum: 1 }
+            group: { type: integer, minimum: 1 }
+            position_in_group: { type: integer, minimum: 1 }
+            rank: { type: [integer, 'null'], description: 'Seeding rank; null for unseeded athletes' }
+    GroupResult:
+      type: object
+      required: [group, from_rank, to_rank, order, size, extended]
+      properties:
+        group: { type: integer }
+        from_rank: { type: integer }
+        to_rank: { type: integer }
+        order: { type: string, enum: [random, by_seeding, reverse_seeding] }
+        size: { type: integer }
+        extended: { type: boolean, description: The group was extended because of a tie at its boundary }
+    Draw:
+      type: object
+      required: [id, mode, source, status, verification, created_at, rule_set, groups, athletes, evidence]
+      additionalProperties: true
+      properties:
+        id: { type: string, description: ULID }
+        mode: { type: string, enum: [official, test] }
+        source: { type: string, enum: [automatic, offline, manual] }
+        status: { type: string, enum: [completed, superseded] }
+        acknowledged: { type: boolean, description: 'The TD confirmed the draw reached their screen (POST /draws/{id}/acknowledge). Offline and manual draws are confirmed when entered. Not public until true.' }
+        verification:
+          type: string
+          enum: [reproducible, witnessed_dice, offline, manual]
+        warnings:
+          type: array
+          description: 'Probable mistakes in the start list that did not block the draw, for example the same name, birth year and nation under different FIS codes (possible_duplicate_person). The same FIS code twice is a 422 instead.'
+          items:
+            type: object
+            properties:
+              code: { type: string, enum: [possible_duplicate_person] }
+              fis_codes: { type: array, items: { type: string } }
+              message: { type: string }
+        created_at: { type: string, format: date-time }
+        created_by: { type: [string, 'null'] }
+        competition: { type: [object, 'null'] }
+        rule_set:
+          type: object
+          required: [version, seeding_field, seeding_order, tie_policy, unseeded, groups]
+          properties:
+            version: { type: integer }
+            name: { type: string }
+            seeding_field: { type: string }
+            seeding_order: { type: string }
+            tie_policy: { type: string }
+            unseeded: { type: string }
+            groups: { type: array, items: { $ref: '#/components/schemas/GroupInput' } }
+        groups:
+          type: array
+          items: { $ref: '#/components/schemas/GroupResult' }
+        athletes:
+          type: array
+          description: Ordered by start_order
+          items: { $ref: '#/components/schemas/AthleteResult' }
+        evidence: { $ref: '#/components/schemas/Evidence' }
+        drawn_at: { type: [string, 'null'], format: date-time, description: 'Official draw time: the press, or the race-clock time entered offline' }
+        details: { type: [object, 'null'], description: 'Offline: dice, both times, gap warning, event log. Manual: method and witnesses' }
+        superseded_by: { type: [string, 'null'] }
+        supersedes_draw_id: { type: [string, 'null'] }
+        supersede_reason: { type: [string, 'null'] }
+    Evidence:
+      type: object
+      required: [algorithm, start_list_hash, rule_set_hash, seed, external, start_list]
+      properties:
+        algorithm: { type: string, example: fisher-yates-sha256-v1 }
+        start_list_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        rule_set_hash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        seed: { type: [string, 'null'] }
+        signature:
+          type: object
+          properties:
+            algorithm: { type: string, const: ECDSA-P256-SHA256 }
+            key_id: { type: [string, 'null'] }
+            value: { type: [string, 'null'], description: Base64 DER signature over the canonical JSON of "signed" }
+            signed: { type: object }
+        external:
+          type: object
+          properties:
+            source: { type: string, enum: [drand, dice, none] }
+            chain_hash: { type: [string, 'null'] }
+            round: { type: [integer, 'null'] }
+            randomness: { type: [string, 'null'] }
+            signature: { type: [string, 'null'] }
+        start_list:
+          type: array
+          description: 'The canonical start list that start_list_hash covers, sorted by FIS code'
+          items:
+            type: object
+            properties:
+              fis_code: { type: string }
+              name: { type: string }
+              nation: { type: string }
+              birth_year: { type: integer }
+              seeding: { type: object }

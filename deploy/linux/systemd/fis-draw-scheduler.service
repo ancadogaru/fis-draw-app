@@ -1,0 +1,19 @@
+# /etc/systemd/system/fis-draw-scheduler.service
+[Unit]
+Description=FIS draw scheduler (monitors every 30 s, failure spool replay, audit anchors)
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+User=fisdraw
+Group=fisdraw
+WorkingDirectory=/srv/fis-draw/current/api
+ExecStart=/usr/bin/php8.4 artisan schedule:work
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,91 @@
+name: Deploy release (reusable)
+
+# Builds one release from the checked-out commit and deploys it to one environment's
+# Linux server: plain nginx + PHP-FPM + systemd, no Docker. Called by deploy.yml (dev,
+# staging) and deploy-production.yml (manual only).
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'pdo_mysql, mbstring, intl', coverage: none }
+      - uses: pnpm/action-setup@v4
+        with: { package_json_file: frontend/package.json }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
+      - name: PHP dependencies (production only)
+        working-directory: api
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+      - name: Frontends
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @fis-draw/online build
+          pnpm --filter @fis-draw/offline build
+      - name: Package
+        run: |
+          mkdir -p release/public-app release/public-offline
+          cp -r api release/api
+          rm -rf release/api/.env release/api/storage/logs/* release/api/tests release/api/node_modules
+          cp -r spec release/spec
+          cp -r frontend/apps/online/dist/. release/public-app/
+          cp -r frontend/apps/offline/dist/. release/public-offline/
+          cp -r deploy/linux release/deploy
+          echo "${GITHUB_SHA}" > release/REVISION
+          tar -czf release-${GITHUB_SHA}.tar.gz -C release .
+          sha256sum release-${GITHUB_SHA}.tar.gz > release-${GITHUB_SHA}.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release-${{ github.sha }}.tar.gz*
+          retention-days: 30
+
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    needs: build
+    runs-on: ubuntu-24.04
+    # GitHub Environments "dev", "staging" and "production" hold each server's secrets:
+    #   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (private key), DEPLOY_KNOWN_HOSTS (ssh-keyscan output)
+    # and the variable APP_URL (for the smoke test).
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release }
+      - run: sha256sum -c release-${GITHUB_SHA}.tar.gz.sha256
+      - name: SSH key
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+      - name: Upload and activate the release
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          SSH="ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes"
+          scp -i ~/.ssh/id_deploy release-${GITHUB_SHA}.tar.gz "$USER@$HOST:/srv/fis-draw/incoming/"
+          $SSH "$USER@$HOST" "tar -xzf /srv/fis-draw/incoming/release-${GITHUB_SHA}.tar.gz -O ./deploy/deploy.sh > /srv/fis-draw/incoming/deploy.sh && bash /srv/fis-draw/incoming/deploy.sh ${GITHUB_SHA}"
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS "${{ vars.APP_URL }}/health/ready" && exit 0
+            sleep 3
+          done
+          echo "Health check failed after deploy" && exit 1

@@ -1,0 +1,29 @@
+{
+  "key": "example-reject-ties",
+  "name": "Example: brief groups, ties must be resolved first",
+  "description": "Same groups as the brief, but a tie on a group boundary is refused with 422 so the official resolves it.",
+  "sector": null,
+  "discipline": null,
+  "definition": {
+    "seeding_field": "fis_points",
+    "seeding_order": "asc",
+    "tie_policy": "reject",
+    "groups": [
+      {
+        "from": 1,
+        "to": 7,
+        "order": "random"
+      },
+      {
+        "from": 8,
+        "to": 15,
+        "order": "random"
+      },
+      {
+        "from": 16,
+        "to": null,
+        "order": "random"
+      }
+    ]
+  }
+}

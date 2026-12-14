@@ -1,0 +1,25 @@
+name: Deploy dev and staging
+
+# A merge into dev or staging runs every test and linter, then deploys that branch to
+# its own server. master is never deployed automatically: see deploy-production.yml.
+on:
+  push:
+    branches: [dev, staging]
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false # never interrupt a deploy half-way
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    uses: ./.github/workflows/deploy-release.yml
+    with:
+      environment: ${{ github.ref_name }}
+    secrets: inherit
