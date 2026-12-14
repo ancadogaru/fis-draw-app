@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseStartList } from '@fis-draw/draw-core'
+import { parseStartList } from '../src'
 
 describe('parseStartList', () => {
   it('reads semicolon, tab or comma lists with a header', () => {
@@ -16,5 +16,20 @@ describe('parseStartList', () => {
   })
   it('reports a value that is not a number', () => {
     expect(parseStartList('fis_code,name,nation,birth_year,fis_points\n1,A,AUT,2000,abc').errors[0]).toMatch(/Line 2: fis_points/)
+  })
+})
+
+describe('parseStartList edge cases', () => {
+  it('asks for a header and at least one athlete', () => {
+    expect(parseStartList('fis_code;name;nation;birth_year')).toEqual({ athletes: [], errors: ['Paste a header line and at least one athlete.'] })
+    expect(parseStartList('  \n\n')).toEqual({ athletes: [], errors: ['Paste a header line and at least one athlete.'] })
+  })
+  it('accepts Windows line ends and header names with spaces', () => {
+    const { athletes, errors } = parseStartList('FIS Code,Name,Nation,Birth Year\r\n1,A,AUT,2000\r\n')
+    expect(errors).toEqual([])
+    expect(athletes).toEqual([{ fis_code: '1', name: 'A', nation: 'AUT', birth_year: 2000 }])
+  })
+  it('keeps the FIS code as text, leading zeros included', () => {
+    expect(parseStartList('fis_code;name;nation;birth_year\n0012345;A;AUT;2000').athletes[0]!.fis_code).toBe('0012345')
   })
 })

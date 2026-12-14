@@ -8,5 +8,9 @@ export default defineConfig({
   plugins: [vue(), viteSingleFile()],
   build: { outDir: 'dist', emptyOutDir: true },
   server: { fs: { allow: ['../../..'] } },
-  test: { environment: 'jsdom' },
+  test: {
+    environment: 'jsdom',
+    // pnpm coverage: what the tests exercise. main.ts only mounts the app; type files hold no code.
+    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/main.ts', 'src/types/**'], reporter: ['text', 'html'] },
+  },
 })

@@ -9,5 +9,9 @@ export default defineConfig({
   base: '/app/',
   plugins: [vue()],
   server: { proxy: Object.fromEntries(api.map((p) => [p, 'http://localhost:8080'])) },
-  test: { environment: 'jsdom' },
+  test: {
+    environment: 'jsdom',
+    // pnpm coverage: what the tests exercise. main.ts only mounts the app; type files hold no code.
+    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/main.ts', 'src/types/**'], reporter: ['text', 'html'] },
+  },
 })
