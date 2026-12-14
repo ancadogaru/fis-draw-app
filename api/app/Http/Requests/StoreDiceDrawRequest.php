@@ -12,6 +12,7 @@ class StoreDiceDrawRequest extends StoreDrawRequest
 {
     public const MIN_WITNESSES = 1;
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return parent::rules() + [

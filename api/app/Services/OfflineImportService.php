@@ -50,6 +50,7 @@ class OfflineImportService
 
     /**
      * @param  string|null  $overrideReason  admin only: replace an online draw the TD had already confirmed
+     * @param  array<string, mixed>  $export
      */
     public function import(array $export, User $user, ?string $protocolPath = null, ?string $overrideReason = null): Draw
     {
@@ -125,6 +126,7 @@ class OfflineImportService
      * An online draw nobody confirmed is replaced automatically: the connection
      * was lost and the backup ran. A confirmed one needs an admin and a reason.
      *
+     * @param  array<string, mixed>  $competition
      * @return array{0: Draw|null, 1: string|null}
      */
     private function replacedDraw(DrawMode $mode, ?array $competition, User $user, ?string $overrideReason): array
@@ -150,7 +152,10 @@ class OfflineImportService
         throw new DrawConflict("An official draw ({$existing->id}) was already confirmed for this competition. Importing the offline draw over it needs an admin and a reason.");
     }
 
-    /** @return list<string> every reason the file does not verify */
+    /**
+     * @param  array<string, mixed>  $e
+     * @return list<string> every reason the file does not verify
+     */
     public function check(array $e): array
     {
         $required = ['format', 'mode', 'start_list', 'rule_set', 'start_list_hash', 'rule_set_hash',

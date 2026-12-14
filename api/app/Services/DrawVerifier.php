@@ -18,6 +18,7 @@ class DrawVerifier
 {
     public function __construct(private readonly DrawEngine $engine, private readonly Signer $signer, private readonly RandomnessBeacons $beacons) {}
 
+    /** @return array<string, mixed> */
     public function verify(Draw $draw): array
     {
         $checks = [];
@@ -52,6 +53,10 @@ class DrawVerifier
         return $this->result(! in_array(false, $checks, true), $draw, $checks);
     }
 
+    /**
+     * @param  array<string, bool>  $checks
+     * @return array<string, mixed>
+     */
     private function result(bool $verified, Draw $draw, array $checks): array
     {
         return [

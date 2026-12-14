@@ -56,7 +56,7 @@ class EloquentAuditEventRepositoryTest extends TestCase
         $this->assertSame(3, $this->events->paginate(null, 25)->total());
         $this->assertSame(2, $this->events->paginate('a@x.test', 25)->total());
         $this->assertSame(1, $this->events->paginate('system', 25)->total());
-        $this->assertSame(str_repeat('c', 64), $this->events->paginate(null, 1)->first()->row_hash);
+        $this->assertSame(str_repeat('c', 64), collect($this->events->paginate(null, 1)->items())->first()?->row_hash);
     }
 
     public function test_actors_lists_everyone_with_their_event_count(): void

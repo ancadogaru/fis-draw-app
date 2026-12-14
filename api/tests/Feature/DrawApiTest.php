@@ -43,7 +43,7 @@ class DrawApiTest extends TestCase
             ->assertJsonCount(20, 'athletes')
             ->assertJsonCount(3, 'groups');
         $this->assertSame(range(1, 20), array_column($res->json('athletes'), 'start_order'));
-        $echoed = collect($res->json('athletes'))->firstWhere('fis_code', '6540001');
+        $echoed = $res->collect('athletes')->firstWhere('fis_code', '6540001');
         $this->assertSame('extra field is echoed back', $echoed['team']);
         $this->assertSame(1, $echoed['group']);
     }

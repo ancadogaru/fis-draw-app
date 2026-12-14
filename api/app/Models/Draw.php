@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+/**
+ * @property bool $replayed set (not stored) when a repeated request gets the draw it already made
+ */
 class Draw extends Model
 {
     use HasUlids, Immutable;
@@ -44,16 +47,19 @@ class Draw extends Model
         ];
     }
 
+    /** @return HasMany<DrawResult, $this> */
     public function results(): HasMany
     {
         return $this->hasMany(DrawResult::class)->orderBy('start_order');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return HasOne<Draw, $this> */
     public function supersededBy(): HasOne
     {
         return $this->hasOne(Draw::class, 'supersedes_draw_id');

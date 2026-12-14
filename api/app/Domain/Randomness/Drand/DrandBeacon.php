@@ -117,7 +117,11 @@ final class DrandBeacon implements RandomnessBeacon
             && hash('sha256', hex2bin($round->proof)) === $round->randomness;
     }
 
-    /** A relay's JSON answer, checked: randomness must be SHA-256(signature), as drand defines it. */
+    /**
+     * A relay's JSON answer, checked: randomness must be SHA-256(signature), as drand defines it.
+     *
+     * @param  array<string, mixed>  $data
+     */
     public static function parse(array $data, string $chainHash): BeaconRound
     {
         $round = (int) ($data['round'] ?? 0);

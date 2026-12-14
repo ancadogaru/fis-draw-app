@@ -27,7 +27,10 @@ class Signer
         return new self(config('draw.signing.key_path'));
     }
 
-    /** @return array{signature: string, key_id: string} */
+    /**
+     * @param  array<string, mixed>  $bundle
+     * @return array{signature: string, key_id: string}
+     */
     public function sign(array $bundle): array
     {
         $ok = openssl_sign(CanonicalJson::encode($bundle), $sig, $this->privateKey(), OPENSSL_ALGO_SHA256);
@@ -38,6 +41,7 @@ class Signer
         return ['signature' => base64_encode($sig), 'key_id' => $this->keyId()];
     }
 
+    /** @param  array<string, mixed>  $bundle */
     public function verify(array $bundle, string $signatureB64): bool
     {
         return openssl_verify(CanonicalJson::encode($bundle), base64_decode($signatureB64), $this->publicKeyPem(), OPENSSL_ALGO_SHA256) === 1;
@@ -76,13 +80,13 @@ class Signer
     {
         $dir = dirname($this->keyPath);
         if (! is_dir($dir)) {
-            mkdir($dir, 0700, true);
+            mkdir($dir, 0o700, true);
         }
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         openssl_pkey_export($key, $pem);
         $tmp = $this->keyPath.'.'.getmypid();
         file_put_contents($tmp, $pem);
-        chmod($tmp, 0600);
+        chmod($tmp, 0o600);
         // If two processes race, the first rename wins and both then read the same key.
         if (! is_file($this->keyPath)) {
             rename($tmp, $this->keyPath);

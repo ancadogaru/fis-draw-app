@@ -16,6 +16,10 @@ class OfflineImportServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * @param  array<string, mixed>  $e
+     * @return array<string, mixed>
+     */
     private function rehash(array $e): array
     {
         unset($e['export_hash']);

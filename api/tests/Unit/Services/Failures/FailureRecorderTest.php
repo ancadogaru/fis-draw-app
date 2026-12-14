@@ -43,6 +43,7 @@ class FailureRecorderTest extends TestCase
     public function test_when_the_database_is_down_the_failure_goes_to_the_spool_and_is_replayed_later(): void
     {
         $recorder = app(FailureRecorder::class);
+        $port = config('database.connections.mysql.port');
         config(['database.connections.mysql.port' => 1]); // nothing listens there
         app('db')->purge('mysql');
 
@@ -51,7 +52,7 @@ class FailureRecorderTest extends TestCase
         $this->assertFileExists(FailureRecorder::spoolPath());
         $this->assertStringContainsString($id, file_get_contents(FailureRecorder::spoolPath()));
 
-        config(['database.connections.mysql.port' => env('DB_PORT', 3306)]);
+        config(['database.connections.mysql.port' => $port]);
         app('db')->purge('mysql');
         $this->beginDatabaseTransaction();
 

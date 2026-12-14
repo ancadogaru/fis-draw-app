@@ -11,6 +11,7 @@ use Tests\TestCase;
 #[CoversClass(RequestId::class)]
 class RequestIdTest extends TestCase
 {
+    /** @return array{mixed, string|null} the request id the app saw, and the one in the response */
     private function handle(?string $header): array
     {
         $request = Request::create('/');

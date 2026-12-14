@@ -23,7 +23,7 @@ class AuditEventController extends Controller
         $events = $repository->paginate($request->query('actor'), ApiFormat::perPage($request));
 
         return response()->json([
-            'data' => $events->map(fn (AuditEvent $e) => [
+            'data' => collect($events->items())->map(fn (AuditEvent $e) => [
                 'id' => $e->id,
                 'occurred_at' => ApiFormat::timestamp(Carbon::parse($e->occurred_at, 'UTC')),
                 'action' => $e->action,

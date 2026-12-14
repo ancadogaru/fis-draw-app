@@ -12,6 +12,7 @@ use League\OpenAPIValidation\PSR7\ResponseValidator;
 use League\OpenAPIValidation\PSR7\ValidatorBuilder;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /** Every response is checked against spec/openapi.yaml, so the spec cannot drift from the code. */
@@ -59,6 +60,7 @@ class OpenApiConformanceTest extends TestCase
         $this->assertMatchesSpec('/health/ready', 'get', $this->getJson('/health/ready')->assertOk());
     }
 
+    /** @param  TestResponse<Response>  $response */
     private function assertMatchesSpec(string $path, string $method, TestResponse $response): void
     {
         $f = new Psr17Factory;

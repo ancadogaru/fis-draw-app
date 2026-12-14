@@ -19,6 +19,7 @@ class Incident extends Model
         return ['opened_at' => 'datetime', 'resolved_at' => 'datetime', 'acknowledged_at' => 'datetime', 'open_flag' => 'boolean', 'severity' => Severity::class];
     }
 
+    /** @return BelongsTo<Monitor, $this> */
     public function monitor(): BelongsTo
     {
         return $this->belongsTo(Monitor::class);

@@ -15,6 +15,7 @@ class AthleteSeeding extends Model
         return ['type' => SeedingType::class, 'value' => 'decimal:2', 'valid_from' => 'date'];
     }
 
+    /** @return BelongsTo<Athlete, $this> */
     public function athlete(): BelongsTo
     {
         return $this->belongsTo(Athlete::class);

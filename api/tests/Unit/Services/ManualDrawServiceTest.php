@@ -14,6 +14,10 @@ class ManualDrawServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * @param  list<int>  $orders
+     * @return array<string, mixed>
+     */
     private function input(array $orders): array
     {
         $athletes = array_map(fn ($a, $o) => $a + ['start_order' => $o], $this->athletes(count($orders)), $orders);

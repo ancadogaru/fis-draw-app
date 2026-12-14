@@ -24,6 +24,7 @@ class AlertSenderTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @param  list<AlertChannel>  $channels */
     private function queued(NotificationKind $kind = NotificationKind::Opened, array $channels = [AlertChannel::Email]): AlertNotification
     {
         $monitor = Monitor::create(['key' => MonitorKey::Database, 'name' => 'Database reachable']);

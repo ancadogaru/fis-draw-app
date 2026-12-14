@@ -13,6 +13,10 @@ class RuleSetPublisherTest extends TestCase
 {
     use RefreshDatabase;
 
+    /**
+     * @param  list<array<string, mixed>>  $groups
+     * @return array<string, mixed>
+     */
     private function data(array $groups = [['from' => 1, 'to' => 5], ['from' => 6, 'to' => null]]): array
     {
         return ['key' => 'my-rules', 'name' => 'My rules', 'sector' => 'AL', 'discipline' => 'GS',

@@ -37,6 +37,7 @@ class EloquentDrawRepository implements DrawRepository
         return Draw::with('results', 'creator')->where('created_by', $userId)->where('idempotency_key', $key)->first();
     }
 
+    /** @param  array<string, mixed>  $competition */
     public function officialDrawFor(array $competition, CarbonInterface $at): ?Draw
     {
         $start = $at->copy()->month >= 7
@@ -64,6 +65,7 @@ class EloquentDrawRepository implements DrawRepository
             ->paginate($perPage);
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function create(array $attributes, array $results): Draw
     {
         $draw = Draw::create($attributes);

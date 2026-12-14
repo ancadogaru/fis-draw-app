@@ -22,6 +22,7 @@ class FailureRecorder
 
     public function __construct(private readonly DrawFailureRepository $failures) {}
 
+    /** @param  array<string, mixed>  $context */
     public function record(FailureStage $stage, Throwable $e, array $context = []): string
     {
         $row = [
@@ -29,7 +30,7 @@ class FailureRecorder
             'occurred_at' => now()->format('Y-m-d H:i:s.u'),
             'stage' => $stage->value,
             'mode' => ($context['mode'] ?? null)?->value,
-            'request_id' => request()?->attributes->get('request_id'),
+            'request_id' => request()->attributes->get('request_id'),
             'user_id' => $context['user_id'] ?? null,
             'error_class' => $e::class,
             'message' => Str::limit($e->getMessage(), self::MAX_MESSAGE_LENGTH),
@@ -53,11 +54,12 @@ class FailureRecorder
         return storage_path('spool/failures.jsonl');
     }
 
+    /** @param  array<string, mixed>  $row */
     private function spool(array $row): void
     {
         $dir = dirname(self::spoolPath());
         if (! is_dir($dir)) {
-            @mkdir($dir, 0775, true);
+            @mkdir($dir, 0o775, true);
         }
         $line = json_encode($row, JSON_UNESCAPED_SLASHES)."\n";
         $ok = @file_put_contents(self::spoolPath(), $line, FILE_APPEND | LOCK_EX);

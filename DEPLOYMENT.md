@@ -88,7 +88,7 @@ nginx, PHP-FPM and two systemd services; no Docker outside local development).
 
 | Branch / trigger | Workflow | What runs |
 | --- | --- | --- |
-| Pull request into `dev`, `staging` or `master` | `ci.yml` | Lint: Pint (PHP), `vue-tsc`/`tsc` (TypeScript). Tests: PHPUnit against MySQL 8.4 (includes the uniformity tests and OpenAPI conformance), Vitest for draw-core (shared test vectors), the online and the offline app, the Python verifier on the test vectors. Builds both frontends. |
+| Pull request into `dev`, `staging` or `master` | `ci.yml` | Static analysis: PHPStan with Larastan (level 6, `api/phpstan.neon`). Code style: PHP CS Fixer (`api/.php-cs-fixer.dist.php`). Lint: `vue-tsc`/`tsc` (TypeScript). Tests: PHPUnit against MySQL 8.4 (includes the uniformity tests and OpenAPI conformance), Vitest for draw-core (shared test vectors), the online and the offline app, the Python verifier on the test vectors. Builds both frontends. |
 | Merge into `dev` | `deploy.yml` | All of CI again on the merged commit, then one release is built and deployed to the **dev** server. |
 | Merge into `staging` | `deploy.yml` | The same, to the **staging** server. |
 | `master` | ruleset | No direct pushes, no force pushes, no deletion. Changes arrive only as pull requests that pass every CI check, are up to date with master, and have one approval from someone other than the author and the last pusher. Nobody can bypass it, admins included (`.github/rulesets/master.json`, applied by `scripts/github/protect-master.sh`). |

@@ -1,8 +1,10 @@
 name: CI
 
-# All tests and linters. Runs on every pull request, and is called by the dev and
-# staging deploy pipeline before anything is deployed. The job names below are the
-# required status checks for master (see .github/rulesets/master.json).
+# All tests and linters. Runs on every pull request, and is called by every deploy
+# pipeline (deploy.yml for dev and staging, deploy-production.yml) before anything is
+# deployed: a failing job here, PHPStan and PHP CS Fixer included, stops the deploy.
+# The job names below are the required status checks for master (see
+# .github/rulesets/master.json).
 on:
   pull_request:
     branches: [dev, staging, master]
@@ -13,8 +15,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, intl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Static analysis (PHPStan with Larastan, config in api/phpstan.neon)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
+
+  php-cs-fixer:
+    name: PHP CS Fixer
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - name: Code style (PHP CS Fixer, config in api/.php-cs-fixer.dist.php)
+        run: vendor/bin/php-cs-fixer check --diff --show-progress=none
+
   api:
-    name: API tests and lint
+    name: API tests
     runs-on: ubuntu-24.04
     services:
       mysql:
@@ -43,8 +79,6 @@ jobs:
       - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - name: Lint (Pint)
-        run: vendor/bin/pint --test
       - name: Tests (PHPUnit, includes the uniformity tests and OpenAPI conformance)
         run: vendor/bin/phpunit
 

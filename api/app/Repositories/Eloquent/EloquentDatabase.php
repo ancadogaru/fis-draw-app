@@ -9,7 +9,7 @@ class EloquentDatabase implements Database
 {
     public function transaction(callable $work): mixed
     {
-        return DB::transaction($work);
+        return DB::transaction(fn () => $work());
     }
 
     public function ping(): void

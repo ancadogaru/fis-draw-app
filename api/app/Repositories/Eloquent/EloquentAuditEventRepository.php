@@ -21,6 +21,7 @@ class EloquentAuditEventRepository implements AuditEventRepository
         return DB::table('audit_events')->orderByDesc('id')->value('row_hash');
     }
 
+    /** @param  array<string, mixed>  $row */
     public function append(array $row): AuditEvent
     {
         return AuditEvent::create($row);

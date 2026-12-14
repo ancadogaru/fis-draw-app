@@ -70,7 +70,13 @@ class DrawWriter
         return $this->draws->find($id);
     }
 
-    /** What the signature covers. Published with the draw so anyone can check it. */
+    /**
+     * What the signature covers. Published with the draw so anyone can check it.
+     *
+     * @param  array<string, mixed>  $a
+     * @param  array<int, string>  $startOrder  FIS codes by start order
+     * @return array<string, mixed>
+     */
     public static function signedBundle(array $a, array $startOrder): array
     {
         $ts = fn ($t) => $t === null ? null : Carbon::parse($t)->utc()->format('Y-m-d\TH:i:s.u\Z');
@@ -99,6 +105,8 @@ class DrawWriter
      *
      * @param  list<array<string, mixed>>  $canonical  canonical athletes
      * @param  list<array<string, mixed>>  $rawAthletes  athletes as sent, echoed back
+     * @param  list<array<string, mixed>>  $drawnResults
+     * @return list<array<string, mixed>>
      */
     public static function resultRows(array $drawnResults, array $canonical, array $rawAthletes): array
     {

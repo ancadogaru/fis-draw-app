@@ -45,7 +45,7 @@ class EloquentMonitoringRepositoryTest extends TestCase
         $this->incident(null);
         $this->assertNull($this->monitoring->openIncident($this->monitor->id));
         $open = $this->incident(true);
-        $this->assertTrue($this->monitoring->openIncident($this->monitor->id)->is($open));
+        $this->assertTrue($open->is($this->monitoring->openIncident($this->monitor->id)));
     }
 
     public function test_a_monitor_can_have_only_one_open_incident(): void

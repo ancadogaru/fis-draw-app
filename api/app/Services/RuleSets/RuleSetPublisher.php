@@ -6,6 +6,7 @@ use App\Domain\Audit\AuditAction;
 use App\Domain\Audit\AuditSubject;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\RuleSet;
+use App\Models\RuleSetVersion;
 use App\Models\User;
 use App\Repositories\Database;
 use App\Repositories\RuleSetRepository;
@@ -26,7 +27,7 @@ class RuleSetPublisher
     ) {}
 
     /**
-     * @param  array{key: string, name: string, sector?: ?string, discipline?: ?string, definition: array}  $data
+     * @param  array{key: string, name: string, sector?: ?string, discipline?: ?string, definition: array<string, mixed>}  $data
      * @return array{0: RuleSetVersion, 1: bool} the version, and whether it was created now
      */
     public function publish(array $data, ?User $actor, bool $isExample = false, ?string $actorLabel = null): array

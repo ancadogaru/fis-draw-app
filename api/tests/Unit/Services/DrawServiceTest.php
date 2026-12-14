@@ -33,6 +33,7 @@ class DrawServiceTest extends TestCase
         $this->fakeDrand(5000);
     }
 
+    /** @param  array<string, mixed>  $input */
     private function create(array $input, ?string $key = null): Draw
     {
         return app(DrawService::class)->create($input, $input, $this->user ??= $this->official(), $key);

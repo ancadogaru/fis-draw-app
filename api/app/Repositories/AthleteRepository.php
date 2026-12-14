@@ -13,9 +13,18 @@ interface AthleteRepository
      */
     public function search(array $filters, int $limit): Collection;
 
-    /** Creates or updates the athlete with this FIS code. */
+    /**
+     * Creates or updates the athlete with this FIS code.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
     public function saveByFisCode(string $fisCode, array $attributes): Athlete;
 
-    /** Creates or updates one seeding value (type, discipline, list) of the athlete. */
+    /**
+     * Creates or updates one seeding value (type, discipline, list) of the athlete.
+     *
+     * @param  array<string, mixed>  $key
+     * @param  array<string, mixed>  $values
+     */
     public function saveSeeding(Athlete $athlete, array $key, array $values): void;
 }

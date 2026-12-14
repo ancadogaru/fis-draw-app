@@ -15,6 +15,10 @@ class RuleSetResolver
 {
     public function __construct(private readonly RuleSetRepository $ruleSets) {}
 
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
     public function resolve(array $input): array
     {
         $base = $input['rule_set'] ?? null;

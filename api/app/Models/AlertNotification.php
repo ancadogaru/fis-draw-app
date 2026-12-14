@@ -19,11 +19,13 @@ class AlertNotification extends Model
         return ['sent_at' => 'datetime', 'status' => NotificationStatus::class, 'kind' => NotificationKind::class, 'channel' => AlertChannel::class];
     }
 
+    /** @return BelongsTo<Incident, $this> */
     public function incident(): BelongsTo
     {
         return $this->belongsTo(Incident::class);
     }
 
+    /** @return BelongsTo<AlertRecipient, $this> */
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(AlertRecipient::class);

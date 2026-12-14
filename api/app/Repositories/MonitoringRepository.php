@@ -21,8 +21,10 @@ interface MonitoringRepository
 
     public function openIncident(int $monitorId): ?Incident;
 
+    /** @param  array<string, mixed>  $attributes */
     public function createIncident(array $attributes): Incident;
 
+    /** @param  array<string, mixed>  $attributes */
     public function updateIncident(Incident $incident, array $attributes): void;
 
     /** @return Collection<int, Incident> newest first, with their monitor */
@@ -31,7 +33,11 @@ interface MonitoringRepository
     /** @return Collection<int, AlertRecipient> */
     public function activeRecipients(): Collection;
 
-    /** Queues one notification; a duplicate (same incident, recipient, channel, kind) is ignored. */
+    /**
+     * Queues one notification; a duplicate (same incident, recipient, channel, kind) is ignored.
+     *
+     * @param  array<string, mixed>  $row
+     */
     public function queueNotification(array $row): void;
 
     /** @return Collection<int, AlertNotification> with incident, monitor and recipient */
@@ -40,5 +46,6 @@ interface MonitoringRepository
     /** Moves a queued notification to "sending"; false when another process took it first. */
     public function claimNotification(int $id): bool;
 
+    /** @param  array<string, mixed>  $attributes */
     public function updateNotification(AlertNotification $notification, array $attributes): void;
 }

@@ -18,6 +18,7 @@ class EloquentRuleSetRepository implements RuleSetRepository
         return RuleSetVersion::where('key', $key)->orderByDesc('version')->lockForUpdate()->first();
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function create(array $attributes): RuleSetVersion
     {
         return RuleSetVersion::create($attributes);

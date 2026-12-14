@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DrawWriter::class)]
 class DrawWriterTest extends TestCase
 {
+    /** @return array<string, mixed> */
     private function attributes(): array
     {
         return ['id' => 'd1', 'mode' => 'official', 'source' => 'automatic', 'verification' => 'reproducible',

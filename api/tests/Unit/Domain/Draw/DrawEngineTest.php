@@ -17,6 +17,7 @@ class DrawEngineTest extends TestCase
 {
     private const SEED = 'a3f1c2d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
 
+    /** @return array<string, array{array<string, mixed>}> */
     public static function vectors(): array
     {
         $file = json_decode(file_get_contents(__DIR__.'/../../../../../spec/test-vectors.json'), true);
@@ -24,6 +25,7 @@ class DrawEngineTest extends TestCase
         return array_combine(array_column($file['vectors'], 'name'), array_map(fn ($v) => [$v], $file['vectors']));
     }
 
+    /** @param  array<string, mixed>  $vector */
     #[DataProvider('vectors')]
     public function test_published_test_vectors(array $vector): void
     {
@@ -112,7 +114,11 @@ class DrawEngineTest extends TestCase
 
     // --- ties -------------------------------------------------------------
 
-    /** Ranks 7, 8 and 9 tie on 21 FIS points; groups 1-7, 8-15, rest. */
+    /**
+     * Ranks 7, 8 and 9 tie on 21 FIS points; groups 1-7, 8-15, rest.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function boundaryTie(int $n = 12): array
     {
         $athletes = $this->athletes($n);
@@ -121,12 +127,18 @@ class DrawEngineTest extends TestCase
         return $athletes;
     }
 
+    /** @return list<string> */
     private function seeds(int $count): array
     {
         return array_map(fn ($i) => hash('sha256', "tie-seed-$i"), range(1, $count));
     }
 
-    /** fis_code => rank */
+    /**
+     * fis_code => rank
+     *
+     * @param  array{results: list<array<string, mixed>>, groups: list<array<string, mixed>>}  $result
+     * @return array<array-key, int>
+     */
     private function ranks(array $result): array
     {
         $ranks = array_column($result['results'], 'rank', 'fis_code');
@@ -257,6 +269,7 @@ class DrawEngineTest extends TestCase
         $this->assertFalse($result['groups'][0]['extended']);
     }
 
+    /** @return list<array<string, mixed>> */
     private function athletes(int $n): array
     {
         return array_map(fn ($i) => [

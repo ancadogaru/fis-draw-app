@@ -14,6 +14,7 @@ class UserTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @return array<string, mixed> */
     public static function roles(): array
     {
         return ['admin' => [Role::Admin, true, true], 'official' => [Role::Official, true, false], 'viewer' => [Role::Viewer, false, false]];

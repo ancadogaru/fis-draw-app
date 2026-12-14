@@ -23,6 +23,7 @@ class AuditLogger
         private readonly Database $db,
     ) {}
 
+    /** @param  array<string, mixed>  $details */
     public function record(AuditAction $action, ?User $actor, ?AuditSubject $subjectType = null, ?string $subjectId = null, array $details = [], ?string $actorLabel = null): AuditEvent
     {
         return $this->db->transaction(function () use ($action, $actor, $subjectType, $subjectId, $details, $actorLabel) {
@@ -37,7 +38,7 @@ class AuditLogger
                 'subject_type' => $subjectType?->value,
                 'subject_id' => $subjectId,
                 'details' => $details === [] ? null : $details,
-                'request_id' => request()?->attributes->get('request_id'),
+                'request_id' => request()->attributes->get('request_id'),
             ];
             $row['prev_hash'] = $prev;
             $row['row_hash'] = self::hashRow($prev, $row);
@@ -46,6 +47,7 @@ class AuditLogger
         });
     }
 
+    /** @param  array<string, mixed>  $row */
     public static function hashRow(string $prevHash, array $row): string
     {
         $payload = [

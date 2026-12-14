@@ -54,7 +54,12 @@ abstract class TestCase extends BaseTestCase
         ], range(1, $n));
     }
 
-    /** What the offline app produces, built here with the same engine. */
+    /**
+     * What the offline app produces, built here with the same engine.
+     *
+     * @param  array<string, mixed>  $competition
+     * @return array<string, mixed>
+     */
     protected function buildOfflineExport(?array $competition = null): array
     {
         $start = StartList::normalize($this->athletes(10));

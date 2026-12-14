@@ -18,6 +18,7 @@ class SupersedeDrawRequest extends StoreDrawRequest
         return (bool) $this->user()?->isAdmin();
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return parent::rules() + [

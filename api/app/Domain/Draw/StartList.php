@@ -54,7 +54,7 @@ final class StartList
      * two different rankings). Refuse it before anything is hashed or drawn: there
      * is no right way to pick one of the rows.
      *
-     * @param  list<array<string, mixed>>  $athletes
+     * @param  array<array-key, array<string, mixed>>  $athletes
      */
     public static function rejectDuplicates(array $athletes): void
     {
@@ -111,6 +111,7 @@ final class StartList
      * Rebuilds the canonical athlete from a stored draw_results row.
      *
      * @param  array<string, mixed>|null  $seeding
+     * @return array<string, mixed>
      */
     public static function fromStored(string $fisCode, string $name, string $nation, int $birthYear, ?array $seeding): array
     {
@@ -130,7 +131,11 @@ final class StartList
         return CanonicalJson::hash($canonical);
     }
 
-    /** A seeding value, or null when the athlete has none of that type. */
+    /**
+     * A seeding value, or null when the athlete has none of that type.
+     *
+     * @param  array<string, mixed>  $athlete
+     */
     public static function value(array $athlete, string $type): int|string|null
     {
         return $athlete['seeding'][$type] ?? null;

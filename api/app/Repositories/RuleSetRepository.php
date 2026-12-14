@@ -12,6 +12,7 @@ interface RuleSetRepository
     /** The newest version of a key, locked until the transaction ends. */
     public function latestVersionForUpdate(string $key): ?RuleSetVersion;
 
+    /** @param  array<string, mixed>  $attributes */
     public function create(array $attributes): RuleSetVersion;
 
     /** @return Collection<int, RuleSetVersion> by key, newest version first */

@@ -24,12 +24,15 @@ interface DrawRepository
     /**
      * The completed official draw of this competition (FIS codex, and race date when given)
      * in the FIS season (1 July to 30 June) that contains $at.
+     *
+     * @param  array<string, mixed>  $competition
      */
     public function officialDrawFor(array $competition, CarbonInterface $at): ?Draw;
 
     /**
      * @param  array{mode?: string, source?: string, status?: string, codex?: string}  $filters
      * @param  bool  $publicOnly  only confirmed (or superseded) official draws
+     * @return LengthAwarePaginator<int, Draw>
      */
     public function paginate(array $filters, bool $publicOnly, int $perPage): LengthAwarePaginator;
 
@@ -37,6 +40,7 @@ interface DrawRepository
      * Stores a draw and its result rows. Call inside Database::transaction.
      *
      * @param  list<array<string, mixed>>  $results
+     * @param  array<string, mixed>  $attributes
      */
     public function create(array $attributes, array $results): Draw;
 

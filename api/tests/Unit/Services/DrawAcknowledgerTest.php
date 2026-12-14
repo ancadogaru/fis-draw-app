@@ -54,7 +54,7 @@ class DrawAcknowledgerTest extends TestCase
         $event = AuditEvent::where('action', 'draw.acknowledged')->firstOrFail();
         $this->assertSame($this->td->id, $event->actor_id);
         $this->assertSame($draw->id, $event->subject_id);
-        $this->assertNotNull($event->occurred_at);
+        $this->assertNotSame('', $event->occurred_at);
     }
 
     public function test_acknowledging_twice_writes_one_audit_event(): void

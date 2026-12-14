@@ -62,7 +62,7 @@ class HealthChecksTest extends TestCase
 
     public function test_a_non_empty_spool_fails(): void
     {
-        @mkdir(dirname(FailureRecorder::spoolPath()), 0775, true);
+        @mkdir(dirname(FailureRecorder::spoolPath()), 0o775, true);
         file_put_contents(FailureRecorder::spoolPath(), "{}\n");
         $this->expectException(RuntimeException::class);
         app(HealthChecks::class)->run(MonitorKey::Spool);

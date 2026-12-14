@@ -10,11 +10,13 @@ use Illuminate\Support\Collection;
 
 class EloquentDrawFailureRepository implements DrawFailureRepository
 {
+    /** @param  array<string, mixed>  $row */
     public function create(array $row): void
     {
         DrawFailure::create($row);
     }
 
+    /** @param  array<string, mixed>  $row */
     public function createIfMissing(array $row): void
     {
         DrawFailure::firstOrCreate(['id' => $row['id']], $row);

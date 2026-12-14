@@ -65,17 +65,17 @@ return new class extends Migration
         // changes to a draw row are allowed is in the draws_no_update trigger, created
         // once all its columns exist (add_acknowledged_to_draws).
         DB::unprepared(<<<'SQL'
-            CREATE TRIGGER draws_no_delete BEFORE DELETE ON draws FOR EACH ROW
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draws are immutable'
-        SQL);
+                CREATE TRIGGER draws_no_delete BEFORE DELETE ON draws FOR EACH ROW
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draws are immutable'
+            SQL);
         DB::unprepared(<<<'SQL'
-            CREATE TRIGGER draw_results_no_update BEFORE UPDATE ON draw_results FOR EACH ROW
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draw results are immutable'
-        SQL);
+                CREATE TRIGGER draw_results_no_update BEFORE UPDATE ON draw_results FOR EACH ROW
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draw results are immutable'
+            SQL);
         DB::unprepared(<<<'SQL'
-            CREATE TRIGGER draw_results_no_delete BEFORE DELETE ON draw_results FOR EACH ROW
-                SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draw results are immutable'
-        SQL);
+                CREATE TRIGGER draw_results_no_delete BEFORE DELETE ON draw_results FOR EACH ROW
+                    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'draw results are immutable'
+            SQL);
     }
 
     public function down(): void

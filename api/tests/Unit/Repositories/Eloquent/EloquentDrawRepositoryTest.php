@@ -28,6 +28,7 @@ class EloquentDrawRepositoryTest extends TestCase
         $this->draws = new EloquentDrawRepository;
     }
 
+    /** @param  array<string, mixed>  $input */
     private function draw(array $input = [], ?string $key = null): Draw
     {
         $input += ['athletes' => $this->athletes(5)];
@@ -93,10 +94,10 @@ class EloquentDrawRepositoryTest extends TestCase
         $this->draws->markAcknowledged($confirmed->id);
         $this->draw(['mode' => 'official', 'competition' => ['codex' => '2']]);
 
-        $this->assertSame([$confirmed->id], $this->draws->paginate([], true, 25)->pluck('id')->all());
+        $this->assertSame([$confirmed->id], collect($this->draws->paginate([], true, 25)->items())->pluck('id')->all());
         $this->assertSame(3, $this->draws->paginate([], false, 25)->total());
         $this->assertSame(1, $this->draws->paginate(['mode' => 'test'], false, 25)->total());
         $this->assertSame(1, $this->draws->paginate(['codex' => '2'], false, 25)->total());
-        $this->assertSame(5, $this->draws->paginate([], false, 25)->first()->results_count);
+        $this->assertSame(5, collect($this->draws->paginate([], false, 25)->items())->first()?->results_count);
     }
 }

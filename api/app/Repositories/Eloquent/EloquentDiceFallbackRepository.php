@@ -7,6 +7,7 @@ use App\Repositories\DiceFallbackRepository;
 
 class EloquentDiceFallbackRepository implements DiceFallbackRepository
 {
+    /** @param  array<string, mixed>  $attributes */
     public function create(array $attributes): DiceFallback
     {
         return DiceFallback::create($attributes);

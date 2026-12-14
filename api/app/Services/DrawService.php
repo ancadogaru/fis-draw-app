@@ -54,6 +54,7 @@ class DrawService
     /**
      * @param  array<string, mixed>  $input  validated request
      * @param  array<string, mixed>  $raw  the request body as sent, echoed back in the response
+     * @param  array<string, mixed>  $supersede
      */
     public function create(array $input, array $raw, User $user, ?string $idempotencyKey = null, array $supersede = []): Draw
     {
@@ -92,7 +93,9 @@ class DrawService
      * jury and the officials. Only
      * for the official whose draw failed, with the same request, once, before the fallback expires.
      *
-     * @param  list<string>  $witnesses
+     * @param  array<array-key, string>  $witnesses
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $raw
      */
     public function createWithDice(array $input, array $raw, User $user, string $failureId, Dice $dice, array $witnesses, string $reason): Draw
     {
@@ -133,12 +136,18 @@ class DrawService
         });
     }
 
+    /** @param  array<string, mixed>  $raw */
     public static function requestHash(array $raw): string
     {
         return hash('sha256', json_encode($raw));
     }
 
-    /** Everything that does not depend on the randomness, checked before any is spent. */
+    /**
+     * Everything that does not depend on the randomness, checked before any is spent.
+     *
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
     private function prepare(array $input, ?string $supersedesDrawId): array
     {
         $mode = DrawMode::fromInput($input['mode'] ?? null);
@@ -159,12 +168,20 @@ class DrawService
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $prepared
+     * @return array<string, mixed>
+     */
     private function context(array $prepared, User $user, string $requestHash): array
     {
         return ['mode' => $prepared['mode'], 'user_id' => $user->id, 'payload_hash' => $requestHash];
     }
 
-    /** Lets the official whose draw failed draw the same request with witnessed dice. Null if it cannot be stored. */
+    /**
+     * Lets the official whose draw failed draw the same request with witnessed dice. Null if it cannot be stored.
+     *
+     * @return array<string, mixed>
+     */
     private function offerDiceFallback(string $failureId, User $user, string $requestHash): ?array
     {
         try {
@@ -187,6 +204,13 @@ class DrawService
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $p
+     * @param  array<string, mixed>  $raw
+     */
     private function drawAndWrite(array $p, array $input, array $raw, User $user, BeaconRound $round, CarbonInterface $drawnAt,
         Verification $verification, array $attributes, AuditAction $action, array $context, ?string $idempotencyKey, ?callable $inTransaction = null): Draw
     {

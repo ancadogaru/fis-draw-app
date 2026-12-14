@@ -7,6 +7,7 @@ use App\Models\DiceFallback;
 /** Failed draws that can still be made with witnessed dice after a beacon failure. */
 interface DiceFallbackRepository
 {
+    /** @param  array<string, mixed>  $attributes */
     public function create(array $attributes): DiceFallback;
 
     public function find(string $failureId): ?DiceFallback;

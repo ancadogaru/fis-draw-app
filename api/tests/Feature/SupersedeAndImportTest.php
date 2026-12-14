@@ -13,6 +13,7 @@ class SupersedeAndImportTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var array<string, mixed> */
     private array $competition = ['name' => 'Example GS', 'codex' => '0042', 'date' => '2027-01-09'];
 
     protected function setUp(): void

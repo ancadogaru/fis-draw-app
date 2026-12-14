@@ -27,7 +27,10 @@ final class ApiFormat
         return max(1, min(self::MAX_PER_PAGE, (int) $request->query('per_page', self::DEFAULT_PER_PAGE)));
     }
 
-    /** @return array{page: int, last_page: int, per_page: int, total: int} */
+    /**
+     * @param  LengthAwarePaginator<array-key, mixed>  $page
+     * @return array{page: int, last_page: int, per_page: int, total: int}
+     */
     public static function pageMeta(LengthAwarePaginator $page): array
     {
         return ['page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'per_page' => $page->perPage(), 'total' => $page->total()];

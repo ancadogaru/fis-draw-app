@@ -12,11 +12,13 @@ class EloquentUserRepository implements UserRepository
         return User::where('email', $email)->first();
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function saveByEmail(string $email, array $attributes): User
     {
         return User::updateOrCreate(['email' => $email], $attributes);
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function createIfMissing(string $email, array $attributes): User
     {
         return User::firstOrCreate(['email' => $email], $attributes);
@@ -24,6 +26,7 @@ class EloquentUserRepository implements UserRepository
 
     public function revokeCurrentToken(User $user): void
     {
-        $user->currentAccessToken()?->delete();
+        // Sanctum types this as never null, but a request without a bearer token has none.
+        $user->currentAccessToken()?->delete(); // @phpstan-ignore nullsafe.neverNull
     }
 }

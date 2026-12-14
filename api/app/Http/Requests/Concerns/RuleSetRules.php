@@ -12,7 +12,11 @@ trait RuleSetRules
 {
     public const MAX_GROUPS = 20;
 
-    /** Groups at $prefix ("groups" or "rule_set.groups"). */
+    /**
+     * Groups at $prefix ("groups" or "rule_set.groups").
+     *
+     * @return array<string, mixed>
+     */
     protected static function groupRules(string $prefix, string $presence = 'sometimes'): array
     {
         return [
@@ -23,7 +27,11 @@ trait RuleSetRules
         ];
     }
 
-    /** A rule set definition at $prefix. $presence is "sometimes" for an override, "required" for a published rule set. */
+    /**
+     * A rule set definition at $prefix. $presence is "sometimes" for an override, "required" for a published rule set.
+     *
+     * @return array<string, mixed>
+     */
     protected static function ruleSetRules(string $prefix, string $presence = 'sometimes'): array
     {
         return [

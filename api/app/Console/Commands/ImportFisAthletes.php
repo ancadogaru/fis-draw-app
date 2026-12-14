@@ -75,6 +75,7 @@ class ImportFisAthletes extends Command
         return self::SUCCESS;
     }
 
+    /** @return array<string, mixed> */
     private function fromFile(): ?array
     {
         $path = $this->option('file') ?: database_path('fixtures/fis-athletes.json');
@@ -91,6 +92,7 @@ class ImportFisAthletes extends Command
         return $data['athletes'] ?? $data;
     }
 
+    /** @return array<string, mixed> */
     private function fromApi(): ?array
     {
         $cfg = config('draw.fis_api');
@@ -107,7 +109,7 @@ class ImportFisAthletes extends Command
             return null;
         }
 
-        return collect($res->json('data') ?? $res->json())->map(fn ($a) => [
+        return collect((array) ($res->json('data') ?? $res->json()))->map(fn ($a) => [
             'fis_code' => $a['fiscode'] ?? $a['fis_code'],
             'name' => trim(($a['firstname'] ?? '').' '.($a['lastname'] ?? $a['name'] ?? '')),
             'birth_year' => $a['birthyear'] ?? $a['birth_year'] ?? substr((string) ($a['birthdate'] ?? ''), 0, 4),

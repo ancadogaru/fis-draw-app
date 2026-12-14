@@ -34,7 +34,13 @@
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
           {
-            "context": "API tests and lint"
+            "context": "PHPStan"
+          },
+          {
+            "context": "PHP CS Fixer"
+          },
+          {
+            "context": "API tests"
           },
           {
             "context": "Frontend tests and lint"

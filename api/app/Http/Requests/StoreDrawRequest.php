@@ -17,6 +17,7 @@ class StoreDrawRequest extends FormRequest
         return (bool) $this->user()?->canDraw();
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         $year = (int) date('Y');

@@ -7,6 +7,10 @@ namespace App\Domain\Draw;
  * Pure and deterministic: same inputs, same order, in PHP, TypeScript and Python.
  * The steps and the order in which they consume the random stream are specified
  * in docs/ALGORITHM.md and must not change without a new algorithm version.
+ *
+ * @phpstan-type Seeded array{athlete: array<string, mixed>, key: int, secondary: int|null}
+ * @phpstan-type Ranked array{athlete: array<string, mixed>, rank: int, seeded: bool, key: int|null}
+ * @phpstan-type Group array{members: list<Ranked>, order: string, from_rank: int, to_rank: int, extended: bool}
  */
 final class DrawEngine
 {
@@ -62,7 +66,9 @@ final class DrawEngine
      * "draw_tie", each block of exactly tied athletes is then shuffled with the stream.
      * Unseeded athletes follow, by FIS code.
      *
-     * @return list<array{athlete: array<string, mixed>, rank: int, seeded: bool, key: int|null}>
+     * @param  list<array<string, mixed>>  $athletes
+     * @param  array<string, mixed>  $ruleSet
+     * @return list<Ranked>
      */
     private function rank(array $athletes, array $ruleSet, RandomStream $stream): array
     {
@@ -120,6 +126,10 @@ final class DrawEngine
         return $a <=> $b;
     }
 
+    /**
+     * @param  list<Seeded>  $seeded
+     * @return list<Seeded>
+     */
     private function shuffleTieBlocks(array $seeded, RandomStream $stream): array
     {
         $out = [];
@@ -146,6 +156,10 @@ final class DrawEngine
      * "fis" and "extend_group" extend the group to every tied athlete, "draw_tie"
      * cuts the (already shuffled) tie block, "reject" refuses the draw. Later
      * groups start after the previous group ends. Unseeded athletes all join the last group.
+     *
+     * @param  list<Ranked>  $ranked
+     * @param  array<string, mixed>  $ruleSet
+     * @return list<Group>
      */
     private function assignGroups(array $ranked, array $ruleSet): array
     {
@@ -202,6 +216,10 @@ final class DrawEngine
         return $groups;
     }
 
+    /**
+     * @param  list<Ranked>  $members
+     * @return list<Ranked>
+     */
     private function byFisCode(array $members): array
     {
         usort($members, fn ($x, $y) => strcmp($x['athlete']['fis_code'], $y['athlete']['fis_code']));
@@ -209,6 +227,10 @@ final class DrawEngine
         return $members;
     }
 
+    /**
+     * @param  list<array<string, mixed>>  $athletes
+     * @return list<array<string, mixed>>
+     */
     private function byFisCodeRaw(array $athletes): array
     {
         usort($athletes, fn ($x, $y) => strcmp($x['fis_code'], $y['fis_code']));

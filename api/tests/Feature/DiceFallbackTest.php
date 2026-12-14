@@ -23,6 +23,7 @@ class DiceFallbackTest extends TestCase
 
     private User $td;
 
+    /** @var array<string, mixed> */
     private array $body;
 
     protected function setUp(): void
@@ -44,6 +45,11 @@ class DiceFallbackTest extends TestCase
         return $res->json('dice_fallback');
     }
 
+    /**
+     * @param  array<string, mixed>  $offer
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
     private function withDice(array $offer, array $overrides = []): array
     {
         return $this->body + ['dice_fallback' => $overrides + [

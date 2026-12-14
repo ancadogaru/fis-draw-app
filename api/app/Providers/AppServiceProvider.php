@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Storage is reached only through these interfaces. Moving off MySQL or
      * Eloquent means new implementations here; services and controllers stay as they are.
+     *
+     * @var array<string, mixed>
      */
     public array $singletons = [
         Repositories\Database::class => Eloquent\EloquentDatabase::class,

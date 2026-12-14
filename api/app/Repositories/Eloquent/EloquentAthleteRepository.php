@@ -17,11 +17,16 @@ class EloquentAthleteRepository implements AthleteRepository
             ->get();
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function saveByFisCode(string $fisCode, array $attributes): Athlete
     {
         return Athlete::updateOrCreate(['fis_code' => $fisCode], $attributes);
     }
 
+    /**
+     * @param  array<string, mixed>  $key
+     * @param  array<string, mixed>  $values
+     */
     public function saveSeeding(Athlete $athlete, array $key, array $values): void
     {
         $athlete->seedings()->updateOrCreate($key, $values);

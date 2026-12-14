@@ -14,6 +14,7 @@ use UnexpectedValueException;
 #[CoversClass(DrandBeacon::class)]
 class DrandBeaconTest extends TestCase
 {
+    /** @param  list<string>  $relays */
     private function client(array $relays = ['https://drand.test']): DrandBeacon
     {
         return new DrandBeacon(app(Factory::class), $relays, 'chain', 1692803367, 3);
@@ -81,6 +82,7 @@ class DrandBeaconTest extends TestCase
         $this->assertGreaterThan(3, $calls);
     }
 
+    /** @return array<string, mixed> */
     private function payload(int $round = 42): array
     {
         $signature = hash('sha512', "sig-$round").hash('sha256', "pad-$round");

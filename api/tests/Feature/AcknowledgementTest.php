@@ -23,6 +23,7 @@ class AcknowledgementTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @var array<string, mixed> */
     private array $competition = ['name' => 'Example GS', 'codex' => '0042', 'date' => '2027-01-09'];
 
     private User $td;

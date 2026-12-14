@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 class StoreManualDrawRequest extends StoreDrawRequest
 {
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return parent::rules() + [

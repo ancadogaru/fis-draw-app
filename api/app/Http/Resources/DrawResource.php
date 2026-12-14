@@ -15,6 +15,7 @@ class DrawResource extends JsonResource
 {
     public static $wrap = null;
 
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         $athletes = $this->results->map(fn ($r) => array_merge($r->input, [
@@ -70,7 +71,11 @@ class DrawResource extends JsonResource
         ]);
     }
 
-    /** Source details, without internal file paths. */
+    /**
+     * Source details, without internal file paths.
+     *
+     * @return array<string, mixed>
+     */
     private function publicDetails(): ?array
     {
         if ($this->details === null) {

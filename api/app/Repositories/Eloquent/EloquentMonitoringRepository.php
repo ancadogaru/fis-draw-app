@@ -39,11 +39,13 @@ class EloquentMonitoringRepository implements MonitoringRepository
         return Incident::where('monitor_id', $monitorId)->where('open_flag', true)->first();
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function createIncident(array $attributes): Incident
     {
         return Incident::create($attributes);
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function updateIncident(Incident $incident, array $attributes): void
     {
         $incident->update($attributes);
@@ -59,6 +61,7 @@ class EloquentMonitoringRepository implements MonitoringRepository
         return AlertRecipient::where('active', true)->get();
     }
 
+    /** @param  array<string, mixed>  $row */
     public function queueNotification(array $row): void
     {
         // insertOrIgnore + the unique index: a duplicate is silently impossible.
@@ -76,6 +79,7 @@ class EloquentMonitoringRepository implements MonitoringRepository
         return DB::table('alert_notifications')->where('id', $id)->where('status', NotificationStatus::Queued)->update(['status' => NotificationStatus::Sending]) === 1;
     }
 
+    /** @param  array<string, mixed>  $attributes */
     public function updateNotification(AlertNotification $notification, array $attributes): void
     {
         $notification->update($attributes);

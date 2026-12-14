@@ -16,12 +16,17 @@ class OfficialDrawGuard
 {
     public function __construct(private readonly DrawRepository $draws) {}
 
-    /** The completed official draw of the same competition in the current season, if any. */
+    /**
+     * The completed official draw of the same competition in the current season, if any.
+     *
+     * @param  array<string, mixed>  $competition
+     */
     public function existingOfficialDraw(array $competition): ?Draw
     {
         return $this->draws->officialDrawFor($competition, now());
     }
 
+    /** @param  array<string, mixed>  $competition */
     public function assertNoOfficialDraw(DrawMode $mode, ?array $competition, ?string $supersedesDrawId): void
     {
         if ($mode !== DrawMode::Official || empty($competition['codex'])) {

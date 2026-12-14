@@ -92,6 +92,15 @@ check them. There are three suites (`--testsuite Unit|Feature|Conventions`):
   test sits at a path with no class. Controllers, requests, resources, exceptions and models
   without behaviour are exempt, each with its reason in `tests/Conventions/UnitTestPerClassTest.php`.
 
+Static analysis and code style run in CI on every pull request and before every deploy, and
+must pass:
+
+```sh
+composer stan      # PHPStan with Larastan, level 6 (api/phpstan.neon)
+composer cs        # PHP CS Fixer, shows the diff (api/.php-cs-fixer.dist.php)
+composer cs:fix    # apply the code style
+```
+
 `tests/Unit/Domain/Draw/RandomStreamTest.php` holds the statistical tests: 70,000 draws of a group
 of 7 (chi-square, 36 degrees of freedom, must stay under 67.99, the 0.999 quantile), all 24
 orderings of a group of 4, and a check that the same test fails on a known-biased shuffle.

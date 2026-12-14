@@ -38,6 +38,10 @@ class GenerateTestVectors extends Command
         return self::SUCCESS;
     }
 
+    /**
+     * @param  array<string, mixed>  $case
+     * @return array<string, mixed>
+     */
     public static function compute(DrawEngine $engine, array $case): array
     {
         $athletes = StartList::normalize($case['athletes']);
@@ -62,6 +66,7 @@ class GenerateTestVectors extends Command
         ]];
     }
 
+    /** @return list<array<string, mixed>> */
     public static function cases(): array
     {
         $athletes = fn (int $n, callable $points) => array_map(fn ($i) => [

@@ -15,6 +15,7 @@ interface AuditEventRepository
 
     public function head(): ?string;
 
+    /** @param  array<string, mixed>  $row */
     public function append(array $row): AuditEvent;
 
     /**
@@ -26,7 +27,11 @@ interface AuditEventRepository
 
     public function count(): int;
 
-    /** Newest first; $actor "system" means events with no person behind them. */
+    /**
+     * Newest first; $actor "system" means events with no person behind them.
+     *
+     * @return LengthAwarePaginator<int, AuditEvent>
+     */
     public function paginate(?string $actor, int $perPage): LengthAwarePaginator;
 
     /** @return list<array{actor: string, events: int}> */

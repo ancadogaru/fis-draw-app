@@ -24,10 +24,17 @@ class RandomStreamTest extends TestCase
     public function test_words_are_the_big_endian_words_of_sha256_seed_and_counter(): void
     {
         $stream = RandomStream::fromHex(self::SEED);
-        $block0 = array_values(unpack('N8', hash('sha256', hex2bin(self::SEED).pack('N', 0), true)));
-        $block1 = array_values(unpack('N8', hash('sha256', hex2bin(self::SEED).pack('N', 1), true)));
         $words = array_map(fn () => $stream->nextWord(), range(1, 16));
-        $this->assertSame(array_merge($block0, $block1), $words);
+        $this->assertSame(array_merge($this->block(0), $this->block(1)), $words);
+    }
+
+    /** @return list<int> the eight 32-bit words of SHA-256(seed || counter) */
+    private function block(int $counter): array
+    {
+        $words = unpack('N8', hash('sha256', hex2bin(self::SEED).pack('N', $counter), true));
+        $this->assertIsArray($words);
+
+        return array_values($words);
     }
 
     public function test_same_seed_gives_the_same_stream(): void

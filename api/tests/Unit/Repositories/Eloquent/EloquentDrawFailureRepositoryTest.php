@@ -23,6 +23,7 @@ class EloquentDrawFailureRepositoryTest extends TestCase
         $this->failures = new EloquentDrawFailureRepository;
     }
 
+    /** @return array<string, mixed> */
     private function row(string $mode, string $at): array
     {
         return ['id' => strtolower((string) Str::ulid()), 'occurred_at' => $at, 'stage' => FailureStage::Persist->value, 'mode' => $mode, 'error_class' => 'E', 'message' => 'm'];

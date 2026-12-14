@@ -34,6 +34,10 @@ class ManualDrawService
         private readonly DrawAcknowledger $acknowledger,
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  array<string, mixed>  $raw
+     */
     public function record(array $input, array $raw, User $user, ?string $protocolPath): Draw
     {
         $mode = DrawMode::fromInput($input['mode'] ?? null);

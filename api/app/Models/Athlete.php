@@ -14,6 +14,7 @@ class Athlete extends Model
         return ['birth_year' => 'integer'];
     }
 
+    /** @return HasMany<AthleteSeeding, $this> */
     public function seedings(): HasMany
     {
         return $this->hasMany(AthleteSeeding::class);

@@ -10,6 +10,7 @@ class StoreRuleSetRequest extends FormRequest
 {
     use RuleSetRules;
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [

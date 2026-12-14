@@ -43,7 +43,7 @@ class DrawController extends Controller
         );
 
         return response()->json([
-            'data' => $draws->map(fn (Draw $d) => [
+            'data' => collect($draws->items())->map(fn (Draw $d) => [
                 'id' => $d->id, 'mode' => $d->mode, 'source' => $d->source, 'status' => $d->status,
                 'acknowledged' => $d->acknowledged,
                 'verification' => $d->verification, 'competition' => $d->competition,
