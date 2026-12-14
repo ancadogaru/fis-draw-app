@@ -405,7 +405,7 @@ components:
     OfflineExport:
       type: object
       description: 'The .fisdraw.json file from the offline app (draw-core OfflineExport); the server recomputes it on import'
-      required: [format, mode, start_list, rule_set, start_list_hash, rule_set_hash, dice, seed, algorithm, results, official_draw_time, laptop_draw_time, time_difference_seconds, gap_warning, event_log, export_hash]
+      required: [format, mode, start_list, rule_set, start_list_hash, rule_set_hash, dice, seed, algorithm, results, laptop_draw_time, event_log, export_hash]
       properties:
         format: { type: string, const: fis-draw-offline/2 }
         dice: { type: string, pattern: '^[1-6]{15}$' }

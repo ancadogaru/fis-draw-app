@@ -67,7 +67,7 @@ async function submit() {
     <p v-if="localCheck === FileCheck.Unreadable" class="notice bad">This is not a readable export file.</p>
     <p v-if="parsed" class="muted">
       {{ parsed.competition?.name }} {{ parsed.competition?.codex }} {{ parsed.competition?.date }} ·
-      {{ parsed.start_list?.length }} athletes · official time {{ parsed.official_draw_time }}
+      {{ parsed.start_list?.length }} athletes · drawn at {{ parsed.laptop_draw_time }} (laptop clock)
     </p>
     <label>Scan of the signed protocol (optional)</label>
     <input type="file" accept="application/pdf,image/*" @change="protocol = ($event.target as HTMLInputElement).files?.[0] ?? null" />

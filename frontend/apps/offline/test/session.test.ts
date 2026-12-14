@@ -1,8 +1,7 @@
 import { computeSeed, diceRandomness, draw, exportHashMatches, DrawInputError } from '@fis-draw/draw-core'
 import { describe, expect, it } from 'vitest'
-import { MAX_GAP_SECONDS } from '../src/config/constants'
 import { RULE_SETS } from '../src/data/ruleSets'
-import { enterDice, lock, press, setOfficialTime } from '../src/domain/ceremony'
+import { enterDice, lock, press } from '../src/domain/ceremony'
 import { newSession, SessionError, type Session } from '../src/domain/session'
 import { buildExport, exportFileName, protocolCode } from '../src/io/drawFile'
 
@@ -38,25 +37,24 @@ describe('offline session', () => {
     expect(RULE_SETS).toHaveLength(6)
   })
 
-  it('runs lock, dice, press, official time, and the file recomputes', () => {
+  it('runs lock, dice, press, and the file recomputes', () => {
     const s = drawn()
-    setOfficialTime(s, at(130), timeOf(at(125)), null)
     const e = buildExport(s)
 
     expect(exportHashMatches(e)).toBe(true)
     expect(e.format).toBe('fis-draw-offline/2')
     expect(e).not.toHaveProperty('server_secret')
     expect(e.locked_at).toBe(T0.toISOString())
-    expect(e.time_difference_seconds).toBe(5)
-    expect(e.gap_warning).toBe(false)
+    expect(e.laptop_draw_time).toBe(at(120).toISOString())
+    expect(e).not.toHaveProperty('official_draw_time')
     // What the server does on import: recompute the seed from the dice, then the order.
     const seed = computeSeed(e.start_list_hash, e.rule_set_hash, diceRandomness(e.dice), 0)
     expect(seed).toBe(e.seed)
     expect(draw(e.start_list, e.rule_set, seed).results.map((r) => [r.fis_code, r.start_order]))
       .toEqual(e.results.map((r) => [r.fis_code, r.start_order]))
-    expect(e.event_log.map((x) => x.step)).toEqual(['locked', 'dice_entered', 'pressed', 'official_time'])
+    expect(e.event_log.map((x) => x.step)).toEqual(['locked', 'dice_entered', 'pressed'])
     expect(protocolCode(e)).toContain(e.export_hash)
-    expect(exportFileName(e)).toBe(`0042-${e.official_draw_time.slice(0, 10)}-${e.export_hash.slice(0, 8)}.fisdraw.json`)
+    expect(exportFileName(e)).toBe(`0042-${e.laptop_draw_time.slice(0, 10)}-${e.export_hash.slice(0, 8)}.fisdraw.json`)
   })
 
   it('refuses a start list with the same FIS code twice at the lock', () => {
@@ -96,30 +94,7 @@ describe('offline session', () => {
     expect(s.phase).toBe('drawn')
   })
 
-  it('needs a reason when the official time is more than 60 s from the laptop', () => {
-    const s = drawn()
-    expect(() => setOfficialTime(s, at(200), timeOf(at(120 + MAX_GAP_SECONDS + 30)), null)).toThrow(/Explain/)
-    setOfficialTime(s, at(200), timeOf(at(120 + MAX_GAP_SECONDS + 30)), 'Laptop clock is not synchronised')
-    const e = buildExport(s)
-    expect(e.gap_warning).toBe(true)
-    expect(e.gap_reason).toBe('Laptop clock is not synchronised')
-  })
-
-  it('never lets the official time change the draw', () => {
-    const a = drawn()
-    const b = drawn()
-    setOfficialTime(a, at(130), timeOf(at(121)), null)
-    setOfficialTime(b, at(130), timeOf(at(400)), 'Official clock read late by the timekeeper')
-    expect(buildExport(a).seed).toBe(buildExport(b).seed)
-    expect(buildExport(a).results).toEqual(buildExport(b).results)
-  })
-
-  it('cannot export before the official time is typed', () => {
-    expect(() => buildExport(drawn())).toThrow(/official time/)
+  it('can export right after the press', () => {
+    expect(buildExport(drawn()).seed).toMatch(/^[0-9a-f]{64}$/)
   })
 })
-
-/** HH:MM:SS of a moment in the test machine's local time zone, as the TD would read it. */
-function timeOf(d: Date): string {
-  return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':')
-}

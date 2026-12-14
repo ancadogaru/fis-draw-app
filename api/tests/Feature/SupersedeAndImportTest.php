@@ -59,8 +59,7 @@ class SupersedeAndImportTest extends TestCase
         $this->assertSame('offline', $draw['source']);
         $this->assertSame('dice', $draw['evidence']['external']['source']);
         $this->assertSame($export['results'][0]['fis_code'], $draw['athletes'][0]['fis_code']);
-        $this->assertSame('2027-01-09T09:04:32.000000Z', $draw['drawn_at']);
-        $this->assertSame(74, $draw['details']['time_difference_seconds']);
+        $this->assertSame('2027-01-09T09:05:46.311000Z', $draw['drawn_at']);
         $this->getJson("/draws/{$draw['id']}/verify")->assertJsonPath('verified', true);
     }
 

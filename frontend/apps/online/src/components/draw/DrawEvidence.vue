@@ -15,7 +15,7 @@ const drandRound = computed(() => drandRoundInfo(props.d.evidence.external))
     <h2>Evidence</h2>
     <table>
       <tbody>
-        <tr v-if="d.source === DrawSource.Offline"><th>Official time of the press</th><td>{{ stamp(d.drawn_at) }}<br /><span class="muted">Typed by the TD. Laptop clock: {{ stamp(String(d.details?.laptop_draw_time ?? '')) }}. Not part of the seed.</span></td></tr>
+        <tr v-if="d.source === DrawSource.Offline"><th>Time of the press</th><td>{{ stamp(d.drawn_at) }}<br /><span class="muted">Laptop clock of the offline app. Not part of the seed.</span></td></tr>
         <tr v-else-if="d.source === DrawSource.Manual"><th>Drawn at</th><td>{{ stamp(d.drawn_at) }}<br /><span class="muted">Entered by the TD.</span></td></tr>
         <tr v-else><th>START pressed at</th><td>{{ stamp(d.drawn_at) }}<br /><span class="muted">Server clock when the request arrived. Recorded only, not part of the seed.</span></td></tr>
         <tr v-if="drandRound"><th>drand round</th><td>

@@ -4,7 +4,7 @@ import { computed, onUnmounted, ref } from 'vue'
 
 /**
  * A large live clock: time of day on this laptop, with milliseconds. It stops at the press and then
- * shows the recorded press time, to compare with the official clock. Evidence only: never part of the seed.
+ * shows the recorded press time. Evidence only: never part of the seed.
  */
 const props = defineProps<{ pressedAt: string | null; large?: boolean }>()
 

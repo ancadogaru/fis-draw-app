@@ -21,7 +21,6 @@ export const EventStep = {
   Locked: 'locked',
   DiceEntered: 'dice_entered',
   Pressed: 'pressed',
-  OfficialTime: 'official_time',
   FileSaved: 'file_saved',
 } as const
 export type EventStep = (typeof EventStep)[keyof typeof EventStep]

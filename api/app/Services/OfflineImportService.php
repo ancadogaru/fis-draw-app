@@ -84,16 +84,12 @@ class OfflineImportService
             'seed' => $export['seed'],
             'algorithm' => $export['algorithm'],
             'created_by' => $user->id,
-            'drawn_at' => Carbon::parse($export['official_draw_time'])->utc(),
+            'drawn_at' => Carbon::parse($export['laptop_draw_time'])->utc(),
             'supersedes_draw_id' => $replaces?->id,
             'supersede_reason' => $reason,
             'details' => [
                 'dice' => $export['dice'],
-                'official_draw_time' => $export['official_draw_time'],
                 'laptop_draw_time' => $export['laptop_draw_time'],
-                'time_difference_seconds' => $export['time_difference_seconds'],
-                'gap_warning' => $export['gap_warning'],
-                'gap_reason' => $export['gap_reason'] ?? null,
                 'operator' => $export['operator'] ?? null,
                 'witness' => $export['witness'] ?? null,
                 'app_version' => $export['app_version'] ?? null,
@@ -158,8 +154,7 @@ class OfflineImportService
     public function check(array $e): array
     {
         $required = ['format', 'mode', 'start_list', 'rule_set', 'start_list_hash', 'rule_set_hash',
-            'dice', 'seed', 'algorithm', 'results', 'official_draw_time', 'laptop_draw_time',
-            'time_difference_seconds', 'gap_warning', 'event_log', 'export_hash'];
+            'dice', 'seed', 'algorithm', 'results', 'laptop_draw_time', 'event_log', 'export_hash'];
         $missing = array_values(array_diff($required, array_keys($e)));
         if ($missing !== []) {
             return ['Missing fields: '.implode(', ', $missing)];

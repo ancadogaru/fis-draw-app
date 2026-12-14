@@ -1,8 +1,8 @@
 import type { OfflineExport } from '@fis-draw/draw-core'
 import { inject, ref, watch, type InjectionKey } from 'vue'
 import { defaultRuleSetKey, findRuleSet, RULE_SETS, type RuleSetChoice } from '../data/ruleSets'
-import { enterDice, isRestartConfirmed, lock, markFileSaved, press, setOfficialTime } from '../domain/ceremony'
-import { newSession, type Session } from '../domain/session'
+import { enterDice, isRestartConfirmed, lock, markFileSaved, press } from '../domain/ceremony'
+import { isProtocolPhase, newSession, type Session } from '../domain/session'
 import { downloadJson } from '../io/browser'
 import { buildExport, exportFileName } from '../io/drawFile'
 import { importPastedStartList } from '../io/startListImport'
@@ -48,7 +48,7 @@ export function createDrawSessionStore(
     } catch {
       error.value = StorageMessage.NotKept
     }
-    if (session.value.official_draw_time) exported.value = buildExport(session.value) // resumed after the time was typed
+    if (isProtocolPhase(session.value.phase)) exported.value = buildExport(session.value) // resumed after the press
     loaded.value = true
   }
 
@@ -70,10 +70,8 @@ export function createDrawSessionStore(
 
     enterDice: (first: string, second: string) => attempt(() => enterDice(session.value, clock(), first, second)),
 
-    press: () => attempt(() => press(session.value, clock())),
-
-    setOfficialTime: (time: string, reason: string) => attempt(() => {
-      setOfficialTime(session.value, clock(), time, reason)
+    press: () => attempt(() => {
+      press(session.value, clock())
       exported.value = buildExport(session.value)
     }),
 

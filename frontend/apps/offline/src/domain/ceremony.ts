@@ -3,10 +3,9 @@ import {
   startListHash, startListWarnings, type StartListWarning,
 } from '@fis-draw/draw-core'
 import {
-  DICE_ROUND, DRY_RUN_SEED, RESTART_CONFIRMATION_WORD, MAX_GAP_SECONDS, MIN_GAP_REASON_LENGTH,
+  DICE_ROUND, DRY_RUN_SEED, RESTART_CONFIRMATION_WORD,
 } from '../config/constants'
 import { EventStep, Phase } from './enums'
-import { officialMoment, parseClockTime, secondsBetween } from './officialTime'
 import { SessionError, isProtocolPhase, type Session } from './session'
 
 /**
@@ -70,31 +69,6 @@ export function press(s: Session, now: Date): void {
   s.laptop_draw_time = now.toISOString()
   s.phase = Phase.Drawn
   log(s, now, EventStep.Pressed, { seed })
-}
-
-/** A gap between the two clocks that has to be explained. */
-export function needsGapReason(differenceSeconds: number): boolean {
-  return Math.abs(differenceSeconds) > MAX_GAP_SECONDS
-}
-
-/**
- * The TD reads the official clock at the press and types it (HH:MM or HH:MM:SS).
- * It is recorded only: the time is never part of the seed. A gap over 60 s needs a reason.
- */
-export function setOfficialTime(s: Session, now: Date, hhmmss: string, reason: string | null): void {
-  if (s.phase !== Phase.Drawn) throw new SessionError('Make the draw first.')
-  const time = parseClockTime(hhmmss)
-  if (!time) throw new SessionError('Type the official time as HH:MM:SS.')
-  const official = officialMoment(s.laptop_draw_time!, time)
-  const diff = secondsBetween(s.laptop_draw_time!, official)
-  const why = reason?.trim() || null
-  if (needsGapReason(diff) && (!why || why.length < MIN_GAP_REASON_LENGTH)) {
-    throw new SessionError(`The official time is ${Math.abs(diff)} s from the laptop clock. Explain the difference (at least ${MIN_GAP_REASON_LENGTH} characters).`)
-  }
-  s.official_draw_time = official.toISOString()
-  s.time_difference_seconds = diff
-  s.gap_reason = needsGapReason(diff) ? why : null
-  log(s, now, EventStep.OfficialTime, { official_draw_time: s.official_draw_time, time_difference_seconds: diff, gap_reason: s.gap_reason })
 }
 
 /** The file was saved to disk: logged, so the file and the printed protocol name the same moment. */

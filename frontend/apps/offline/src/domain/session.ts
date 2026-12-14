@@ -28,9 +28,6 @@ export interface Session {
   results: DrawResult[] | null
   groups: GroupSummary[] | null
   laptop_draw_time: string | null
-  official_draw_time: string | null
-  time_difference_seconds: number | null
-  gap_reason: string | null
   event_log: OfflineEvent[]
 }
 
@@ -42,7 +39,7 @@ export function newSession(): Session {
     phase: Phase.Setup, mode: DrawMode.Official, competition: {}, operator: '', witness: '', rule_set: null, athletes: [],
     start_list: null, start_list_hash: null, rule_set_hash: null,
     locked_at: null, dice: null, seed: null, results: null, groups: null, laptop_draw_time: null,
-    official_draw_time: null, time_difference_seconds: null, gap_reason: null, event_log: [],
+    event_log: [],
   }
 }
 

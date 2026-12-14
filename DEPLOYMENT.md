@@ -190,8 +190,7 @@ laptop. Do not wait for a fix.
 The backup is `fis-draw-offline.html` (download it from `/app/offline/fis-draw-offline.html`), a single file on the TD laptop and a USB stick. It runs a
 ceremony with the same algorithm as the online draw (shared `draw-core` package, checked against the same test
 vectors in CI): lock the start list and read out its fingerprint, two team captains roll an ordinary
-six-sided die 15 times in front of the officials, one press. The TD types the race-clock time; a gap over 60
-seconds from the laptop clock asks for a reason. It prints a signable protocol with every
+six-sided die 15 times in front of the officials, one press; a large clock shows the laptop time and stops at the press. It prints a signable protocol with every
 timestamp, the dice, the seed and a QR code, and saves a `.fisdraw.json` file. Back online,
 `POST /draws/offline` recomputes the whole draw from that file and refuses it on any difference.
 

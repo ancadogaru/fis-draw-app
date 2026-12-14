@@ -399,10 +399,6 @@
   ],
   "locked_at": "2026-12-14T16:00:00.000Z",
   "laptop_draw_time": "2026-12-14T16:00:56.346Z",
-  "official_draw_time": "2026-12-14T16:00:26.000Z",
-  "time_difference_seconds": -30,
-  "gap_warning": false,
-  "gap_reason": null,
   "operator": null,
   "witness": null,
   "event_log": [
@@ -429,16 +425,7 @@
       "values": {
         "seed": "e2806dfd598ab80ee7e9859aaee9ff990fb8701b27452081e5ab75833bce3db3"
       }
-    },
-    {
-      "at": "2026-12-14T16:01:10.000Z",
-      "step": "official_time",
-      "values": {
-        "official_draw_time": "2026-12-14T16:00:26.000Z",
-        "time_difference_seconds": -30,
-        "gap_reason": null
-      }
     }
   ],
-  "export_hash": "b6d14cbb28e63ddd1e6acdd04214ffcae928cb4ac2e8621518fd8b0a3e7a08b6"
+  "export_hash": "d42eae3e43496c1f0adbba6ae9d4bf8e772cbcfa8493a0ee2a6c36135052b3ec"
 }

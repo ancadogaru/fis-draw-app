@@ -68,14 +68,13 @@ class OfflineImportServiceTest extends TestCase
         $this->assertStringStartsWith('Unknown format', $service->check($e)[0]);
     }
 
-    public function test_import_stores_the_draw_with_the_official_time_in_utc(): void
+    public function test_import_stores_the_draw_with_the_press_time_in_utc(): void
     {
         $draw = app(OfflineImportService::class)->import($this->buildOfflineExport(), $this->official());
 
         $this->assertSame(DrawSource::Offline, $draw->source);
         $this->assertSame('dice', $draw->external_source);
-        $this->assertSame('2027-01-09 09:04:32', $draw->drawn_at->utc()->format('Y-m-d H:i:s'));
-        $this->assertSame(74, $draw->details['time_difference_seconds']);
+        $this->assertSame('2027-01-09 09:05:46', $draw->drawn_at->utc()->format('Y-m-d H:i:s'));
     }
 
     public function test_a_file_that_does_not_verify_is_not_imported(): void
