@@ -21,7 +21,7 @@ const names = computed(() => new Map((props.session.start_list ?? []).map((a) =>
       <tr><th>Dice</th><td class="mono">{{ session.dice }}</td></tr>
       <tr><th>Press, laptop clock</th><td>{{ timeOfDay(session.laptop_draw_time) }}</td></tr>
       <tr><th>Press, official clock</th><td>{{ timeOfDay(session.official_draw_time) }}<span v-if="session.gap_reason"> ({{ session.time_difference_seconds }} s: {{ session.gap_reason }})</span></td></tr>
-      <tr><th>Start list hash</th><td class="mono small">{{ session.start_list_hash }}</td></tr>
+      <tr><th>Start list hash (SHA-256)</th><td class="mono small">{{ session.start_list_hash }}</td></tr>
       <tr><th>Seed</th><td class="mono small">{{ session.seed }}</td></tr>
       <tr v-if="exported"><th>File hash</th><td class="mono small">{{ exported.export_hash }}</td></tr>
     </table>

@@ -20,7 +20,7 @@ const listWarnings = computed(() => warnings(s.value))
     <StartListPaste @use="store.usePastedStartList" />
     <StartListWarnings :warnings="listWarnings" />
     <AthleteTable :athletes="s.athletes" />
-    <p class="muted">Locking fixes the list and the rules, and shows their fingerprint to read out before the dice are rolled.</p>
+    <p class="muted">Locking fixes the list and the rules, and shows the start list hash to read out before the dice are rolled.</p>
     <p><button :disabled="!s.athletes.length" @click="store.lock">Lock the start list</button></p>
   </section>
 </template>
