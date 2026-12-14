@@ -28,8 +28,8 @@ export const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
-  if ((to.meta.draw && !canDraw()) || (to.meta.admin && !isAdmin())) {
-    return session.token ? RoutePath.Draws : { path: RoutePath.Login, query: { [NEXT_QUERY]: to.fullPath } }
+router.beforeEach((target) => {
+  if ((target.meta.draw && !canDraw()) || (target.meta.admin && !isAdmin())) {
+    return session.token ? RoutePath.Draws : { path: RoutePath.Login, query: { [NEXT_QUERY]: target.fullPath } }
   }
 })

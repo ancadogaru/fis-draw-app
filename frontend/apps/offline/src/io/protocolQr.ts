@@ -7,8 +7,8 @@ const MARGIN = 2
 
 /** The QR code printed on the protocol, as an SVG tag. */
 export function qrSvg(text: string): string {
-  const qr = qrcode(AUTO_TYPE_NUMBER, ERROR_CORRECTION)
-  qr.addData(text)
-  qr.make()
-  return qr.createSvgTag({ cellSize: CELL_SIZE, margin: MARGIN, scalable: true })
+  const qrCode = qrcode(AUTO_TYPE_NUMBER, ERROR_CORRECTION)
+  qrCode.addData(text)
+  qrCode.make()
+  return qrCode.createSvgTag({ cellSize: CELL_SIZE, margin: MARGIN, scalable: true })
 }

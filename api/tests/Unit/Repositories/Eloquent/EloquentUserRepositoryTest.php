@@ -24,8 +24,8 @@ class EloquentUserRepositoryTest extends TestCase
 
     public function test_find_by_email(): void
     {
-        $u = User::factory()->create(['email' => 'td@example.test']);
-        $this->assertTrue($this->users->findByEmail('td@example.test')->is($u));
+        $user = User::factory()->create(['email' => 'td@example.test']);
+        $this->assertTrue($this->users->findByEmail('td@example.test')->is($user));
         $this->assertNull($this->users->findByEmail('nobody@example.test'));
     }
 
@@ -41,20 +41,20 @@ class EloquentUserRepositoryTest extends TestCase
     public function test_create_if_missing_leaves_an_existing_user_alone(): void
     {
         User::factory()->create(['email' => 'a@example.test', 'name' => 'Kept']);
-        $u = $this->users->createIfMissing('a@example.test', ['name' => 'New', 'password' => 'x', 'role' => Role::Official]);
+        $user = $this->users->createIfMissing('a@example.test', ['name' => 'New', 'password' => 'x', 'role' => Role::Official]);
 
-        $this->assertSame('Kept', $u->name);
+        $this->assertSame('Kept', $user->name);
         $this->assertSame(1, User::count());
     }
 
     public function test_revoke_current_token_deletes_it(): void
     {
-        $u = User::factory()->create();
-        $token = $u->createToken('t');
-        $u->withAccessToken($token->accessToken);
+        $user = User::factory()->create();
+        $token = $user->createToken('t');
+        $user->withAccessToken($token->accessToken);
 
-        $this->users->revokeCurrentToken($u);
+        $this->users->revokeCurrentToken($user);
 
-        $this->assertSame(0, $u->tokens()->count());
+        $this->assertSame(0, $user->tokens()->count());
     }
 }

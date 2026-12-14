@@ -4,13 +4,13 @@ import { verifyDraw } from '../../api/draws'
 import { verifyInBrowser, type Check } from '../../domain/verify'
 import type { Draw, ServerVerification } from '../../types/draw'
 
-const props = defineProps<{ d: Draw }>()
+const props = defineProps<{ draw: Draw }>()
 const browserChecks = ref<Check[] | null>(null)
 const serverCheck = ref<ServerVerification | null>(null)
 
 async function verify() {
-  browserChecks.value = verifyInBrowser(props.d)
-  serverCheck.value = await verifyDraw(props.d.id)
+  browserChecks.value = verifyInBrowser(props.draw)
+  serverCheck.value = await verifyDraw(props.draw.id)
 }
 </script>
 
@@ -22,9 +22,9 @@ async function verify() {
     <table v-if="browserChecks">
       <thead><tr><th>Recomputed in this browser</th><th /></tr></thead>
       <tbody>
-        <tr v-for="c in browserChecks" :key="c.label">
-          <td>{{ c.label }} <span class="muted">{{ c.detail }}</span></td>
-          <td><span class="pill" :class="c.ok === null ? 'warn' : c.ok ? 'ok' : 'bad'">{{ c.ok === null ? 'n/a' : c.ok ? 'ok' : 'FAILED' }}</span></td>
+        <tr v-for="check in browserChecks" :key="check.label">
+          <td>{{ check.label }} <span class="muted">{{ check.detail }}</span></td>
+          <td><span class="pill" :class="check.ok === null ? 'warn' : check.ok ? 'ok' : 'bad'">{{ check.ok === null ? 'n/a' : check.ok ? 'ok' : 'FAILED' }}</span></td>
         </tr>
       </tbody>
     </table>

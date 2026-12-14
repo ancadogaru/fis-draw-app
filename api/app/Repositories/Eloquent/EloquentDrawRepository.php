@@ -38,28 +38,28 @@ class EloquentDrawRepository implements DrawRepository
     }
 
     /** @param  array<string, mixed>  $competition */
-    public function officialDrawFor(array $competition, CarbonInterface $at): ?Draw
+    public function officialDrawFor(array $competition, CarbonInterface $moment): ?Draw
     {
-        $start = $at->copy()->month >= 7
-            ? $at->copy()->setDate($at->year, 7, 1)->startOfDay()
-            : $at->copy()->setDate($at->year - 1, 7, 1)->startOfDay();
+        $start = $moment->copy()->month >= 7
+            ? $moment->copy()->setDate($moment->year, 7, 1)->startOfDay()
+            : $moment->copy()->setDate($moment->year - 1, 7, 1)->startOfDay();
 
         return Draw::where('mode', DrawMode::Official)->where('status', DrawStatus::Completed)
             ->where('competition->codex', $competition['codex'])
             ->where('created_at', '>=', $start)->where('created_at', '<', $start->copy()->addYear())
-            ->when(isset($competition['date']), fn ($q) => $q->where('competition->date', $competition['date']))
+            ->when(isset($competition['date']), fn ($query) => $query->where('competition->date', $competition['date']))
             ->first();
     }
 
     public function paginate(array $filters, bool $publicOnly, int $perPage): LengthAwarePaginator
     {
         return Draw::query()
-            ->when($publicOnly, fn ($q) => $q->where('mode', DrawMode::Official)
-                ->where(fn ($q) => $q->where('acknowledged', true)->orWhere('status', DrawStatus::Superseded)))
-            ->when($filters['mode'] ?? null, fn ($q, $v) => $q->where('mode', $v))
-            ->when($filters['source'] ?? null, fn ($q, $v) => $q->where('source', $v))
-            ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
-            ->when($filters['codex'] ?? null, fn ($q, $v) => $q->where('competition->codex', $v))
+            ->when($publicOnly, fn ($query) => $query->where('mode', DrawMode::Official)
+                ->where(fn ($query) => $query->where('acknowledged', true)->orWhere('status', DrawStatus::Superseded)))
+            ->when($filters['mode'] ?? null, fn ($query, $value) => $query->where('mode', $value))
+            ->when($filters['source'] ?? null, fn ($query, $value) => $query->where('source', $value))
+            ->when($filters['status'] ?? null, fn ($query, $value) => $query->where('status', $value))
+            ->when($filters['codex'] ?? null, fn ($query, $value) => $query->where('competition->codex', $value))
             ->withCount('results')
             ->orderByDesc('created_at')
             ->paginate($perPage);
@@ -69,7 +69,7 @@ class EloquentDrawRepository implements DrawRepository
     public function create(array $attributes, array $results): Draw
     {
         $draw = Draw::create($attributes);
-        DB::table('draw_results')->insert(array_map(fn ($r) => ['draw_id' => $draw->id] + $r, $results));
+        DB::table('draw_results')->insert(array_map(fn ($result) => ['draw_id' => $draw->id] + $result, $results));
 
         return $draw;
     }

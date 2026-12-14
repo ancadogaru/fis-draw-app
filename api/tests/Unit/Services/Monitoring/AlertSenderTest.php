@@ -29,9 +29,9 @@ class AlertSenderTest extends TestCase
     {
         $monitor = Monitor::create(['key' => MonitorKey::Database, 'name' => 'Database reachable']);
         $incident = Incident::create(['monitor_id' => $monitor->id, 'open_flag' => true, 'severity' => Severity::Critical, 'opened_at' => now(), 'last_error' => 'refused', 'check_failures' => 2]);
-        $r = AlertRecipient::create(['name' => 'On call', 'email' => 'oncall@example.test', 'phone' => '+41790000000', 'channels' => $channels]);
+        $recipient = AlertRecipient::create(['name' => 'On call', 'email' => 'oncall@example.test', 'phone' => '+41790000000', 'channels' => $channels]);
         foreach ($channels as $channel) {
-            AlertNotification::insert(['incident_id' => $incident->id, 'recipient_id' => $r->id, 'channel' => $channel->value, 'kind' => $kind->value, 'status' => NotificationStatus::Queued->value, 'created_at' => now(), 'updated_at' => now()]);
+            AlertNotification::insert(['incident_id' => $incident->id, 'recipient_id' => $recipient->id, 'channel' => $channel->value, 'kind' => $kind->value, 'status' => NotificationStatus::Queued->value, 'created_at' => now(), 'updated_at' => now()]);
         }
 
         return AlertNotification::firstOrFail();
@@ -40,12 +40,12 @@ class AlertSenderTest extends TestCase
     public function test_sends_queued_email_once_with_a_clear_subject(): void
     {
         Event::fake([MessageSent::class]);
-        $n = $this->queued();
+        $notification = $this->queued();
 
         $this->assertSame(1, app(AlertSender::class)->sendQueued());
         $this->assertSame(0, app(AlertSender::class)->sendQueued(), 'a sent message is not sent again');
-        $this->assertSame(NotificationStatus::Sent, $n->refresh()->status);
-        Event::assertDispatched(MessageSent::class, fn ($e) => $e->message->getSubject() === '[FIS draw] DOWN: Database reachable');
+        $this->assertSame(NotificationStatus::Sent, $notification->refresh()->status);
+        Event::assertDispatched(MessageSent::class, fn ($event) => $event->message->getSubject() === '[FIS draw] DOWN: Database reachable');
     }
 
     public function test_sms_goes_to_the_sms_channel(): void
@@ -57,8 +57,8 @@ class AlertSenderTest extends TestCase
 
     public function test_a_claimed_message_is_skipped(): void
     {
-        $n = $this->queued();
-        AlertNotification::whereKey($n->id)->update(['status' => 'sending']); // another worker has it
+        $notification = $this->queued();
+        AlertNotification::whereKey($notification->id)->update(['status' => 'sending']); // another worker has it
         $this->assertSame(0, app(AlertSender::class)->sendQueued());
     }
 
@@ -75,6 +75,6 @@ class AlertSenderTest extends TestCase
 
         $this->assertSame(2, app(AlertSender::class)->drawReplaced($old, $new, 'connection lost'));
         $this->assertSame(2, app(AlertSender::class)->drawReplaced($old, $new, 'connection lost'), 'no deduplication');
-        Event::assertDispatched(MessageSent::class, fn ($e) => str_contains($e->message->getTextBody(), $old->id) && str_contains($e->message->getTextBody(), 'connection lost'));
+        Event::assertDispatched(MessageSent::class, fn ($event) => str_contains($event->message->getTextBody(), $old->id) && str_contains($event->message->getTextBody(), 'connection lost'));
     }
 }

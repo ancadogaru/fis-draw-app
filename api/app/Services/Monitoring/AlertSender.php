@@ -27,18 +27,18 @@ class AlertSender
     public function sendQueued(): int
     {
         $sent = 0;
-        foreach ($this->monitoring->queuedNotifications() as $n) {
+        foreach ($this->monitoring->queuedNotifications() as $notification) {
             // Claim the row so two workers never send the same message.
-            if (! $this->monitoring->claimNotification($n->id)) {
+            if (! $this->monitoring->claimNotification($notification->id)) {
                 continue;
             }
             try {
-                $text = $this->text($n);
-                $this->deliver($n->channel, $n->recipient, $this->subject($n), $text);
-                $this->monitoring->updateNotification($n, ['status' => NotificationStatus::Sent, 'sent_at' => now()]);
+                $text = $this->text($notification);
+                $this->deliver($notification->channel, $notification->recipient, $this->subject($notification), $text);
+                $this->monitoring->updateNotification($notification, ['status' => NotificationStatus::Sent, 'sent_at' => now()]);
                 $sent++;
-            } catch (Throwable $e) {
-                $this->monitoring->updateNotification($n, ['status' => NotificationStatus::Failed, 'error' => $e->getMessage()]);
+            } catch (Throwable $exception) {
+                $this->monitoring->updateNotification($notification, ['status' => NotificationStatus::Failed, 'error' => $exception->getMessage()]);
             }
         }
 
@@ -52,23 +52,23 @@ class AlertSender
      */
     public function drawReplaced(Draw $replaced, Draw $replacement, string $reason): int
     {
-        $c = $replacement->competition ?? [];
-        $subject = self::SUBJECT_PREFIX.' Online draw replaced by an offline draw: '.trim(($c['name'] ?? '').' '.($c['codex'] ?? '').' '.($c['date'] ?? ''));
+        $competition = $replacement->competition ?? [];
+        $subject = self::SUBJECT_PREFIX.' Online draw replaced by an offline draw: '.trim(($competition['name'] ?? '').' '.($competition['codex'] ?? '').' '.($competition['date'] ?? ''));
         $text = $subject."\nReplaced (online, now superseded): {$replaced->id}\nOfficial (offline import): {$replacement->id}\n"
             ."Imported by: {$replacement->creator?->email}\nReason: $reason\n"
             .'Both draws stay public: '.url("/draws/{$replaced->id}/verify")."\n";
         Log::warning('draw.replaced_by_offline', ['replaced' => $replaced->id, 'replacement' => $replacement->id, 'reason' => $reason]);
 
         $sent = 0;
-        foreach ($this->monitoring->activeRecipients() as $r) {
+        foreach ($this->monitoring->activeRecipients() as $recipient) {
             try {
-                foreach ($r->channels as $channel) {
+                foreach ($recipient->channels as $channel) {
                     // An SMS carries the subject only.
-                    $sent += (int) $this->deliver($channel, $r, $subject, $channel === AlertChannel::Sms ? $subject : $text);
+                    $sent += (int) $this->deliver($channel, $recipient, $subject, $channel === AlertChannel::Sms ? $subject : $text);
                 }
-            } catch (Throwable $e) {
+            } catch (Throwable $exception) {
                 // The draw is already stored; a failed alert must not undo it. The log line above is the fallback.
-                Log::error('draw.replaced_alert_failed', ['recipient' => $r->id, 'error' => $e->getMessage()]);
+                Log::error('draw.replaced_alert_failed', ['recipient' => $recipient->id, 'error' => $exception->getMessage()]);
             }
         }
 
@@ -76,15 +76,15 @@ class AlertSender
     }
 
     /** Sends one message on one channel. Returns false when the recipient has no address for it. */
-    private function deliver(AlertChannel $channel, AlertRecipient $to, string $subject, string $text): bool
+    private function deliver(AlertChannel $channel, AlertRecipient $recipient, string $subject, string $text): bool
     {
-        if ($channel === AlertChannel::Email && $to->email) {
-            Mail::raw($text, fn ($m) => $m->to($to->email)->subject($subject));
+        if ($channel === AlertChannel::Email && $recipient->email) {
+            Mail::raw($text, fn ($message) => $message->to($recipient->email)->subject($subject));
 
             return true;
         }
-        if ($channel === AlertChannel::Sms && $to->phone) {
-            Log::channel(config('logging.sms_channel', 'stderr'))->warning('sms.alert', ['to' => $to->phone, 'text' => $text]);
+        if ($channel === AlertChannel::Sms && $recipient->phone) {
+            Log::channel(config('logging.sms_channel', 'stderr'))->warning('sms.alert', ['to' => $recipient->phone, 'text' => $text]);
 
             return true;
         }
@@ -92,16 +92,16 @@ class AlertSender
         return false;
     }
 
-    private function subject(AlertNotification $n): string
+    private function subject(AlertNotification $notification): string
     {
-        return self::SUBJECT_PREFIX." {$n->kind->headline()}: {$n->incident->monitor->name}";
+        return self::SUBJECT_PREFIX." {$notification->kind->headline()}: {$notification->incident->monitor->name}";
     }
 
-    private function text(AlertNotification $n): string
+    private function text(AlertNotification $notification): string
     {
-        $i = $n->incident;
+        $incident = $notification->incident;
 
-        return $this->subject($n)."\nSeverity: {$i->severity->value}\nSince: {$i->opened_at->toIso8601String()}\n"
-            .($n->kind === NotificationKind::Resolved ? "Resolved: {$i->resolved_at?->toIso8601String()}\n" : "Last error: {$i->last_error}\n");
+        return $this->subject($notification)."\nSeverity: {$incident->severity->value}\nSince: {$incident->opened_at->toIso8601String()}\n"
+            .($notification->kind === NotificationKind::Resolved ? "Resolved: {$incident->resolved_at?->toIso8601String()}\n" : "Last error: {$incident->last_error}\n");
     }
 }

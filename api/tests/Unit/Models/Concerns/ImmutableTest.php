@@ -21,16 +21,16 @@ class ImmutableTest extends TestCase
 
     public function test_refuses_updates(): void
     {
-        $rs = $this->ruleSet();
-        $rs->name = 'changed';
+        $ruleSet = $this->ruleSet();
+        $ruleSet->name = 'changed';
         $this->expectException(LogicException::class);
-        $rs->save();
+        $ruleSet->save();
     }
 
     public function test_refuses_deletes(): void
     {
-        $rs = $this->ruleSet();
+        $ruleSet = $this->ruleSet();
         $this->expectException(LogicException::class);
-        $rs->delete();
+        $ruleSet->delete();
     }
 }

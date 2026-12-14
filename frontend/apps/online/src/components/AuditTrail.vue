@@ -17,14 +17,14 @@ async function load() {
   try {
     result.value = await listAuditEvents({ page: page.value, perPage: PER_PAGE, actor: actor.value })
     error.value = ''
-  } catch (e) {
-    error.value = errorMessage(e)
+  } catch (failure) {
+    error.value = errorMessage(failure)
   }
 }
 
-function go(to: number) {
-  if (!result.value || to < FIRST_PAGE || to > result.value.meta.last_page) return
-  page.value = to
+function goToPage(pageNumber: number) {
+  if (!result.value || pageNumber < FIRST_PAGE || pageNumber > result.value.meta.last_page) return
+  page.value = pageNumber
   load()
 }
 
@@ -41,7 +41,7 @@ onMounted(async () => {
     <label>Who
       <select v-model="actor" data-test="actor">
         <option value="">Everyone</option>
-        <option v-for="a in actors" :key="a.actor" :value="a.actor">{{ a.actor }} ({{ a.events }})</option>
+        <option v-for="actorRow in actors" :key="actorRow.actor" :value="actorRow.actor">{{ actorRow.actor }} ({{ actorRow.events }})</option>
       </select>
     </label>
   </div>
@@ -49,16 +49,16 @@ onMounted(async () => {
   <table v-if="result">
     <thead><tr><th>When</th><th>Action</th><th>Who</th><th>Subject</th></tr></thead>
     <tbody>
-      <tr v-for="e in result.data" :key="e.id">
-        <td>{{ localDateTime(e.occurred_at) }}</td><td>{{ e.action }}</td><td>{{ e.actor_label ?? 'system' }}</td><td class="hash">{{ e.subject_id }}</td>
+      <tr v-for="event in result.data" :key="event.id">
+        <td>{{ localDateTime(event.occurred_at) }}</td><td>{{ event.action }}</td><td>{{ event.actor_label ?? 'system' }}</td><td class="hash">{{ event.subject_id }}</td>
       </tr>
       <tr v-if="!result.data.length"><td colspan="4" class="muted">No events.</td></tr>
     </tbody>
   </table>
   <div v-if="result && result.meta.total" class="row pager">
-    <button type="button" data-test="prev" :disabled="result.meta.page <= FIRST_PAGE" @click="go(result.meta.page - 1)">Previous</button>
+    <button type="button" data-test="prev" :disabled="result.meta.page <= FIRST_PAGE" @click="goToPage(result.meta.page - 1)">Previous</button>
     <span data-test="page">Page {{ result.meta.page }} of {{ result.meta.last_page }} · {{ result.meta.total }} {{ result.meta.total === 1 ? 'event' : 'events' }}</span>
-    <button type="button" data-test="next" :disabled="result.meta.page >= result.meta.last_page" @click="go(result.meta.page + 1)">Next</button>
+    <button type="button" data-test="next" :disabled="result.meta.page >= result.meta.last_page" @click="goToPage(result.meta.page + 1)">Next</button>
   </div>
 </template>
 

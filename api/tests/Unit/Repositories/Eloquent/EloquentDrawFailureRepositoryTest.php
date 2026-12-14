@@ -24,9 +24,9 @@ class EloquentDrawFailureRepositoryTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function row(string $mode, string $at): array
+    private function row(string $mode, string $occurredAt): array
     {
-        return ['id' => strtolower((string) Str::ulid()), 'occurred_at' => $at, 'stage' => FailureStage::Persist->value, 'mode' => $mode, 'error_class' => 'E', 'message' => 'm'];
+        return ['id' => strtolower((string) Str::ulid()), 'occurred_at' => $occurredAt, 'stage' => FailureStage::Persist->value, 'mode' => $mode, 'error_class' => 'E', 'message' => 'm'];
     }
 
     public function test_create_if_missing_does_not_duplicate(): void

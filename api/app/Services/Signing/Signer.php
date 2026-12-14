@@ -33,8 +33,8 @@ class Signer
      */
     public function sign(array $bundle): array
     {
-        $ok = openssl_sign(CanonicalJson::encode($bundle), $sig, $this->privateKey(), OPENSSL_ALGO_SHA256);
-        if (! $ok) {
+        $signed = openssl_sign(CanonicalJson::encode($bundle), $sig, $this->privateKey(), OPENSSL_ALGO_SHA256);
+        if (! $signed) {
             throw new RuntimeException('Signing failed: '.openssl_error_string());
         }
 

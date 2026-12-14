@@ -12,16 +12,16 @@ import { useDrawSession } from '../stores/drawSession'
  * The only addition: dice are the randomness, so the list is locked and the dice typed before START.
  */
 const store = useDrawSession()
-const { session: s, error, listErrors, ruleSetKey, ruleSets } = store
+const { session, error, listErrors, ruleSetKey, ruleSets } = store
 
-const ruleSetOptions = computed(() => ruleSets.map((r) => ({ value: r.key, label: r.name })))
+const ruleSetOptions = computed(() => ruleSets.map((choice) => ({ value: choice.key, label: choice.name })))
 const resolved = computed(() => {
-  const chosen = s.value.phase === Phase.Setup ? findRuleSet(ruleSetKey.value, ruleSets)?.ruleSet : s.value.rule_set
+  const chosen = session.value.phase === Phase.Setup ? findRuleSet(ruleSetKey.value, ruleSets)?.ruleSet : session.value.rule_set
   return chosen ? resolveRuleSet(chosen) : null
 })
-const locked = computed(() => s.value.phase === Phase.Locked)
-const warnings = computed(() => startListWarnings(s.value.athletes))
-const listProblem = computed(() => preflight(s.value.athletes, resolved.value))
+const locked = computed(() => session.value.phase === Phase.Locked)
+const warnings = computed(() => startListWarnings(session.value.athletes))
+const listProblem = computed(() => preflight(session.value.athletes, resolved.value))
 
 const first = ref('')
 const second = ref('')
@@ -37,31 +37,31 @@ function recordDice(): void {
     This page works without internet and keeps everything in this browser.
   </p>
 
-  <CompetitionCard v-model:competition="s.competition" v-model:mode="s.mode" v-model:rule-set="ruleSetKey"
+  <CompetitionCard v-model:competition="session.competition" v-model:mode="session.mode" v-model:rule-set="ruleSetKey"
     :rule-set-options="ruleSetOptions" :resolved="resolved" :disabled="locked" />
-  <StartListCard :athletes="s.athletes" :errors="listErrors" :disabled="locked" @use="store.usePastedStartList" />
+  <StartListCard :athletes="session.athletes" :errors="listErrors" :disabled="locked" @use="store.usePastedStartList" />
   <DrawNotices :warnings="warnings" :preflight="listProblem" :error="error" />
 
   <section class="card">
     <h2>Dice</h2>
     <template v-if="!locked">
       <p>Before the dice are rolled, lock the start list: its hash is read out, so the list cannot change once the dice are known.</p>
-      <p><button :disabled="!s.athletes.length || !!listProblem" @click="store.lock">Lock the start list</button></p>
+      <p><button :disabled="!session.athletes.length || !!listProblem" @click="store.lock">Lock the start list</button></p>
     </template>
     <template v-else>
-      <FingerprintBoard :start-list-hash="s.start_list_hash" :rule-set-hash="s.rule_set_hash" />
+      <FingerprintBoard :start-list-hash="session.start_list_hash" :rule-set-hash="session.rule_set_hash" />
       <ol>
         <li>Roll an ordinary six-sided die {{ DICE_ROLLS }} times in front of the jury. Rolling several dice at once is fine: read them left to right.</li>
         <li>Type each roll (1 to {{ DICE_FACES }}) in the order rolled, twice; spaces are ignored.</li>
       </ol>
-      <template v-if="!s.dice">
+      <template v-if="!session.dice">
         <DiceInputs v-model:first="first" v-model:second="second" :rolls="DICE_ROLLS" :faces="DICE_FACES" />
         <p><button @click="recordDice">Record the dice</button></p>
       </template>
-      <p v-else class="notice ok">Dice recorded: <strong class="mono">{{ s.dice }}</strong>. Press START when everyone is ready.</p>
+      <p v-else class="notice ok">Dice recorded: <strong class="mono">{{ session.dice }}</strong>. Press START when everyone is ready.</p>
     </template>
   </section>
 
   <PressClock :pressed-at="null" clock="laptop clock" large />
-  <StartButton :disabled="!locked || !s.dice" @press="store.press" />
+  <StartButton :disabled="!locked || !session.dice" @press="store.press" />
 </template>

@@ -32,8 +32,8 @@ class AuditAndSigningTest extends TestCase
         try {
             DB::table('audit_events')->where('id', 1)->update(['actor_label' => 'someone else']);
             $this->fail('The database allowed an audit edit.');
-        } catch (QueryException $e) {
-            $this->assertStringContainsString('append-only', $e->getMessage());
+        } catch (QueryException $exception) {
+            $this->assertStringContainsString('append-only', $exception->getMessage());
         }
 
         // Someone with full database rights removes the trigger and edits a row:

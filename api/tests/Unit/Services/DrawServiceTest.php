@@ -124,8 +124,8 @@ class DrawServiceTest extends TestCase
         try {
             $this->create(['athletes' => $this->athletes(5)]);
             $this->fail('expected DrawFailed');
-        } catch (DrawFailed $e) {
-            $this->assertSame(FailureStage::Randomness, DrawFailure::findOrFail($e->failureId)->stage);
+        } catch (DrawFailed $exception) {
+            $this->assertSame(FailureStage::Randomness, DrawFailure::findOrFail($exception->failureId)->stage);
             $this->assertSame(0, Draw::count());
         }
     }

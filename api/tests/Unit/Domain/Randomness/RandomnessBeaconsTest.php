@@ -40,11 +40,11 @@ class RandomnessBeaconsTest extends TestCase
     {
         return new class($name) implements RandomnessBeacon
         {
-            public function __construct(private string $n) {}
+            public function __construct(private string $name) {}
 
             public function name(): string
             {
-                return $this->n;
+                return $this->name;
             }
 
             public function roundAfter(float $unixTime): int
@@ -64,7 +64,7 @@ class RandomnessBeaconsTest extends TestCase
 
             public function round(int $round): BeaconRound
             {
-                return new BeaconRound($this->n, null, $round, str_repeat('1', 64), null);
+                return new BeaconRound($this->name, null, $round, str_repeat('1', 64), null);
             }
 
             public function waitForRound(int $round, int $graceSeconds): BeaconRound

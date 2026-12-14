@@ -44,8 +44,8 @@ export function newSession(): Session {
 }
 
 /** A deep copy as plain JSON: what is stored, and what a probe may change freely. */
-export function cloneSession(s: Session): Session {
-  return JSON.parse(JSON.stringify(s)) as Session
+export function cloneSession(session: Session): Session {
+  return JSON.parse(JSON.stringify(session)) as Session
 }
 
 export function isProtocolPhase(phase: Phase): boolean {

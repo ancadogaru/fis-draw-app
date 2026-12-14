@@ -13,8 +13,8 @@ const error = ref('')
 async function load() {
   try {
     rows.value = await listDraws(codex.value)
-  } catch (e) {
-    error.value = errorMessage(e)
+  } catch (failure) {
+    error.value = errorMessage(failure)
   }
 }
 onMounted(load)
@@ -33,19 +33,19 @@ onMounted(load)
     <table>
       <thead><tr><th>Competition</th><th>Drawn</th><th>Source</th><th>Status</th><th class="num">Athletes</th></tr></thead>
       <tbody>
-        <tr v-for="d in rows" :key="d.id">
+        <tr v-for="draw in rows" :key="draw.id">
           <td>
-            <RouterLink :to="RoutePath.draw(d.id)">{{ d.competition?.name ?? 'Draw ' + shortId(d.id) }}</RouterLink>
-            <span class="muted"> {{ d.competition?.codex }} {{ d.competition?.date }}</span>
-            <span v-if="d.mode === DrawMode.Test" class="pill warn">test</span>
+            <RouterLink :to="RoutePath.draw(draw.id)">{{ draw.competition?.name ?? 'Draw ' + shortId(draw.id) }}</RouterLink>
+            <span class="muted"> {{ draw.competition?.codex }} {{ draw.competition?.date }}</span>
+            <span v-if="draw.mode === DrawMode.Test" class="pill warn">test</span>
           </td>
-          <td>{{ localDateTime(d.drawn_at ?? d.created_at) }}</td>
-          <td>{{ d.source }} · {{ VerificationLabel[d.verification] ?? d.verification }}</td>
+          <td>{{ localDateTime(draw.drawn_at ?? draw.created_at) }}</td>
+          <td>{{ draw.source }} · {{ VerificationLabel[draw.verification] ?? draw.verification }}</td>
           <td>
-            <span class="pill" :class="d.status === DrawStatus.Completed ? 'ok' : 'bad'">{{ d.status }}</span>
-            <span v-if="!d.acknowledged && d.status === DrawStatus.Completed" class="pill warn">not confirmed</span>
+            <span class="pill" :class="draw.status === DrawStatus.Completed ? 'ok' : 'bad'">{{ draw.status }}</span>
+            <span v-if="!draw.acknowledged && draw.status === DrawStatus.Completed" class="pill warn">not confirmed</span>
           </td>
-          <td class="num">{{ d.athletes }}</td>
+          <td class="num">{{ draw.athletes }}</td>
         </tr>
         <tr v-if="rows.length === 0"><td colspan="5" class="muted">No draws yet.</td></tr>
       </tbody>

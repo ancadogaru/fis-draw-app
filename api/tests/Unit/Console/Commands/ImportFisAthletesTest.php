@@ -42,9 +42,9 @@ class ImportFisAthletesTest extends TestCase
         $this->artisan('fis:import', ['--file' => $file])->assertSuccessful();
         unlink($file);
 
-        $a = Athlete::with('seedings')->where('fis_code', '1')->firstOrFail();
-        $this->assertSame('SUI', $a->nation);
-        $this->assertSame(['fis_points' => 4.5, 'wcsl_points' => 300.0], $a->currentSeeding('GS'));
+        $athlete = Athlete::with('seedings')->where('fis_code', '1')->firstOrFail();
+        $this->assertSame('SUI', $athlete->nation);
+        $this->assertSame(['fis_points' => 4.5, 'wcsl_points' => 300.0], $athlete->currentSeeding('GS'));
     }
 
     public function test_a_missing_file_fails(): void

@@ -34,15 +34,15 @@ class Athlete extends Model
     {
         $out = [];
         $rows = $this->seedings
-            ->filter(fn ($s) => $discipline === null || $s->discipline === $discipline || $s->discipline === null)
+            ->filter(fn ($score) => $discipline === null || $score->discipline === $discipline || $score->discipline === null)
             ->sortBy([
-                fn ($a, $b) => ($b->discipline === $discipline) <=> ($a->discipline === $discipline),
-                fn ($a, $b) => $b->valid_from <=> $a->valid_from,
+                fn ($seeding1, $seeding2) => ($seeding2->discipline === $discipline) <=> ($seeding1->discipline === $discipline),
+                fn ($seeding1, $seeding2) => $seeding2->valid_from <=> $seeding1->valid_from,
             ]);
-        foreach ($rows as $s) {
-            $key = $s->type->value;
+        foreach ($rows as $score) {
+            $key = $score->type->value;
             if (! array_key_exists($key, $out)) {
-                $out[$key] = $s->type->isInteger() ? (int) $s->value : (float) $s->value;
+                $out[$key] = $score->type->isInteger() ? (int) $score->value : (float) $score->value;
             }
         }
 

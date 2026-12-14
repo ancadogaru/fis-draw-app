@@ -23,6 +23,6 @@ enum Role: string
     {
         $abilities = $this->canDraw() ? [TokenAbility::DrawsCreate, TokenAbility::DrawsReadTest] : [TokenAbility::DrawsRead];
 
-        return array_map(fn (TokenAbility $a) => $a->value, $abilities);
+        return array_map(fn (TokenAbility $ability) => $ability->value, $abilities);
     }
 }

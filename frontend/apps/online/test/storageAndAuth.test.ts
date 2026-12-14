@@ -11,35 +11,35 @@ beforeEach(() => {
 
 describe('JsonStorage', () => {
   it('reads back what it wrote and forgets it on clear', () => {
-    const s = new JsonStorage<{ a: number[] }>('k', () => localStorage)
-    expect(s.read()).toBeNull()
-    s.write({ a: [1, 2] })
+    const storage = new JsonStorage<{ a: number[] }>('k', () => localStorage)
+    expect(storage.read()).toBeNull()
+    storage.write({ a: [1, 2] })
     expect(localStorage.getItem('k')).toBe('{"a":[1,2]}')
-    expect(s.read()).toEqual({ a: [1, 2] })
-    s.clear()
-    expect(s.read()).toBeNull()
+    expect(storage.read()).toEqual({ a: [1, 2] })
+    storage.clear()
+    expect(storage.read()).toBeNull()
   })
 })
 
 describe('pending requests', () => {
-  const p = (key: string, label = key): PendingRequest => ({ key, path: '/draws', body: { n: key }, startedAt: '2026-12-13T10:00:00Z', label })
+  const pending = (key: string, label = key): PendingRequest => ({ key, path: '/draws', body: { n: key }, startedAt: '2026-12-13T10:00:00Z', label })
 
   it('remembers requests in localStorage, replacing one with the same key', () => {
     expect(loadPending()).toEqual([])
-    remember(p('a'))
-    remember(p('b'))
-    remember(p('a', 'again'))
-    expect(loadPending().map((x) => [x.key, x.label])).toEqual([['b', 'b'], ['a', 'again']])
+    remember(pending('a'))
+    remember(pending('b'))
+    remember(pending('a', 'again'))
+    expect(loadPending().map((stored) => [stored.key, stored.label])).toEqual([['b', 'b'], ['a', 'again']])
     expect(JSON.parse(localStorage.getItem(StorageKey.PendingRequests)!)).toHaveLength(2)
   })
 
   it('forgets one request and keeps the others', () => {
-    remember(p('a'))
-    remember(p('b'))
+    remember(pending('a'))
+    remember(pending('b'))
     forget('a')
-    expect(loadPending().map((x) => x.key)).toEqual(['b'])
+    expect(loadPending().map((stored) => stored.key)).toEqual(['b'])
     forget('missing')
-    expect(loadPending().map((x) => x.key)).toEqual(['b'])
+    expect(loadPending().map((stored) => stored.key)).toEqual(['b'])
   })
 })
 

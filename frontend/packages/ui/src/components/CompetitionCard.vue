@@ -24,13 +24,13 @@ const ruleSet = defineModel<string | number>('ruleSet', { required: true })
           <select id="draw-mode" v-model="mode"><option :value="DrawMode.Test">Test</option><option :value="DrawMode.Official">Official</option></select></div>
         <div><label for="rule-set">Rule set</label>
           <select id="rule-set" v-model="ruleSet">
-            <option v-for="o in ruleSetOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            <option v-for="option in ruleSetOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select></div>
       </div>
     </fieldset>
     <p v-if="resolved" class="muted">
       Seeding by {{ resolved.seeding_field }} ({{ resolved.seeding_order }}), ties: {{ resolved.tie_policy }}.
-      Groups: <span v-for="g in resolved.groups" :key="g.from">{{ g.from }}–{{ g.to ?? 'end' }} {{ g.order }}; </span>
+      Groups: <span v-for="group in resolved.groups" :key="group.from">{{ group.from }}–{{ group.to ?? 'end' }} {{ group.order }}; </span>
     </p>
   </section>
 </template>

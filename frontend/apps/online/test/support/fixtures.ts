@@ -12,9 +12,9 @@ export const viewer: SessionUser = { id: 3, name: 'Vic Viewer', email: 'viewer@e
 export const QUICKNET_CHAIN = '52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971'
 
 /** Start list rows as the API accepts them. */
-export function athleteRows(n = 10) {
-  return Array.from({ length: n }, (_, i) => ({
-    fis_code: String(6540001 + i), name: 'Athlete ' + i, nation: 'AUT', birth_year: 1999, fis_points: (i + 1) * 3,
+export function athleteRows(count = 10) {
+  return Array.from({ length: count }, (_, index) => ({
+    fis_code: String(6540001 + index), name: 'Athlete ' + index, nation: 'AUT', birth_year: 1999, fis_points: (index + 1) * 3,
   }))
 }
 
@@ -44,9 +44,9 @@ export function sampleDraw(opts: { source?: 'drand' | 'dice'; overrides?: Partia
     competition: { name: "Men's Giant Slalom", codex: '0042', place: 'Levi', date: '2026-12-20' },
     rule_set: rules,
     groups: drawn.groups,
-    athletes: drawn.results.map((r) => {
-      const a = start.find((x) => x.fis_code === r.fis_code)!
-      return { fis_code: a.fis_code, name: a.name, nation: a.nation, birth_year: a.birth_year, start_order: r.start_order, group: r.group, position_in_group: r.position_in_group, rank: r.rank }
+    athletes: drawn.results.map((result) => {
+      const athlete = start.find((candidate) => candidate.fis_code === result.fis_code)!
+      return { fis_code: athlete.fis_code, name: athlete.name, nation: athlete.nation, birth_year: athlete.birth_year, start_order: result.start_order, group: result.group, position_in_group: result.position_in_group, rank: result.rank }
     }),
     evidence: {
       algorithm: 'fisher-yates-sha256-v1', start_list_hash: slh, rule_set_hash: rsh,

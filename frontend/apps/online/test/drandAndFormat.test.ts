@@ -28,10 +28,10 @@ describe('drandRoundInfo', () => {
 describe('format', () => {
   it('stamps a time to the millisecond with the zone', () => {
     const iso = '2026-12-13T10:00:00.007Z'
-    const t = new Date(iso)
+    const time = new Date(iso)
     const out = stamp(iso)
-    expect(out).toContain(`.${String(t.getMilliseconds()).padStart(3, '0')} (`)
-    expect(out).toContain(String(t.getFullYear()))
+    expect(out).toContain(`.${String(time.getMilliseconds()).padStart(3, '0')} (`)
+    expect(out).toContain(String(time.getFullYear()))
     expect(out).toMatch(/\(.*\)$/)
   })
 

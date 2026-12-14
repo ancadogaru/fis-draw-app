@@ -42,7 +42,7 @@ class DrawVerifierTest extends TestCase
 
     public function test_a_manual_draw_is_never_verified(): void
     {
-        $athletes = array_map(fn ($a, $i) => $a + ['start_order' => $i + 1], $this->athletes(3), range(0, 2));
+        $athletes = array_map(fn ($athlete, $index) => $athlete + ['start_order' => $index + 1], $this->athletes(3), range(0, 2));
         $input = ['athletes' => $athletes, 'method' => 'Bag of numbered tokens', 'drawn_at' => '2027-01-09T09:10:00Z'];
         $draw = app(ManualDrawService::class)->record($input, $input, $this->official(), null);
 
@@ -60,9 +60,9 @@ class DrawVerifierTest extends TestCase
 
         // Swap two results in memory, as if the stored rows had been edited (the triggers stop a real edit).
         $results = $draw->results;
-        [$a, $b] = [$results[0]->fis_code, $results[1]->fis_code];
-        $results[0]->fis_code = $b;
-        $results[1]->fis_code = $a;
+        [$athlete, $secondCode] = [$results[0]->fis_code, $results[1]->fis_code];
+        $results[0]->fis_code = $secondCode;
+        $results[1]->fis_code = $athlete;
 
         $result = app(DrawVerifier::class)->verify($draw);
         $this->assertFalse($result['verified']);

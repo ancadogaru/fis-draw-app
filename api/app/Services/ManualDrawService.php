@@ -45,26 +45,26 @@ class ManualDrawService
         $athletes = StartList::normalize($input['athletes']);
         $ruleSet = RuleSet::resolve($input['rule_set'] ?? null, $input['groups'] ?? null);
 
-        $orders = array_map(fn ($a) => (int) $a['start_order'], $input['athletes']);
+        $orders = array_map(fn ($athlete) => (int) $athlete['start_order'], $input['athletes']);
         sort($orders);
         if ($orders !== range(1, count($orders))) {
             throw new DrawInputException('start_order must run 1..n without gaps or repeats.', ['athletes' => ['Invalid start orders.']]);
         }
 
         $byCode = [];
-        foreach ($input['athletes'] as $a) {
-            $byCode[(string) $a['fis_code']] = $a;
+        foreach ($input['athletes'] as $athlete) {
+            $byCode[(string) $athlete['fis_code']] = $athlete;
         }
         $results = [];
-        foreach ($athletes as $c) {
-            $a = $byCode[$c['fis_code']];
+        foreach ($athletes as $canonical) {
+            $athlete = $byCode[$canonical['fis_code']];
             $results[] = [
-                'fis_code' => $c['fis_code'], 'rank' => (int) $a['start_order'], 'seeded' => false,
-                'group' => (int) ($a['group'] ?? 1), 'position_in_group' => (int) $a['start_order'],
-                'start_order' => (int) $a['start_order'],
+                'fis_code' => $canonical['fis_code'], 'rank' => (int) $athlete['start_order'], 'seeded' => false,
+                'group' => (int) ($athlete['group'] ?? 1), 'position_in_group' => (int) $athlete['start_order'],
+                'start_order' => (int) $athlete['start_order'],
             ];
         }
-        usort($results, fn ($x, $y) => $x['start_order'] <=> $y['start_order']);
+        usort($results, fn ($result1, $result2) => $result1['start_order'] <=> $result2['start_order']);
 
         return $this->writer->write([
             'mode' => $mode,

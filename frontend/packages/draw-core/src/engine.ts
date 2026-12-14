@@ -25,8 +25,8 @@ export interface GroupSummary {
 interface Ranked { athlete: CanonicalAthlete; rank: number; seeded: boolean; key: number | null }
 interface Seeded { athlete: CanonicalAthlete; key: number; secondary: number | null }
 
-const cmpCode = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
-const cmp = (a: number, b: number) => (a < b ? -1 : a > b ? 1 : 0)
+const cmpCode = (code1: string, code2: string) => (code1 < code2 ? -1 : code1 > code2 ? 1 : 0)
+const cmp = (number1: number, number2: number) => (number1 < number2 ? -1 : number1 > number2 ? 1 : 0)
 
 /**
  * Port of App\Domain\Draw\DrawEngine. The steps and the order in which they
@@ -40,89 +40,89 @@ export function draw(athletes: readonly CanonicalAthlete[], ruleSet: ResolvedRul
   const results: DrawResult[] = []
   const summaries: GroupSummary[] = []
   let startOrder = 1
-  groups.forEach((g, gi) => {
-    const ordered = g.order === 'random'
-      ? stream.shuffle([...g.members].sort((x, y) => cmpCode(x.athlete.fis_code, y.athlete.fis_code)))
-      : g.order === 'by_seeding' ? g.members : [...g.members].reverse()
-    ordered.forEach((m, pos) => results.push({
-      fis_code: m.athlete.fis_code, rank: m.rank, seeded: m.seeded,
-      group: gi + 1, position_in_group: pos + 1, start_order: startOrder++,
+  groups.forEach((group, groupIndex) => {
+    const ordered = group.order === 'random'
+      ? stream.shuffle([...group.members].sort((member1, member2) => cmpCode(member1.athlete.fis_code, member2.athlete.fis_code)))
+      : group.order === 'by_seeding' ? group.members : [...group.members].reverse()
+    ordered.forEach((member, pos) => results.push({
+      fis_code: member.athlete.fis_code, rank: member.rank, seeded: member.seeded,
+      group: groupIndex + 1, position_in_group: pos + 1, start_order: startOrder++,
     }))
-    summaries.push({ group: gi + 1, from_rank: g.fromRank, to_rank: g.toRank, order: g.order, size: g.members.length, extended: g.extended })
+    summaries.push({ group: groupIndex + 1, from_rank: group.fromRank, to_rank: group.toRank, order: group.order, size: group.members.length, extended: group.extended })
   })
   return { results, groups: summaries }
 }
 
-function rank(athletes: readonly CanonicalAthlete[], rs: ResolvedRuleSet, stream: RandomStream): Ranked[] {
-  const field = rs.seeding_field
-  const dir = rs.seeding_order === 'desc' ? -1 : 1
-  const useSecondary = rs.tie_policy === 'fis' && field !== 'fis_points'
+function rank(athletes: readonly CanonicalAthlete[], ruleSet: ResolvedRuleSet, stream: RandomStream): Ranked[] {
+  const field = ruleSet.seeding_field
+  const dir = ruleSet.seeding_order === 'desc' ? -1 : 1
+  const useSecondary = ruleSet.tie_policy === 'fis' && field !== 'fis_points'
 
   let seeded: Seeded[] = []
   const unseeded: CanonicalAthlete[] = []
-  for (const a of athletes) {
-    const key = sortKey(a.seeding?.[field])
-    if (key === null) unseeded.push(a)
-    else seeded.push({ athlete: a, key, secondary: useSecondary ? sortKey(a.seeding?.['fis_points']) : null })
+  for (const athlete of athletes) {
+    const key = sortKey(athlete.seeding?.[field])
+    if (key === null) unseeded.push(athlete)
+    else seeded.push({ athlete: athlete, key, secondary: useSecondary ? sortKey(athlete.seeding?.['fis_points']) : null })
   }
-  seeded.sort((x, y) => dir * cmp(x.key, y.key) || compareSecondary(x.secondary, y.secondary) || cmpCode(x.athlete.fis_code, y.athlete.fis_code))
+  seeded.sort((athlete1, athlete2) => dir * cmp(athlete1.key, athlete2.key) || compareSecondary(athlete1.secondary, athlete2.secondary) || cmpCode(athlete1.athlete.fis_code, athlete2.athlete.fis_code))
 
-  if (rs.tie_policy === 'fis' || rs.tie_policy === 'draw_tie') seeded = shuffleTieBlocks(seeded, stream)
+  if (ruleSet.tie_policy === 'fis' || ruleSet.tie_policy === 'draw_tie') seeded = shuffleTieBlocks(seeded, stream)
 
-  const ranked: Ranked[] = seeded.map((s, i) => ({ athlete: s.athlete, rank: i + 1, seeded: true, key: s.key }))
-  for (const a of [...unseeded].sort((x, y) => cmpCode(x.fis_code, y.fis_code))) {
-    ranked.push({ athlete: a, rank: ranked.length + 1, seeded: false, key: null })
+  const ranked: Ranked[] = seeded.map((entry, index) => ({ athlete: entry.athlete, rank: index + 1, seeded: true, key: entry.key }))
+  for (const athlete of [...unseeded].sort((athlete1, athlete2) => cmpCode(athlete1.fis_code, athlete2.fis_code))) {
+    ranked.push({ athlete: athlete, rank: ranked.length + 1, seeded: false, key: null })
   }
   return ranked
 }
 
 /** Missing FIS points rank after any present value. */
-function compareSecondary(a: number | null, b: number | null): number {
-  if (a === b) return 0
-  if (a === null) return 1
-  if (b === null) return -1
-  return cmp(a, b)
+function compareSecondary(points1: number | null, points2: number | null): number {
+  if (points1 === points2) return 0
+  if (points1 === null) return 1
+  if (points2 === null) return -1
+  return cmp(points1, points2)
 }
 
 function shuffleTieBlocks(seeded: Seeded[], stream: RandomStream): Seeded[] {
   const out: Seeded[] = []
-  let i = 0
-  while (i < seeded.length) {
-    const first = seeded[i] as Seeded
-    let j = i + 1
-    while (j < seeded.length && (seeded[j] as Seeded).key === first.key && (seeded[j] as Seeded).secondary === first.secondary) j++
-    const block = seeded.slice(i, j)
+  let blockStart = 0
+  while (blockStart < seeded.length) {
+    const first = seeded[blockStart] as Seeded
+    let blockEnd = blockStart + 1
+    while (blockEnd < seeded.length && (seeded[blockEnd] as Seeded).key === first.key && (seeded[blockEnd] as Seeded).secondary === first.secondary) blockEnd++
+    const block = seeded.slice(blockStart, blockEnd)
     out.push(...(block.length > 1 ? stream.shuffle(block) : block))
-    i = j
+    blockStart = blockEnd
   }
   return out
 }
 
 interface Group { members: Ranked[]; order: string; fromRank: number; toRank: number; extended: boolean }
 
-function assignGroups(ranked: Ranked[], rs: ResolvedRuleSet): Group[] {
-  const seeded = ranked.filter((r) => r.seeded)
-  const unseeded = ranked.filter((r) => !r.seeded)
-  const n = seeded.length
-  const defs = rs.groups
+function assignGroups(ranked: Ranked[], ruleSet: ResolvedRuleSet): Group[] {
+  const seeded = ranked.filter((entry) => entry.seeded)
+  const unseeded = ranked.filter((entry) => !entry.seeded)
+  const seededCount = seeded.length
+  const defs = ruleSet.groups
   let cursor = 0
   const groups: Group[] = []
 
-  defs.forEach((def, gi) => {
-    const isLast = gi === defs.length - 1
-    let end = isLast || def.to === null ? n : Math.min(def.to, n)
+  defs.forEach((def, groupIndex) => {
+    const isLast = groupIndex === defs.length - 1
+    let end = isLast || def.to === null ? seededCount : Math.min(def.to, seededCount)
     end = Math.max(end, cursor)
     let extended = false
 
-    if (!isLast && end > 0 && end < n && end > cursor && seeded[end - 1]?.key === seeded[end]?.key) {
-      switch (rs.tie_policy) {
+    if (!isLast && end > 0 && end < seededCount && end > cursor && seeded[end - 1]?.key === seeded[end]?.key) {
+      switch (ruleSet.tie_policy) {
         case 'fis':
         case 'extend_group':
-          while (end < n && seeded[end]?.key === seeded[end - 1]?.key) end++
+          while (end < seededCount && seeded[end]?.key === seeded[end - 1]?.key) end++
           extended = true
           break
         case 'reject':
-          throw new DrawInputError(`Athletes tie on the boundary of group ${gi + 1} at rank ${end}; the rule set says to reject.`, { 'rule_set.tie_policy': ['Tie at group boundary.'] })
+          throw new DrawInputError(`Athletes tie on the boundary of group ${groupIndex + 1} at rank ${end}; the rule set says to reject.`, { 'rule_set.tie_policy': ['Tie at group boundary.'] })
       }
     }
 

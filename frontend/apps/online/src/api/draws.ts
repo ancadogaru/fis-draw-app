@@ -37,9 +37,9 @@ export async function createDrawWithDice(body: NewDrawRequest, entry: DiceFallba
 
 export interface OfflineImport { exportFile: File; protocol: File | null; supersedeReason: string }
 
-export async function importOfflineDraw(i: OfflineImport): Promise<Created> {
+export async function importOfflineDraw(upload: OfflineImport): Promise<Created> {
   const form = new FormData()
-  form.append('export', i.exportFile)
-  if (i.protocol) form.append('protocol', i.protocol)
-  return (await apiClient.post<Created>(ApiPath.OfflineDraws, { form, query: { supersede_reason: i.supersedeReason } })).data
+  form.append('export', upload.exportFile)
+  if (upload.protocol) form.append('protocol', upload.protocol)
+  return (await apiClient.post<Created>(ApiPath.OfflineDraws, { form, query: { supersede_reason: upload.supersedeReason } })).data
 }

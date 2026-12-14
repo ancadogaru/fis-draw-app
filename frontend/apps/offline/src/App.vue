@@ -10,18 +10,18 @@ import NewDrawView from './views/NewDrawView.vue'
 
 const store = createDrawSessionStore(browserSessionRepository())
 provide(DRAW_SESSION, store)
-const { session: s, loaded } = store
+const { session, loaded } = store
 
 onMounted(store.init)
 </script>
 
 <template>
   <AppHeader title="FIS start order draw">
-    <button class="link" :class="{ active: !isProtocolPhase(s.phase) }" @click="store.newDraw">New draw</button>
+    <button class="link" :class="{ active: !isProtocolPhase(session.phase) }" @click="store.newDraw">New draw</button>
     <template #right><span class="muted">Offline backup v{{ APP_VERSION }} · works without internet · autosaved</span></template>
   </AppHeader>
   <main v-if="loaded">
-    <DrawView v-if="isProtocolPhase(s.phase)" />
+    <DrawView v-if="isProtocolPhase(session.phase)" />
     <NewDrawView v-else />
   </main>
 </template>

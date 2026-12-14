@@ -48,12 +48,12 @@ class EloquentAthleteRepositoryTest extends TestCase
 
     public function test_save_seeding_updates_the_same_list_entry(): void
     {
-        $a = $this->save('1', 'M');
+        $athlete = $this->save('1', 'M');
         $key = ['type' => 'fis_points', 'discipline' => 'GS', 'list_name' => 'L1'];
-        $this->athletes->saveSeeding($a, $key, ['value' => 10, 'valid_from' => '2026-07-01', 'source' => 'fixture']);
-        $this->athletes->saveSeeding($a, $key, ['value' => 12, 'valid_from' => '2026-07-01', 'source' => 'fixture']);
+        $this->athletes->saveSeeding($athlete, $key, ['value' => 10, 'valid_from' => '2026-07-01', 'source' => 'fixture']);
+        $this->athletes->saveSeeding($athlete, $key, ['value' => 12, 'valid_from' => '2026-07-01', 'source' => 'fixture']);
 
-        $this->assertSame(1, $a->seedings()->count());
-        $this->assertEquals(12, $a->seedings()->first()->value);
+        $this->assertSame(1, $athlete->seedings()->count());
+        $this->assertEquals(12, $athlete->seedings()->first()->value);
     }
 }

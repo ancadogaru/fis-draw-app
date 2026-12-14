@@ -8,7 +8,7 @@ import { errorMessage, localDateTime } from '../utils/format'
 const ops = ref<OperationsReport | null>(null)
 const error = ref('')
 onMounted(async () => {
-  try { ops.value = await getOperations() } catch (e) { error.value = errorMessage(e) }
+  try { ops.value = await getOperations() } catch (failure) { error.value = errorMessage(failure) }
 })
 </script>
 
@@ -28,9 +28,9 @@ onMounted(async () => {
       <h2>Incidents</h2>
       <table>
         <thead><tr><th>Monitor</th><th>Severity</th><th>Opened</th><th>Resolved</th><th>Last error</th></tr></thead>
-        <tbody><tr v-for="i in ops.incidents" :key="i.id">
-          <td>{{ i.monitor.name }}</td><td>{{ i.severity }}</td><td>{{ localDateTime(i.opened_at) }}</td>
-          <td>{{ i.resolved_at ? localDateTime(i.resolved_at) : 'open' }}</td><td>{{ i.last_error }}</td>
+        <tbody><tr v-for="incident in ops.incidents" :key="incident.id">
+          <td>{{ incident.monitor.name }}</td><td>{{ incident.severity }}</td><td>{{ localDateTime(incident.opened_at) }}</td>
+          <td>{{ incident.resolved_at ? localDateTime(incident.resolved_at) : 'open' }}</td><td>{{ incident.last_error }}</td>
         </tr><tr v-if="!ops.incidents.length"><td colspan="5" class="muted">None.</td></tr></tbody>
       </table>
     </section>
@@ -38,8 +38,8 @@ onMounted(async () => {
       <h2>Failed draw attempts</h2>
       <table>
         <thead><tr><th>When</th><th>Stage</th><th>Mode</th><th>Message</th></tr></thead>
-        <tbody><tr v-for="f in ops.draw_failures" :key="f.id">
-          <td>{{ localDateTime(f.occurred_at) }}</td><td>{{ f.stage }}</td><td>{{ f.mode }}</td><td>{{ f.message }}</td>
+        <tbody><tr v-for="failure in ops.draw_failures" :key="failure.id">
+          <td>{{ localDateTime(failure.occurred_at) }}</td><td>{{ failure.stage }}</td><td>{{ failure.mode }}</td><td>{{ failure.message }}</td>
         </tr><tr v-if="!ops.draw_failures.length"><td colspan="4" class="muted">None.</td></tr></tbody>
       </table>
     </section>

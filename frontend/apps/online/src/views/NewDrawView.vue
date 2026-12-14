@@ -42,7 +42,7 @@ const dice = ref('')
 const diceAgain = ref('')
 const witnesses = ref('')
 const diceReason = ref('')
-const witnessList = computed(() => witnesses.value.split('\n').map((w) => w.trim()).filter(Boolean))
+const witnessList = computed(() => witnesses.value.split('\n').map((witness) => witness.trim()).filter(Boolean))
 const diceRolls = computed(() => normalizeDice(dice.value))
 const diceReady = computed(() => !!diceOffer.value && isValidDice(diceRolls.value, diceOffer.value.offer.dice_rolls, diceOffer.value.offer.dice_faces)
   && diceRolls.value === normalizeDice(diceAgain.value)
@@ -54,7 +54,7 @@ onMounted(async () => {
 })
 
 async function loadExampleAthletes() {
-  athletes.value = (await listAthletes()).map(({ gender, sector, ...a }) => a)
+  athletes.value = (await listAthletes()).map(({ gender, sector, ...athlete }) => athlete)
   csvErrors.value = []
 }
 
@@ -66,9 +66,9 @@ function useCsv(text: string) {
 
 const ruleSetOptions = computed<RuleSetOption[]>(() => [
   { value: NO_RULE_SET, label: DEFAULT_RULE_SET_LABEL },
-  ...ruleSets.value.map((r) => ({ value: r.id, label: `${r.name} (v${r.version})` })),
+  ...ruleSets.value.map((ruleSetVersion) => ({ value: ruleSetVersion.id, label: `${ruleSetVersion.name} (v${ruleSetVersion.version})` })),
 ])
-const selectedRuleSet = computed(() => ruleSets.value.find((r) => r.id === ruleSetId.value))
+const selectedRuleSet = computed(() => ruleSets.value.find((ruleSetVersion) => ruleSetVersion.id === ruleSetId.value))
 const resolved = computed<ResolvedRuleSet | null>(() => {
   try { return resolveRuleSet(selectedRuleSet.value?.definition as never) } catch { return null }
 })
@@ -80,34 +80,34 @@ const preflight = computed(() => dryRun(athletes.value as unknown as AthleteInpu
 const warnings = computed(() => startListWarnings(athletes.value as never))
 
 function body(): NewDrawRequest {
-  const c = Object.fromEntries(Object.entries(competition.value).filter(([, v]) => v !== ''))
+  const competitionFields = Object.fromEntries(Object.entries(competition.value).filter(([, value]) => value !== ''))
   return {
     athletes: athletes.value,
     mode: mode.value,
-    ...(Object.keys(c).length ? { competition: c } : {}),
+    ...(Object.keys(competitionFields).length ? { competition: competitionFields } : {}),
     ...(ruleSetId.value !== NO_RULE_SET ? { rule_set_id: Number(ruleSetId.value) } : {}),
   }
 }
 
-async function send(p: PendingRequest) {
+async function send(request: PendingRequest) {
   pressedAt.value = new Date().toISOString()
   busy.value = true
   error.value = ''
   try {
-    const { id } = await createDraw(p.body as NewDrawRequest, p.key)
-    forget(p.key)
+    const { id } = await createDraw(request.body as NewDrawRequest, request.key)
+    forget(request.key)
     router.push(RoutePath.draw(id))
-  } catch (e) {
-    if (e instanceof ApiError && e.unknownOutcome) {
+  } catch (failure) {
+    if (failure instanceof ApiError && failure.unknownOutcome) {
       error.value = UNKNOWN_OUTCOME
       pending.value = loadPending()
     } else {
-      forget(p.key)
+      forget(request.key)
       pending.value = loadPending()
-      error.value = errorMessage(e)
+      error.value = errorMessage(failure)
       pressedAt.value = null // nothing was drawn: the clock runs again
-      const offer = e instanceof ApiError ? (e.body.dice_fallback as DiceFallbackOffer | undefined) : undefined
-      if (offer) diceOffer.value = { offer, body: p.body as NewDrawRequest }
+      const offer = failure instanceof ApiError ? (failure.body.dice_fallback as DiceFallbackOffer | undefined) : undefined
+      if (offer) diceOffer.value = { offer, body: request.body as NewDrawRequest }
     }
   } finally {
     busy.value = false
@@ -124,8 +124,8 @@ async function drawWithDice() {
       failure_id: offer.failure_id, dice: diceRolls.value, witnesses: witnessList.value, reason: diceReason.value.trim(),
     })
     router.push(RoutePath.draw(id))
-  } catch (e) {
-    error.value = e instanceof ApiError && e.unknownOutcome ? DICE_UNKNOWN_OUTCOME : errorMessage(e)
+  } catch (failure) {
+    error.value = failure instanceof ApiError && failure.unknownOutcome ? DICE_UNKNOWN_OUTCOME : errorMessage(failure)
   } finally {
     busy.value = false
   }
@@ -133,15 +133,15 @@ async function drawWithDice() {
 
 function submit() {
   diceOffer.value = null
-  const p: PendingRequest = {
+  const request: PendingRequest = {
     key: newIdempotencyKey(),
     path: ApiPath.Draws,
     body: body(),
     startedAt: new Date().toISOString(),
     label: `Draw: ${competition.value.name || athletes.value.length + ' athletes'}`,
   }
-  remember(p)
-  send(p)
+  remember(request)
+  send(request)
 }
 </script>
 
@@ -155,11 +155,11 @@ function submit() {
     rule set to shuffle each group. The draw page shows the drand number used, so anyone can check it on drand and recompute the same order.
   </p>
 
-  <section v-for="p in pending" :key="p.key" class="card notice warn">
-    <strong>Unfinished request:</strong> {{ p.label }}, started {{ new Date(p.startedAt).toLocaleString() }}.
+  <section v-for="request in pending" :key="request.key" class="card notice warn">
+    <strong>Unfinished request:</strong> {{ request.label }}, started {{ new Date(request.startedAt).toLocaleString() }}.
     The answer never arrived. Resend it with the same key: if it was stored, you get the stored result, never a second draw.
-    <p><button :disabled="busy" @click="send(p)">Resend</button>
-      <button class="secondary" @click="forget(p.key); pending = loadPending()">Discard</button></p>
+    <p><button :disabled="busy" @click="send(request)">Resend</button>
+      <button class="secondary" @click="forget(request.key); pending = loadPending()">Discard</button></p>
   </section>
 
   <CompetitionCard v-model:competition="competition" v-model:mode="mode" v-model:rule-set="ruleSetId"

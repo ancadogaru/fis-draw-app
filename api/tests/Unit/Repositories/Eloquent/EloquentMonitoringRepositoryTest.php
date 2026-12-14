@@ -57,9 +57,9 @@ class EloquentMonitoringRepositoryTest extends TestCase
 
     public function test_monitors_save_and_find(): void
     {
-        $m = $this->monitoring->findMonitorForUpdate($this->monitor->id);
-        $m->state = HealthState::Failing;
-        $this->monitoring->saveMonitor($m);
+        $lockedMonitor = $this->monitoring->findMonitorForUpdate($this->monitor->id);
+        $lockedMonitor->state = HealthState::Failing;
+        $this->monitoring->saveMonitor($lockedMonitor);
 
         $this->assertSame(HealthState::Failing, $this->monitoring->findMonitor($this->monitor->id)->state);
         $this->assertSame([MonitorKey::Database], $this->monitoring->monitors()->pluck('key')->all());
@@ -67,8 +67,8 @@ class EloquentMonitoringRepositoryTest extends TestCase
 
     public function test_update_incident_and_latest_incidents(): void
     {
-        $i = $this->incident(true);
-        $this->monitoring->updateIncident($i, ['open_flag' => null, 'resolved_at' => now()]);
+        $incident = $this->incident(true);
+        $this->monitoring->updateIncident($incident, ['open_flag' => null, 'resolved_at' => now()]);
 
         $latest = $this->monitoring->latestIncidents(10);
         $this->assertNull($latest->first()->open_flag);
@@ -77,10 +77,10 @@ class EloquentMonitoringRepositoryTest extends TestCase
 
     public function test_a_notification_is_queued_once_and_claimed_once(): void
     {
-        $r = AlertRecipient::create(['name' => 'Ops', 'email' => 'ops@x.test', 'channels' => [AlertChannel::Email], 'active' => true]);
+        $recipient = AlertRecipient::create(['name' => 'Ops', 'email' => 'ops@x.test', 'channels' => [AlertChannel::Email], 'active' => true]);
         AlertRecipient::create(['name' => 'Old', 'email' => 'old@x.test', 'channels' => [AlertChannel::Email], 'active' => false]);
-        $i = $this->incident(true);
-        $row = ['incident_id' => $i->id, 'recipient_id' => $r->id, 'channel' => AlertChannel::Email, 'kind' => NotificationKind::Opened];
+        $incident = $this->incident(true);
+        $row = ['incident_id' => $incident->id, 'recipient_id' => $recipient->id, 'channel' => AlertChannel::Email, 'kind' => NotificationKind::Opened];
 
         $this->monitoring->queueNotification($row);
         $this->monitoring->queueNotification($row);

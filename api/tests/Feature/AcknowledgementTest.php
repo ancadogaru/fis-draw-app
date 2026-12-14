@@ -26,14 +26,14 @@ class AcknowledgementTest extends TestCase
     /** @var array<string, mixed> */
     private array $competition = ['name' => 'Example GS', 'codex' => '0042', 'date' => '2027-01-09'];
 
-    private User $td;
+    private User $delegate;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->fakeDrand();
-        $this->td = $this->official();
-        Sanctum::actingAs($this->td);
+        $this->delegate = $this->official();
+        Sanctum::actingAs($this->delegate);
     }
 
     private function onlineDraw(): string
@@ -56,9 +56,9 @@ class AcknowledgementTest extends TestCase
         $this->getJson("/draws/$id/verify")->assertNotFound();
         $this->getJson('/draws')->assertOk()->assertJsonCount(0, 'data');
 
-        Sanctum::actingAs($this->td);
+        Sanctum::actingAs($this->delegate);
         $this->postJson("/draws/$id/acknowledge")->assertOk()->assertJsonPath('acknowledged', true);
-        $this->assertDatabaseHas('audit_events', ['action' => 'draw.acknowledged', 'subject_id' => $id, 'actor_id' => $this->td->id]);
+        $this->assertDatabaseHas('audit_events', ['action' => 'draw.acknowledged', 'subject_id' => $id, 'actor_id' => $this->delegate->id]);
 
         $this->asAnonymous();
         $this->getJson("/draws/$id")->assertOk()->assertJsonPath('acknowledged', true);
@@ -102,7 +102,7 @@ class AcknowledgementTest extends TestCase
         $this->assertSame(DrawStatus::Superseded, $old->status);
         $this->assertSame(OfflineImportService::CONNECTION_LOST, Draw::findOrFail($offline)->supersede_reason);
         $this->assertDatabaseHas('audit_events', ['action' => 'draw.offline_imported', 'subject_id' => $offline]);
-        Event::assertDispatched(MessageSent::class, fn ($e) => str_contains($e->message->getSubject(), 'Online draw replaced by an offline draw'));
+        Event::assertDispatched(MessageSent::class, fn ($event) => str_contains($event->message->getSubject(), 'Online draw replaced by an offline draw'));
 
         // The replaced draw is not hidden: it stays public, marked superseded, and links to the official one.
         $this->asAnonymous();
@@ -110,7 +110,7 @@ class AcknowledgementTest extends TestCase
         $this->getJson("/draws/$online/verify")->assertOk()->assertJsonPath('verified', true);
 
         // And it can no longer be confirmed.
-        Sanctum::actingAs($this->td);
+        Sanctum::actingAs($this->delegate);
         $this->postJson("/draws/$online/acknowledge")->assertStatus(409);
     }
 
@@ -152,7 +152,7 @@ class AcknowledgementTest extends TestCase
     {
         $this->postJson('/draws/offline', $this->buildOfflineExport())->assertCreated()->assertJsonPath('acknowledged', true);
 
-        $athletes = array_map(fn ($a, $i) => $a + ['start_order' => $i + 1], $this->athletes(3), range(0, 2));
+        $athletes = array_map(fn ($athlete, $index) => $athlete + ['start_order' => $index + 1], $this->athletes(3), range(0, 2));
         $this->postJson('/draws/manual', ['athletes' => $athletes, 'method' => 'Numbered tokens from a bag', 'drawn_at' => '2027-01-09T09:10:00Z'])
             ->assertCreated()->assertJsonPath('acknowledged', true);
 

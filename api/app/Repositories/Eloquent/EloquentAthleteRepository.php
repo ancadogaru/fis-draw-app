@@ -11,8 +11,8 @@ class EloquentAthleteRepository implements AthleteRepository
     public function search(array $filters, int $limit): Collection
     {
         return Athlete::with('seedings')
-            ->when($filters['sector'] ?? null, fn ($q, $v) => $q->where('sector', $v))
-            ->when($filters['gender'] ?? null, fn ($q, $v) => $q->where('gender', $v))
+            ->when($filters['sector'] ?? null, fn ($query, $value) => $query->where('sector', $value))
+            ->when($filters['gender'] ?? null, fn ($query, $value) => $query->where('gender', $value))
             ->limit($limit)
             ->get();
     }

@@ -86,8 +86,8 @@ describe('draw session store, the file and errors', () => {
   it('needs the store provided by the app', () => {
     expect(() => mount({ setup: () => useDrawSession(), render: () => null })).toThrow('useDrawSession() needs the store provided by App.vue.')
     const { store } = drawnStore()
-    const w = mount({ setup: () => ({ s: useDrawSession() }), render: () => null }, { global: { provide: { [DRAW_SESSION as symbol]: store } } })
-    expect((w.vm as unknown as { s: unknown }).s).toBe(store)
+    const wrapper = mount({ setup: () => ({ s: useDrawSession() }), render: () => null }, { global: { provide: { [DRAW_SESSION as symbol]: store } } })
+    expect((wrapper.vm as unknown as { s: unknown }).s).toBe(store)
   })
 })
 
@@ -123,15 +123,15 @@ describe('the draw file', () => {
   }
 
   it('names the file after the codex, without unsafe characters', async () => {
-    const e = await exported({ name: '', codex: '../00 42' })
-    expect(exportFileName(e)).toBe(`0042-${e.laptop_draw_time.slice(0, 10)}-${e.export_hash.slice(0, 8)}.fisdraw.json`)
+    const file = await exported({ name: '', codex: '../00 42' })
+    expect(exportFileName(file)).toBe(`0042-${file.laptop_draw_time.slice(0, 10)}-${file.export_hash.slice(0, 8)}.fisdraw.json`)
   })
 
   it('leaves an empty competition out, and names the file "draw"', async () => {
-    const e = await exported({ name: '', codex: '' })
-    expect(e.competition).toBeNull()
-    expect(exportFileName(e)).toMatch(/^draw-/)
-    expect(protocolCode(e).split('|')).toEqual(['fis-draw-offline/2', '', e.laptop_draw_time, e.seed, e.export_hash])
+    const file = await exported({ name: '', codex: '' })
+    expect(file.competition).toBeNull()
+    expect(exportFileName(file)).toMatch(/^draw-/)
+    expect(protocolCode(file).split('|')).toEqual(['fis-draw-offline/2', '', file.laptop_draw_time, file.seed, file.export_hash])
   })
 
   it('cannot be built before the draw', () => {
@@ -158,9 +158,9 @@ describe('rule set choices', () => {
   })
 
   it('lists every built-in rule set by name', () => {
-    const names = RULE_SETS.map((r) => r.name)
-    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
-    expect(RULE_SETS.every((r) => r.ruleSet.name === r.name)).toBe(true)
+    const names = RULE_SETS.map((builtIn) => builtIn.name)
+    expect(names).toEqual([...names].sort((name1, name2) => name1.localeCompare(name2)))
+    expect(RULE_SETS.every((builtIn) => builtIn.ruleSet.name === builtIn.name)).toBe(true)
   })
 })
 

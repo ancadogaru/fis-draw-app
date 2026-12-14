@@ -9,29 +9,29 @@ describe('PressClock', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2027, 0, 9, 10, 0, 0, 0)) // the device clock
     const serverTime = new Date(2027, 0, 9, 10, 0, 5, 0).toISOString() // the server is 5 s ahead
-    const w = mount(PressClock, { props: { serverTime, pressedAt: null } })
-    expect(w.find('.time').text()).toBe('10:00:05.000')
-    expect(w.find('.label').text()).toBe('Time of day')
+    const wrapper = mount(PressClock, { props: { serverTime, pressedAt: null } })
+    expect(wrapper.find('.time').text()).toBe('10:00:05.000')
+    expect(wrapper.find('.label').text()).toBe('Time of day')
 
     await vi.advanceTimersByTimeAsync(1302) // 42 ticks of 31 ms
-    expect(w.find('.time').text()).toBe('10:00:06.302')
+    expect(wrapper.find('.time').text()).toBe('10:00:06.302')
 
     const pressedAt = new Date(2027, 0, 9, 10, 0, 6, 420).toISOString()
-    await w.setProps({ pressedAt })
+    await wrapper.setProps({ pressedAt })
     await vi.advanceTimersByTimeAsync(2000)
-    expect(w.find('.time').text()).toBe('10:00:06.420')
-    expect(w.find('.label').text()).toBe('Button pressed at')
-    expect(w.text()).toContain('not part of the draw')
-    w.unmount()
+    expect(wrapper.find('.time').text()).toBe('10:00:06.420')
+    expect(wrapper.find('.label').text()).toBe('Button pressed at')
+    expect(wrapper.text()).toContain('not part of the draw')
+    wrapper.unmount()
   })
 
   it('runs on the device clock without a server, and names the clock', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2027, 0, 9, 10, 0, 0, 0))
-    const w = mount(PressClock, { props: { pressedAt: null, clock: 'laptop clock', large: true } })
-    expect(w.find('.time').text()).toBe('10:00:00.000')
-    expect(w.find('.label').text()).toBe('Time of day (laptop clock)')
-    expect(w.classes()).toContain('large')
-    w.unmount()
+    const wrapper = mount(PressClock, { props: { pressedAt: null, clock: 'laptop clock', large: true } })
+    expect(wrapper.find('.time').text()).toBe('10:00:00.000')
+    expect(wrapper.find('.label').text()).toBe('Time of day (laptop clock)')
+    expect(wrapper.classes()).toContain('large')
+    wrapper.unmount()
   })
 })

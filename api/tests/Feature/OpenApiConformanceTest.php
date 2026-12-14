@@ -63,8 +63,8 @@ class OpenApiConformanceTest extends TestCase
     /** @param  TestResponse<Response>  $response */
     private function assertMatchesSpec(string $path, string $method, TestResponse $response): void
     {
-        $f = new Psr17Factory;
-        $psr = (new PsrHttpFactory($f, $f, $f, $f))->createResponse($response->baseResponse);
+        $factory = new Psr17Factory;
+        $psr = (new PsrHttpFactory($factory, $factory, $factory, $factory))->createResponse($response->baseResponse);
         $this->validator->validate(new OperationAddress($path, $method), $psr);
         $this->addToAssertionCount(1);
     }

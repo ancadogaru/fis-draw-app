@@ -110,6 +110,7 @@ The frontend (pnpm workspace in `frontend/`) has its own type check and tests:
 cd frontend
 pnpm install
 pnpm -r typecheck
+pnpm lint          # ESLint: descriptive names (AI.md rule 7)
 pnpm -r test       # draw-core (with the shared test vectors), ui, online, offline
 ```
 

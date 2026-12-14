@@ -12,8 +12,8 @@ const ARCHIVE_PREFIX = 'archive:'
 export class SessionRepository {
   constructor(private readonly store: KeyValueStore<Session>) {}
 
-  async save(s: Session): Promise<void> {
-    await this.store.put(CURRENT_KEY, cloneSession(s))
+  async save(session: Session): Promise<void> {
+    await this.store.put(CURRENT_KEY, cloneSession(session))
   }
 
   async load(): Promise<Session | null> {
@@ -21,8 +21,8 @@ export class SessionRepository {
   }
 
   /** A finished draw is archived under its seed before a new one starts; nothing is deleted. */
-  async archive(s: Session): Promise<void> {
-    await this.store.put(`${ARCHIVE_PREFIX}${s.seed ?? s.start_list_hash ?? Date.now()}`, cloneSession(s))
+  async archive(session: Session): Promise<void> {
+    await this.store.put(`${ARCHIVE_PREFIX}${session.seed ?? session.start_list_hash ?? Date.now()}`, cloneSession(session))
     await this.store.delete(CURRENT_KEY)
   }
 }

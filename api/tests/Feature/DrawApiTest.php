@@ -63,12 +63,12 @@ class DrawApiTest extends TestCase
     {
         Sanctum::actingAs($this->official());
         $draw = $this->postJson('/draws', ['athletes' => $this->athletes(16)])->assertCreated()->json();
-        $e = $draw['evidence'];
+        $evidence = $draw['evidence'];
 
-        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], $e['external']['randomness'], $e['external']['round']);
-        $this->assertSame($seed, $e['seed']);
-        $this->assertSame($e['start_list_hash'], CanonicalJson::hash($e['start_list']));
-        $recomputed = (new DrawEngine)->draw($e['start_list'], $draw['rule_set'], $seed);
+        $seed = Seed::compute($evidence['start_list_hash'], $evidence['rule_set_hash'], $evidence['external']['randomness'], $evidence['external']['round']);
+        $this->assertSame($seed, $evidence['seed']);
+        $this->assertSame($evidence['start_list_hash'], CanonicalJson::hash($evidence['start_list']));
+        $recomputed = (new DrawEngine)->draw($evidence['start_list'], $draw['rule_set'], $seed);
         $this->assertSame(array_column($recomputed['results'], 'fis_code'), array_column($draw['athletes'], 'fis_code'));
     }
 
@@ -213,8 +213,8 @@ class DrawApiTest extends TestCase
             try {
                 $attempt();
                 $this->fail('The database allowed a change to a stored draw.');
-            } catch (QueryException $e) {
-                $this->assertStringContainsString('immutable', $e->getMessage());
+            } catch (QueryException $evidence) {
+                $this->assertStringContainsString('immutable', $evidence->getMessage());
             }
         }
     }

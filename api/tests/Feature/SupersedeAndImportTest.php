@@ -86,12 +86,12 @@ class SupersedeAndImportTest extends TestCase
     {
         Sanctum::actingAs($this->official());
         $cases = [
-            'Unknown tie policy coin_flip.' => fn (array $r) => ['tie_policy' => 'coin_flip'] + $r,
-            'Unknown seeding order sideways.' => fn (array $r) => ['seeding_order' => 'sideways'] + $r,
-            'The rule set is incomplete or not in its resolved form.' => function (array $r) {
-                unset($r['tie_policy']);
+            'Unknown tie policy coin_flip.' => fn (array $ruleSet) => ['tie_policy' => 'coin_flip'] + $ruleSet,
+            'Unknown seeding order sideways.' => fn (array $ruleSet) => ['seeding_order' => 'sideways'] + $ruleSet,
+            'The rule set is incomplete or not in its resolved form.' => function (array $ruleSet) {
+                unset($ruleSet['tie_policy']);
 
-                return $r;
+                return $ruleSet;
             },
         ];
         foreach ($cases as $message => $break) {
@@ -110,7 +110,7 @@ class SupersedeAndImportTest extends TestCase
     public function test_a_manual_draw_is_recorded_as_unverifiable(): void
     {
         Sanctum::actingAs($this->official());
-        $athletes = array_map(fn ($a, $i) => $a + ['start_order' => 5 - $i], $this->athletes(5), range(0, 4));
+        $athletes = array_map(fn ($athlete, $index) => $athlete + ['start_order' => 5 - $index], $this->athletes(5), range(0, 4));
         $draw = $this->postJson('/draws/manual', [
             'athletes' => $athletes, 'method' => 'Numbered tokens drawn from a bag by two witnesses',
             'drawn_at' => '2027-01-09T09:10:00+01:00', 'witnesses' => ['A. Witness'],

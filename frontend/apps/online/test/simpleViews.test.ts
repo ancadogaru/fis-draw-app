@@ -20,16 +20,16 @@ vi.mock('../src/api/auth', () => ({ login: api.login, logout: api.logout }))
 vi.mock('../src/api/operations', () => ({ getOperations: api.getOperations, listAuditEvents: api.listAuditEvents, listAuditActors: api.listAuditActors }))
 
 beforeEach(() => {
-  Object.values(api).forEach((f) => f.mockReset())
+  Object.values(api).forEach((mock) => mock.mockReset())
   signOut()
 })
 afterEach(() => signOut())
 
-async function mountAt(component: Component, at = '/', props: Record<string, unknown> = {}) {
-  const router = await testRouter(at)
-  const w: VueWrapper = mount(component, { props, global: { plugins: [router] } })
+async function mountAt(component: Component, path = '/', props: Record<string, unknown> = {}) {
+  const router = await testRouter(path)
+  const wrapper: VueWrapper = mount(component, { props, global: { plugins: [router] } })
   await flushPromises()
-  return { w, router }
+  return { w: wrapper, router }
 }
 
 describe('DrawListView', () => {
@@ -79,13 +79,13 @@ describe('DrawListView', () => {
 
 describe('DrawView', () => {
   it('shows the draw, its groups and its start order', async () => {
-    const d = sampleDraw()
-    api.getDraw.mockResolvedValue(d)
-    const { w } = await mountAt(DrawView, '/', { id: d.id })
-    expect(api.getDraw).toHaveBeenCalledWith(d.id)
+    const draw = sampleDraw()
+    api.getDraw.mockResolvedValue(draw)
+    const { w } = await mountAt(DrawView, '/', { id: draw.id })
+    expect(api.getDraw).toHaveBeenCalledWith(draw.id)
     expect(w.find('h1').text()).toBe("Men's Giant Slalom")
     expect(w.text()).toContain('Group 1: ranks 1–7')
-    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Start order', 'Check this draw', 'Evidence'])
+    expect(w.findAll('h2').map((heading) => heading.text())).toEqual(['Start order', 'Check this draw', 'Evidence'])
     expect(w.find('tbody tr').exists()).toBe(true)
   })
 
@@ -106,24 +106,24 @@ describe('DrawView', () => {
 
   it('lets the official confirm an unconfirmed draw', async () => {
     signIn('t', official, null)
-    const d = sampleDraw({ overrides: { acknowledged: false } })
-    api.getDraw.mockResolvedValue(d)
-    api.acknowledgeDraw.mockResolvedValue({ ...d, acknowledged: true })
-    const { w } = await mountAt(DrawView, '/', { id: d.id })
-    const confirm = w.findAll('button').find((b) => b.text().includes('confirm'))!
+    const draw = sampleDraw({ overrides: { acknowledged: false } })
+    api.getDraw.mockResolvedValue(draw)
+    api.acknowledgeDraw.mockResolvedValue({ ...draw, acknowledged: true })
+    const { w } = await mountAt(DrawView, '/', { id: draw.id })
+    const confirm = w.findAll('button').find((found) => found.text().includes('confirm'))!
     await confirm.trigger('click')
     await flushPromises()
-    expect(api.acknowledgeDraw).toHaveBeenCalledWith(d.id)
+    expect(api.acknowledgeDraw).toHaveBeenCalledWith(draw.id)
     expect(w.text()).not.toContain('Not confirmed yet.')
   })
 
   it('reloads and shows the error when confirming fails', async () => {
     signIn('t', official, null)
-    const d = sampleDraw({ overrides: { acknowledged: false } })
-    api.getDraw.mockResolvedValue(d)
+    const draw = sampleDraw({ overrides: { acknowledged: false } })
+    api.getDraw.mockResolvedValue(draw)
     api.acknowledgeDraw.mockRejectedValue(new ApiError(403, 'Only the official who drew may confirm.'))
-    const { w } = await mountAt(DrawView, '/', { id: d.id })
-    await w.findAll('button').find((b) => b.text().includes('confirm'))!.trigger('click')
+    const { w } = await mountAt(DrawView, '/', { id: draw.id })
+    await w.findAll('button').find((found) => found.text().includes('confirm'))!.trigger('click')
     await flushPromises()
     expect(api.getDraw).toHaveBeenCalledTimes(2)
     expect(w.text()).toContain('Not confirmed yet.')
@@ -132,14 +132,14 @@ describe('DrawView', () => {
   it('does not offer to confirm to someone who is not signed in', async () => {
     api.getDraw.mockResolvedValue(sampleDraw({ overrides: { acknowledged: false } }))
     const { w } = await mountAt(DrawView, '/', { id: 'x' })
-    expect(w.findAll('button').some((b) => b.text().includes('confirm'))).toBe(false)
+    expect(w.findAll('button').some((found) => found.text().includes('confirm'))).toBe(false)
   })
 
   it('prints, and loads again when the id changes', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
     api.getDraw.mockResolvedValue(sampleDraw())
     const { w } = await mountAt(DrawView, '/', { id: 'a' })
-    await w.findAll('button').find((b) => b.text() === 'Print')!.trigger('click')
+    await w.findAll('button').find((found) => found.text() === 'Print')!.trigger('click')
     expect(print).toHaveBeenCalledOnce()
     await w.setProps({ id: 'b' })
     await flushPromises()
@@ -148,10 +148,10 @@ describe('DrawView', () => {
 })
 
 describe('LoginView', () => {
-  async function fill(w: VueWrapper) {
-    await w.find('#email').setValue('td@example.org')
-    await w.find('#password').setValue('secret')
-    await w.find('form').trigger('submit')
+  async function fill(wrapper: VueWrapper) {
+    await wrapper.find('#email').setValue('td@example.org')
+    await wrapper.find('#password').setValue('secret')
+    await wrapper.find('form').trigger('submit')
     await flushPromises()
   }
 
@@ -219,7 +219,7 @@ describe('OperationsView', () => {
     api.getOperations.mockResolvedValue({ ...report, incidents: [], draw_failures: [], audit: { events: 5, head: null, first_broken_row: 4 } })
     const { w } = await mountAt(OperationsView)
     expect(w.find('.pill.bad').text()).toBe('chain broken at row 4')
-    expect(w.findAll('td.muted').map((t) => t.text())).toEqual(['No events.', 'None.', 'None.'])
+    expect(w.findAll('td.muted').map((cell) => cell.text())).toEqual(['No events.', 'None.', 'None.'])
   })
 
   it('shows a load error', async () => {

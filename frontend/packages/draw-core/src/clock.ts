@@ -7,7 +7,7 @@ const MS_DIGITS = 3
 const TWO = 2
 
 /** HH:MM:SS.mmm in the device's local time zone. */
-export function clockTime(d: Date): string {
-  const pad = (n: number, width: number = TWO) => String(n).padStart(width, '0')
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), MS_DIGITS)}`
+export function clockTime(date: Date): string {
+  const pad = (part: number, width: number = TWO) => String(part).padStart(width, '0')
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), MS_DIGITS)}`
 }

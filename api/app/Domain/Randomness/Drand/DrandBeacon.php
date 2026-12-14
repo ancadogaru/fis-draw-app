@@ -27,9 +27,9 @@ final class DrandBeacon implements RandomnessBeacon
 
     public static function fromConfig(): self
     {
-        $c = config('draw.drand');
+        $config = config('draw.drand');
 
-        return new self(app(Http::class), $c['relays'], $c['chain_hash'], $c['genesis_time'], $c['period']);
+        return new self(app(Http::class), $config['relays'], $config['chain_hash'], $config['genesis_time'], $config['period']);
     }
 
     public function name(): string
@@ -68,9 +68,9 @@ final class DrandBeacon implements RandomnessBeacon
         while (true) {
             try {
                 return $this->round($round);
-            } catch (BeaconUnavailable $e) {
+            } catch (BeaconUnavailable $exception) {
                 if (time() >= $deadline) {
-                    throw $e;
+                    throw $exception;
                 }
                 usleep(500_000);
             }
@@ -99,8 +99,8 @@ final class DrandBeacon implements RandomnessBeacon
                     }
 
                     return $round;
-                } catch (Throwable $e) {
-                    $errors[] = "$relay: ".$e->getMessage();
+                } catch (Throwable $exception) {
+                    $errors[] = "$relay: ".$exception->getMessage();
                 }
             }
             if ($attempt < 2) {

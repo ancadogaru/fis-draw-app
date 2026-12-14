@@ -20,19 +20,19 @@ class HealthController extends Controller
     }
 
     /** Everything a draw needs is reachable. Used by the load balancer and the external uptime monitor. */
-    public function ready(Database $db): JsonResponse
+    public function ready(Database $database): JsonResponse
     {
         $checks = [];
         try {
-            $db->ping();
+            $database->ping();
             $checks[MonitorKey::Database->value] = HealthState::Ok;
         } catch (Throwable) {
             $checks[MonitorKey::Database->value] = HealthState::Failing;
         }
         $checks[self::STORAGE] = HealthState::of(is_writable(storage_path('app')));
 
-        $ok = ! in_array(HealthState::Failing, $checks, true);
+        $healthy = ! in_array(HealthState::Failing, $checks, true);
 
-        return response()->json(['status' => HealthState::of($ok), 'checks' => $checks], $ok ? Response::HTTP_OK : Response::HTTP_SERVICE_UNAVAILABLE);
+        return response()->json(['status' => HealthState::of($healthy), 'checks' => $checks], $healthy ? Response::HTTP_OK : Response::HTTP_SERVICE_UNAVAILABLE);
     }
 }

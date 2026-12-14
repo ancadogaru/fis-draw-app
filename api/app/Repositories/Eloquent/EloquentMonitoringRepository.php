@@ -65,7 +65,7 @@ class EloquentMonitoringRepository implements MonitoringRepository
     public function queueNotification(array $row): void
     {
         // insertOrIgnore + the unique index: a duplicate is silently impossible.
-        AlertNotification::insertOrIgnore(array_map(fn ($v) => $v instanceof BackedEnum ? $v->value : $v, $row)
+        AlertNotification::insertOrIgnore(array_map(fn ($value) => $value instanceof BackedEnum ? $value->value : $value, $row)
             + ['status' => NotificationStatus::Queued->value, 'created_at' => now(), 'updated_at' => now()]);
     }
 

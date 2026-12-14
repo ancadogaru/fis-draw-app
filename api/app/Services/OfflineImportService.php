@@ -153,66 +153,66 @@ class OfflineImportService
     }
 
     /**
-     * @param  array<string, mixed>  $e
+     * @param  array<string, mixed>  $export
      * @return list<string> every reason the file does not verify
      */
-    public function check(array $e): array
+    public function check(array $export): array
     {
         $required = ['format', 'mode', 'start_list', 'rule_set', 'start_list_hash', 'rule_set_hash',
             'dice', 'seed', 'algorithm', 'results', 'laptop_draw_time', 'event_log', 'export_hash'];
-        $missing = array_values(array_diff($required, array_keys($e)));
+        $missing = array_values(array_diff($required, array_keys($export)));
         if ($missing !== []) {
             return ['Missing fields: '.implode(', ', $missing)];
         }
-        if ($e['format'] !== self::FORMAT) {
-            return ["Unknown format {$e['format']}; expected ".self::FORMAT];
+        if ($export['format'] !== self::FORMAT) {
+            return ["Unknown format {$export['format']}; expected ".self::FORMAT];
         }
-        if ($e['algorithm'] !== DrawEngine::ALGORITHM) {
-            return ["Unknown algorithm {$e['algorithm']}"];
+        if ($export['algorithm'] !== DrawEngine::ALGORITHM) {
+            return ["Unknown algorithm {$export['algorithm']}"];
         }
-        if (! DrawMode::tryFrom((string) $e['mode']) || ! Dice::isValid((string) $e['dice'])) {
+        if (! DrawMode::tryFrom((string) $export['mode']) || ! Dice::isValid((string) $export['dice'])) {
             return ['mode must be one of '.implode(', ', DrawMode::values()).', and dice exactly '.Dice::ROLLS.' rolls, each 1 to '.Dice::FACES];
         }
-        foreach (['start_list_hash', 'rule_set_hash', 'seed', 'export_hash'] as $k) {
-            if (! is_string($e[$k]) || ! preg_match('/^[0-9a-f]{64}$/', $e[$k])) {
-                return ["$k must be 64 lowercase hex characters"];
+        foreach (['start_list_hash', 'rule_set_hash', 'seed', 'export_hash'] as $field) {
+            if (! is_string($export[$field]) || ! preg_match('/^[0-9a-f]{64}$/', $export[$field])) {
+                return ["$field must be 64 lowercase hex characters"];
             }
         }
 
         $errors = [];
         try {
-            $withoutHash = $e;
+            $withoutHash = $export;
             unset($withoutHash['export_hash']);
-            if (CanonicalJson::hash($withoutHash) !== $e['export_hash']) {
+            if (CanonicalJson::hash($withoutHash) !== $export['export_hash']) {
                 $errors[] = 'export_hash does not match the file: it was changed after export';
             }
-        } catch (\InvalidArgumentException $ex) {
-            $errors[] = 'The file contains values that cannot be canonicalised: '.$ex->getMessage();
+        } catch (\InvalidArgumentException $exception) {
+            $errors[] = 'The file contains values that cannot be canonicalised: '.$exception->getMessage();
         }
 
-        if (StartList::normalize($e['start_list']) !== $e['start_list']) {
+        if (StartList::normalize($export['start_list']) !== $export['start_list']) {
             $errors[] = 'start_list is not in canonical form';
         }
-        if (StartList::hash($e['start_list']) !== $e['start_list_hash']) {
+        if (StartList::hash($export['start_list']) !== $export['start_list_hash']) {
             $errors[] = 'start_list_hash does not match the start list';
         }
-        if (CanonicalJson::hash($e['rule_set']) !== $e['rule_set_hash']) {
+        if (CanonicalJson::hash($export['rule_set']) !== $export['rule_set_hash']) {
             $errors[] = 'rule_set_hash does not match the rule set';
         }
-        $seed = Seed::compute($e['start_list_hash'], $e['rule_set_hash'], (new Dice((string) $e['dice']))->randomness(), Dice::ROUND);
-        if ($seed !== $e['seed']) {
+        $seed = Seed::compute($export['start_list_hash'], $export['rule_set_hash'], (new Dice((string) $export['dice']))->randomness(), Dice::ROUND);
+        if ($seed !== $export['seed']) {
             $errors[] = 'seed does not match the dice';
         }
         if ($errors === []) {
             try {
-                $drawn = $this->engine->draw($e['start_list'], $e['rule_set'], $seed);
-                $mine = array_map(fn ($r) => [$r['fis_code'], $r['start_order']], $drawn['results']);
-                $theirs = array_map(fn ($r) => [(string) $r['fis_code'], (int) $r['start_order']], $e['results']);
+                $drawn = $this->engine->draw($export['start_list'], $export['rule_set'], $seed);
+                $mine = array_map(fn ($result) => [$result['fis_code'], $result['start_order']], $drawn['results']);
+                $theirs = array_map(fn ($result) => [(string) $result['fis_code'], (int) $result['start_order']], $export['results']);
                 if ($mine !== $theirs) {
                     $errors[] = 'the start order in the file differs from the recomputed order';
                 }
-            } catch (DrawInputException $ex) {
-                $errors[] = $ex->getMessage();
+            } catch (DrawInputException $exception) {
+                $errors[] = $exception->getMessage();
             }
         }
 

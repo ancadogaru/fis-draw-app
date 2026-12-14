@@ -19,15 +19,15 @@ class EloquentDiceFallbackRepositoryTest extends TestCase
     public function test_create_find_and_mark_used_once(): void
     {
         $this->fakeDrand();
-        $td = $this->official();
+        $delegate = $this->official();
         $failureId = app(FailureRecorder::class)->record(FailureStage::Randomness, new RuntimeException('down'));
         $repo = new EloquentDiceFallbackRepository;
         $repo->create([
-            'failure_id' => $failureId, 'user_id' => $td->id, 'request_hash' => str_repeat('a', 64),
+            'failure_id' => $failureId, 'user_id' => $delegate->id, 'request_hash' => str_repeat('a', 64),
             'beacon' => 'drand', 'expires_at' => now()->addMinutes(15),
         ]);
         $input = ['athletes' => $this->athletes(4)];
-        $draw = app(DrawService::class)->create($input, $input, $td);
+        $draw = app(DrawService::class)->create($input, $input, $delegate);
 
         $this->assertSame('drand', $repo->find(strtoupper($failureId))->beacon);
         $this->assertNull($repo->find('01aaaaaaaaaaaaaaaaaaaaaaaa'));

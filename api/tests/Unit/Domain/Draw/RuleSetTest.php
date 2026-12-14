@@ -96,10 +96,10 @@ class RuleSetTest extends TestCase
         try {
             RuleSet::resolve($ruleSet, null);
             $this->fail('Expected a refusal.');
-        } catch (DrawInputException $e) {
-            $this->assertSame($message, $e->getMessage());
-            $this->assertArrayHasKey($field, $e->errors);
-            $this->assertStringStartsWith('Must be one of: ', $e->errors[$field][0]);
+        } catch (DrawInputException $exception) {
+            $this->assertSame($message, $exception->getMessage());
+            $this->assertArrayHasKey($field, $exception->errors);
+            $this->assertStringStartsWith('Must be one of: ', $exception->errors[$field][0]);
         }
     }
 
@@ -123,9 +123,9 @@ class RuleSetTest extends TestCase
         try {
             RuleSet::check($rules);
             $this->fail('Expected a refusal.');
-        } catch (DrawInputException $e) {
-            $this->assertSame('The rule set is incomplete or not in its resolved form.', $e->getMessage());
-            $this->assertSame(['Required.'], $e->errors["rule_set.$key"]);
+        } catch (DrawInputException $exception) {
+            $this->assertSame('The rule set is incomplete or not in its resolved form.', $exception->getMessage());
+            $this->assertSame(['Required.'], $exception->errors["rule_set.$key"]);
         }
     }
 
@@ -135,8 +135,8 @@ class RuleSetTest extends TestCase
         try {
             RuleSet::check(['tie_policy' => 'coin_flip'] + $rules);
             $this->fail('Expected a refusal.');
-        } catch (DrawInputException $e) {
-            $this->assertSame('Unknown tie policy coin_flip.', $e->getMessage());
+        } catch (DrawInputException $exception) {
+            $this->assertSame('Unknown tie policy coin_flip.', $exception->getMessage());
         }
 
         $this->expectExceptionObject(new DrawInputException('The rule set is incomplete or not in its resolved form.'));

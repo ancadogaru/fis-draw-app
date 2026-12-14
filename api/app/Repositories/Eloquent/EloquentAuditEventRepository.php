@@ -40,9 +40,9 @@ class EloquentAuditEventRepository implements AuditEventRepository
     public function paginate(?string $actor, int $perPage): LengthAwarePaginator
     {
         return AuditEvent::query()
-            ->when($actor !== null && $actor !== '', fn ($q) => $actor === AuditEventRepository::SYSTEM_ACTOR
-                ? $q->where(fn ($q) => $q->whereNull('actor_label')->orWhere('actor_label', AuditEventRepository::SYSTEM_ACTOR))
-                : $q->where('actor_label', $actor))
+            ->when($actor !== null && $actor !== '', fn ($query) => $actor === AuditEventRepository::SYSTEM_ACTOR
+                ? $query->where(fn ($query) => $query->whereNull('actor_label')->orWhere('actor_label', AuditEventRepository::SYSTEM_ACTOR))
+                : $query->where('actor_label', $actor))
             ->orderByDesc('id')
             ->paginate($perPage);
     }
@@ -53,7 +53,7 @@ class EloquentAuditEventRepository implements AuditEventRepository
             ->selectRaw('actor_label, count(*) as events')
             ->groupBy('actor_label')
             ->get()
-            ->groupBy(fn ($r) => $r->actor_label ?? AuditEventRepository::SYSTEM_ACTOR)
+            ->groupBy(fn ($event) => $event->actor_label ?? AuditEventRepository::SYSTEM_ACTOR)
             ->map(fn ($rows, $actor) => ['actor' => (string) $actor, 'events' => (int) $rows->sum('events')])
             ->sortBy('actor')
             ->values()

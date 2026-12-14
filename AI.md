@@ -44,6 +44,10 @@ Set by the project owner. Every change, by a person or an AI, is checked against
    (`frontend/packages/ui`) and the same draw engine (`frontend/packages/draw-core`). A change to a
    screen both apps show is made once, in the shared package; an app keeps only what is really its own
    (online: sign-in, drand, confirm; offline: lock and dice, save file).
+7. **Names say what they hold.** No one- or two-letter variables (`$a`, `$e`, `$rs`, `w`, `x`): an athlete is
+   `$athlete`, a caught exception `$exception`, a comparator's two sides `$athlete1` and `$athlete2`. `id` is the only
+   short name allowed; `_` marks a parameter that is not used. Enforced in PHP by
+   `tests/Conventions/DescriptiveNamesTest`, in the Python verifier by `tools/check_names.py`, and in TypeScript and Vue by ESLint's `id-length` rule (`pnpm lint`).
 
 ## Where the AI was wrong, or was overruled
 
@@ -69,6 +73,7 @@ Set by the project owner. Every change, by a person or an AI, is checked against
 | The offline TD typing the official (race) clock time after the press, with a reason when it was more than 60 s from the laptop clock | It confused testers and adds nothing to the draw: the time was never part of the seed | Owner review ("I don't understand this part... let's remove it") | Removed; the press time is the laptop clock, shown on a large running clock that stops at the press | Offline simplification commit |
 | The offline app with its own screens: three steps (start list, dice and press, protocol), a TD and witness form, a two-step tick-then-press control and a typed NEW to start over | Officials would have to learn two apps for the same job | Owner review ("I don't want an official to learn 2 apps"; "they should be almost identical in UI") | A shared `ui` package (header, competition and start list cards, notices, dice inputs, clock, START, start order card) used by both apps; the offline app now has the online New draw page plus the lock-and-dice card, the same START, and the online draw page with Save file in place of Confirm | Shared UI commit |
 | The draw engine trusting the rule set it is given: `SortOrder::from()` and `TiePolicy::from()` on values only the HTTP request validated | A rule set from an offline file (or a fixture file) with a missing or unknown seeding order, tie policy or group order crashed the import with a 500 instead of a clear refusal; fixtures were not checked at all for those fields | Owner review ("what if some of these values are not from enum or missing, how is the system behaving?"); a test reproduced the 500 | `RuleSet::resolve()` refuses every unknown value naming the field, `RuleSet::check()` refuses a rule set that is not in resolved form, and the engine runs it before drawing (422). The TypeScript `resolveRuleSet` does the same; tests in PHP and TypeScript | Rule set validation commit |
+| One- and two-letter variable names throughout the PHP and TypeScript code (`$a`, `$e`, `$x`/`$y` in comparators, `w` for a test wrapper) | The reader has to work out what each one holds | Owner review ("avoid var names like $a"; "use $athlete1 and $athlete2") | Every one renamed (about 900 places in PHP, 350 in TypeScript and Vue) with a scope-aware rename that refuses a name already in use; rule 7, a PHP convention test and ESLint `id-length` keep it that way | Descriptive names commit |
 
 ## Not yet verified
 

@@ -36,11 +36,11 @@ class AuditLoggerTest extends TestCase
     {
         $row = ['occurred_at' => '2026-12-12 10:00:00.000000', 'actor_id' => null, 'actor_label' => 'a', 'action' => 'x',
             'subject_type' => null, 'subject_id' => null, 'details' => ['p' => 1.5], 'request_id' => null];
-        $h = AuditLogger::hashRow('0', $row);
+        $hash = AuditLogger::hashRow('0', $row);
 
-        $this->assertNotSame($h, AuditLogger::hashRow('1', $row));
-        $this->assertNotSame($h, AuditLogger::hashRow('0', ['action' => 'y'] + $row));
-        $this->assertSame($h, AuditLogger::hashRow('0', ['details' => ['p' => '1.5']] + $row)); // floats are hashed as strings
+        $this->assertNotSame($hash, AuditLogger::hashRow('1', $row));
+        $this->assertNotSame($hash, AuditLogger::hashRow('0', ['action' => 'y'] + $row));
+        $this->assertSame($hash, AuditLogger::hashRow('0', ['details' => ['p' => '1.5']] + $row)); // floats are hashed as strings
     }
 
     public function test_verify_on_an_empty_log_is_intact(): void

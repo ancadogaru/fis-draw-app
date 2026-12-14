@@ -46,28 +46,28 @@ function known<T extends string>(allowed: readonly T[], data: Record<string, unk
 
 /** Same rules as App\Domain\Draw\RuleSet::resolve(); top-level groups win over ruleSet.groups. */
 export function resolveRuleSet(ruleSet?: RuleSetInput | null, groups?: GroupInput[] | null): ResolvedRuleSet {
-  const rs = (ruleSet ?? {}) as RuleSetInput & Record<string, unknown>
-  const field = known(SEEDING_TYPES, rs, 'seeding_field', 'fis_points')
-  const seedingOrder = known(SORT_ORDERS, rs, 'seeding_order', defaultOrder(field))
-  const tiePolicy = known(TIE_POLICIES, rs, 'tie_policy', 'fis')
-  const defs = groups ?? rs.groups ?? DEFAULT_GROUPS
+  const input = (ruleSet ?? {}) as RuleSetInput & Record<string, unknown>
+  const field = known(SEEDING_TYPES, input, 'seeding_field', 'fis_points')
+  const seedingOrder = known(SORT_ORDERS, input, 'seeding_order', defaultOrder(field))
+  const tiePolicy = known(TIE_POLICIES, input, 'tie_policy', 'fis')
+  const defs = groups ?? input.groups ?? DEFAULT_GROUPS
   const resolved: ResolvedGroup[] = []
   let expected: number | null = 1
-  defs.forEach((g, i) => {
-    const from = g.from ?? expected ?? 1
-    const to = g.to === undefined || g.to === null ? null : Math.trunc(g.to)
-    if (from !== expected) throw new DrawInputError('Groups must be contiguous and start at rank 1.', { [`groups.${i}.from`]: [`Expected ${expected}.`] })
-    if (to !== null && to < from) throw new DrawInputError('Group ends before it starts.', { [`groups.${i}.to`]: ['Must be >= from.'] })
-    if (to === null && i !== defs.length - 1) throw new DrawInputError('Only the last group may be open-ended.', { [`groups.${i}.to`]: ['Required.'] })
-    resolved.push({ from, to, order: known(GROUP_ORDERS, g as Record<string, unknown>, 'order', 'random', `groups.${i}.order`) })
-    expected = to === null ? null : to + 1
+  defs.forEach((group, index) => {
+    const from = group.from ?? expected ?? 1
+    const toRank = group.to === undefined || group.to === null ? null : Math.trunc(group.to)
+    if (from !== expected) throw new DrawInputError('Groups must be contiguous and start at rank 1.', { [`groups.${index}.from`]: [`Expected ${expected}.`] })
+    if (toRank !== null && toRank < from) throw new DrawInputError('Group ends before it starts.', { [`groups.${index}.to`]: ['Must be >= from.'] })
+    if (toRank === null && index !== defs.length - 1) throw new DrawInputError('Only the last group may be open-ended.', { [`groups.${index}.to`]: ['Required.'] })
+    resolved.push({ from, to: toRank, order: known(GROUP_ORDERS, group as Record<string, unknown>, 'order', 'random', `groups.${index}.order`) })
+    expected = toRank === null ? null : toRank + 1
   })
   const last = resolved[resolved.length - 1]
   if (!last || last.to !== null) resolved.push({ from: expected ?? 1, to: null, order: 'random' })
 
   return {
     version: 1,
-    name: rs.name ?? 'Request groups',
+    name: input.name ?? 'Request groups',
     seeding_field: field,
     seeding_order: seedingOrder,
     tie_policy: tiePolicy,

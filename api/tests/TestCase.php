@@ -43,15 +43,15 @@ abstract class TestCase extends BaseTestCase
     }
 
     /** @return list<array<string, mixed>> */
-    protected function athletes(int $n = 20): array
+    protected function athletes(int $count = 20): array
     {
-        return array_map(fn ($i) => [
-            'fis_code' => (string) (6540000 + $i),
-            'name' => "ATHLETE $i",
+        return array_map(fn ($index) => [
+            'fis_code' => (string) (6540000 + $index),
+            'name' => "ATHLETE $index",
             'birth_year' => 1998,
             'nation' => 'SUI',
-            'fis_points' => 10 + $i,
-        ], range(1, $n));
+            'fis_points' => 10 + $index,
+        ], range(1, $count));
     }
 
     /**
@@ -76,7 +76,7 @@ abstract class TestCase extends BaseTestCase
             'start_list' => $start, 'rule_set' => $rules, 'start_list_hash' => $slh, 'rule_set_hash' => $rsh,
             'dice' => $dice,
             'seed' => $seed, 'algorithm' => DrawEngine::ALGORITHM,
-            'results' => array_map(fn ($r) => ['fis_code' => $r['fis_code'], 'start_order' => $r['start_order'], 'group' => $r['group']], $drawn['results']),
+            'results' => array_map(fn ($result) => ['fis_code' => $result['fis_code'], 'start_order' => $result['start_order'], 'group' => $result['group']], $drawn['results']),
             'locked_at' => '2027-01-09T09:00:02.120+01:00',
             'laptop_draw_time' => '2027-01-09T10:05:46.311+01:00',
             'event_log' => [['at' => '2027-01-09T09:00:02.120+01:00', 'step' => 'locked', 'values' => []]],

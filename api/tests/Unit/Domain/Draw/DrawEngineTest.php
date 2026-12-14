@@ -22,7 +22,7 @@ class DrawEngineTest extends TestCase
     {
         $file = json_decode(file_get_contents(__DIR__.'/../../../../../spec/test-vectors.json'), true);
 
-        return array_combine(array_column($file['vectors'], 'name'), array_map(fn ($v) => [$v], $file['vectors']));
+        return array_combine(array_column($file['vectors'], 'name'), array_map(fn ($vector) => [$vector], $file['vectors']));
     }
 
     /** @param  array<string, mixed>  $vector */
@@ -37,20 +37,20 @@ class DrawEngineTest extends TestCase
     {
         $athletes = $this->athletes(25);
         $rules = RuleSet::resolve(null, null);
-        $a = (new DrawEngine)->draw(StartList::normalize($athletes), $rules, self::SEED);
-        $b = (new DrawEngine)->draw(StartList::normalize(array_reverse($athletes)), $rules, self::SEED);
-        $this->assertSame($a, $b);
+        $drawn = (new DrawEngine)->draw(StartList::normalize($athletes), $rules, self::SEED);
+        $drawnReversed = (new DrawEngine)->draw(StartList::normalize(array_reverse($athletes)), $rules, self::SEED);
+        $this->assertSame($drawn, $drawnReversed);
 
-        $c = (new DrawEngine)->draw(StartList::normalize($athletes), $rules, str_repeat('1', 64));
-        $this->assertNotSame(array_column($a['results'], 'fis_code'), array_column($c['results'], 'fis_code'));
+        $drawnOtherSeed = (new DrawEngine)->draw(StartList::normalize($athletes), $rules, str_repeat('1', 64));
+        $this->assertNotSame(array_column($drawn['results'], 'fis_code'), array_column($drawnOtherSeed['results'], 'fis_code'));
     }
 
     public function test_group_boundaries_are_respected(): void
     {
         $result = (new DrawEngine)->draw(StartList::normalize($this->athletes(25)), RuleSet::resolve(null, null), self::SEED);
-        foreach ($result['results'] as $r) {
-            $expectedGroup = $r['rank'] <= 7 ? 1 : ($r['rank'] <= 15 ? 2 : 3);
-            $this->assertSame($expectedGroup, $r['group'], "rank {$r['rank']}");
+        foreach ($result['results'] as $row) {
+            $expectedGroup = $row['rank'] <= 7 ? 1 : ($row['rank'] <= 15 ? 2 : 3);
+            $this->assertSame($expectedGroup, $row['group'], "rank {$row['rank']}");
         }
         $this->assertSame(range(1, 25), array_column($result['results'], 'start_order'));
         // Group 1 starts first: start orders 1-7 hold exactly ranks 1-7.
@@ -97,8 +97,8 @@ class DrawEngineTest extends TestCase
     public function test_desc_order_ranks_higher_values_first(): void
     {
         $athletes = $this->athletes(5);
-        foreach ($athletes as $i => $a) {
-            $athletes[$i]['wcsl_points'] = 100 * ($i + 1); // the last athlete has the most points
+        foreach ($athletes as $index => $athlete) {
+            $athletes[$index]['wcsl_points'] = 100 * ($index + 1); // the last athlete has the most points
         }
         $rules = RuleSet::resolve(['seeding_field' => 'wcsl_points'], [['from' => 1, 'to' => null, 'order' => 'by_seeding']]);
         $result = (new DrawEngine)->draw(StartList::normalize($athletes), $rules, self::SEED);
@@ -119,9 +119,9 @@ class DrawEngineTest extends TestCase
      *
      * @return list<array<string, mixed>>
      */
-    private function boundaryTie(int $n = 12): array
+    private function boundaryTie(int $size = 12): array
     {
-        $athletes = $this->athletes($n);
+        $athletes = $this->athletes($size);
         $athletes[6]['fis_points'] = $athletes[7]['fis_points'] = $athletes[8]['fis_points'] = 21;
 
         return $athletes;
@@ -130,7 +130,7 @@ class DrawEngineTest extends TestCase
     /** @return list<string> */
     private function seeds(int $count): array
     {
-        return array_map(fn ($i) => hash('sha256', "tie-seed-$i"), range(1, $count));
+        return array_map(fn ($index) => hash('sha256', "tie-seed-$index"), range(1, $count));
     }
 
     /**
@@ -179,8 +179,8 @@ class DrawEngineTest extends TestCase
     public function test_fis_policy_breaks_a_tie_on_another_list_by_fis_points_first(): void
     {
         $athletes = $this->athletes(10);
-        foreach ($athletes as $i => $a) {
-            $athletes[$i]['wcsl_points'] = 1000 - 10 * $i;
+        foreach ($athletes as $index => $athlete) {
+            $athletes[$index]['wcsl_points'] = 1000 - 10 * $index;
         }
         $athletes[6]['wcsl_points'] = $athletes[7]['wcsl_points'] = 935; // tie on WCSL at ranks 7 and 8
         $athletes[6]['fis_points'] = 30;
@@ -204,7 +204,7 @@ class DrawEngineTest extends TestCase
             $result = (new DrawEngine)->draw(StartList::normalize($this->boundaryTie()), $rules, $seed);
             $this->assertSame(7, $result['groups'][0]['size']);
             $this->assertFalse($result['groups'][0]['extended']);
-            $group1 = array_column(array_filter($result['results'], fn ($r) => $r['group'] === 1), 'fis_code');
+            $group1 = array_column(array_filter($result['results'], fn ($row) => $row['group'] === 1), 'fis_code');
             $tiedInGroup1 = array_values(array_intersect(['6540007', '6540008', '6540009'], $group1));
             $this->assertCount(1, $tiedInGroup1, 'exactly one of the three tied athletes stays in group 1');
             $inGroup1[$tiedInGroup1[0]] = true;
@@ -238,8 +238,8 @@ class DrawEngineTest extends TestCase
     public function test_an_extension_can_swallow_the_next_group(): void
     {
         $athletes = $this->athletes(10);
-        foreach ([2, 3, 4, 5] as $i) {
-            $athletes[$i]['fis_points'] = 12; // ranks 3 to 6 tie
+        foreach ([2, 3, 4, 5] as $index) {
+            $athletes[$index]['fis_points'] = 12; // ranks 3 to 6 tie
         }
         $rules = RuleSet::resolve(null, [['from' => 1, 'to' => 3], ['from' => 4, 'to' => 5], ['from' => 6, 'to' => null]]);
         $result = (new DrawEngine)->draw(StartList::normalize($athletes), $rules, self::SEED);
@@ -273,30 +273,30 @@ class DrawEngineTest extends TestCase
     public static function brokenRuleSets(): array
     {
         return [
-            'tie policy missing' => [function (array $r) {
-                unset($r['tie_policy']);
+            'tie policy missing' => [function (array $ruleSet) {
+                unset($ruleSet['tie_policy']);
 
-                return $r;
+                return $ruleSet;
             }, 'The rule set is incomplete or not in its resolved form.'],
-            'seeding order missing' => [function (array $r) {
-                unset($r['seeding_order']);
+            'seeding order missing' => [function (array $ruleSet) {
+                unset($ruleSet['seeding_order']);
 
-                return $r;
+                return $ruleSet;
             }, 'The rule set is incomplete or not in its resolved form.'],
-            'seeding field missing' => [function (array $r) {
-                unset($r['seeding_field']);
+            'seeding field missing' => [function (array $ruleSet) {
+                unset($ruleSet['seeding_field']);
 
-                return $r;
+                return $ruleSet;
             }, 'The rule set is incomplete or not in its resolved form.'],
-            'tie policy unknown' => [fn (array $r) => ['tie_policy' => 'coin_flip'] + $r, 'Unknown tie policy coin_flip.'],
-            'seeding order unknown' => [fn (array $r) => ['seeding_order' => 'sideways'] + $r, 'Unknown seeding order sideways.'],
-            'seeding field unknown' => [fn (array $r) => ['seeding_field' => 'shoe_size'] + $r, 'Unknown seeding field shoe_size.'],
-            'group order unknown' => [function (array $r) {
-                $r['groups'][0]['order'] = 'alphabetical';
+            'tie policy unknown' => [fn (array $ruleSet) => ['tie_policy' => 'coin_flip'] + $ruleSet, 'Unknown tie policy coin_flip.'],
+            'seeding order unknown' => [fn (array $ruleSet) => ['seeding_order' => 'sideways'] + $ruleSet, 'Unknown seeding order sideways.'],
+            'seeding field unknown' => [fn (array $ruleSet) => ['seeding_field' => 'shoe_size'] + $ruleSet, 'Unknown seeding field shoe_size.'],
+            'group order unknown' => [function (array $ruleSet) {
+                $ruleSet['groups'][0]['order'] = 'alphabetical';
 
-                return $r;
+                return $ruleSet;
             }, 'Unknown order alphabetical.'],
-            'empty' => [fn (array $r) => [], 'The rule set is incomplete or not in its resolved form.'],
+            'empty' => [fn (array $ruleSet) => [], 'The rule set is incomplete or not in its resolved form.'],
         ];
     }
 
@@ -309,14 +309,14 @@ class DrawEngineTest extends TestCase
     }
 
     /** @return list<array<string, mixed>> */
-    private function athletes(int $n): array
+    private function athletes(int $count): array
     {
-        return array_map(fn ($i) => [
-            'fis_code' => (string) (6540000 + $i),
-            'name' => "A$i",
+        return array_map(fn ($index) => [
+            'fis_code' => (string) (6540000 + $index),
+            'name' => "A$index",
             'birth_year' => 1999,
             'nation' => 'AUT',
-            'fis_points' => $i * 3,
-        ], range(1, $n));
+            'fis_points' => $index * 3,
+        ], range(1, $count));
     }
 }

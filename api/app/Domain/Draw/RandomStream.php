@@ -45,17 +45,17 @@ final class RandomStream
     }
 
     /** Uniform integer in [0, n) by rejection sampling: no modulo bias. */
-    public function uniform(int $n): int
+    public function uniform(int $bound): int
     {
-        if ($n < 1 || $n > 0xFFFFFFFF) {
+        if ($bound < 1 || $bound > 0xFFFFFFFF) {
             throw new InvalidArgumentException('n out of range.');
         }
-        $limit = intdiv(0x100000000, $n) * $n;
+        $limit = intdiv(0x100000000, $bound) * $bound;
         do {
             $word = $this->nextWord();
         } while ($word >= $limit);
 
-        return $word % $n;
+        return $word % $bound;
     }
 
     /**
@@ -68,9 +68,9 @@ final class RandomStream
      */
     public function shuffle(array $items): array
     {
-        for ($i = count($items) - 1; $i >= 1; $i--) {
-            $j = $this->uniform($i + 1);
-            [$items[$i], $items[$j]] = [$items[$j], $items[$i]];
+        for ($index = count($items) - 1; $index >= 1; $index--) {
+            $swapWith = $this->uniform($index + 1);
+            [$items[$index], $items[$swapWith]] = [$items[$swapWith], $items[$index]];
         }
 
         return $items;

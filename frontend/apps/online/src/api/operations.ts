@@ -9,8 +9,8 @@ export async function getOperations(): Promise<OperationsReport> {
 
 export interface AuditQuery { page: number; perPage: number; actor?: string }
 
-export async function listAuditEvents(q: AuditQuery): Promise<Paginated<AuditEvent>> {
-  return (await apiClient.get<Paginated<AuditEvent>>(ApiPath.AuditEvents, { page: q.page, per_page: q.perPage, actor: q.actor })).data
+export async function listAuditEvents(query: AuditQuery): Promise<Paginated<AuditEvent>> {
+  return (await apiClient.get<Paginated<AuditEvent>>(ApiPath.AuditEvents, { page: query.page, per_page: query.perPage, actor: query.actor })).data
 }
 
 export async function listAuditActors(): Promise<AuditActor[]> {

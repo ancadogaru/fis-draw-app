@@ -23,7 +23,7 @@ class FailureRecorder
     public function __construct(private readonly DrawFailureRepository $failures) {}
 
     /** @param  array<string, mixed>  $context */
-    public function record(FailureStage $stage, Throwable $e, array $context = []): string
+    public function record(FailureStage $stage, Throwable $exception, array $context = []): string
     {
         $row = [
             'id' => strtolower((string) Str::ulid()),
@@ -32,8 +32,8 @@ class FailureRecorder
             'mode' => ($context['mode'] ?? null)?->value,
             'request_id' => request()->attributes->get('request_id'),
             'user_id' => $context['user_id'] ?? null,
-            'error_class' => $e::class,
-            'message' => Str::limit($e->getMessage(), self::MAX_MESSAGE_LENGTH),
+            'error_class' => $exception::class,
+            'message' => Str::limit($exception->getMessage(), self::MAX_MESSAGE_LENGTH),
             'payload_hash' => $context['payload_hash'] ?? null,
         ];
 
@@ -62,10 +62,10 @@ class FailureRecorder
             @mkdir($dir, 0o775, true);
         }
         $line = json_encode($row, JSON_UNESCAPED_SLASHES)."\n";
-        $ok = @file_put_contents(self::spoolPath(), $line, FILE_APPEND | LOCK_EX);
+        $written = @file_put_contents(self::spoolPath(), $line, FILE_APPEND | LOCK_EX);
         // stderr always gets it, so the log store has it even if the volume is gone.
         file_put_contents('php://stderr', 'DRAW_FAILURE_SPOOL '.$line);
-        if ($ok === false) {
+        if ($written === false) {
             Log::critical('draw.failure_spool_unwritable', $row);
         }
     }
@@ -77,9 +77,9 @@ class FailureRecorder
         if (! is_file($path) || filesize($path) === 0) {
             return 0;
         }
-        $fh = fopen($path, 'c+');
-        flock($fh, LOCK_EX);
-        $lines = array_filter(explode("\n", stream_get_contents($fh)));
+        $handle = fopen($path, 'c+');
+        flock($handle, LOCK_EX);
+        $lines = array_filter(explode("\n", stream_get_contents($handle)));
         $count = 0;
         foreach ($lines as $line) {
             $row = json_decode($line, true);
@@ -87,9 +87,9 @@ class FailureRecorder
             $this->failures->createIfMissing($row + ['replayed_from_spool' => true]);
             $count++;
         }
-        ftruncate($fh, 0);
-        flock($fh, LOCK_UN);
-        fclose($fh);
+        ftruncate($handle, 0);
+        flock($handle, LOCK_UN);
+        fclose($handle);
 
         return $count;
     }

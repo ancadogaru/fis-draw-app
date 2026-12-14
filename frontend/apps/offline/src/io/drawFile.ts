@@ -10,35 +10,35 @@ const SHORT_HASH_LENGTH = 8
 const PROTOCOL_CODE_SEPARATOR = '|'
 
 /** The sealed .fisdraw.json that POST /draws/offline imports and recomputes. */
-export function buildExport(s: Session, appSha256: string | null = null): OfflineExport {
-  if (!isProtocolPhase(s.phase)) throw new SessionError('Make the draw first.')
-  const c = Object.fromEntries(Object.entries(s.competition).filter(([, v]) => v !== undefined && v !== ''))
+export function buildExport(session: Session, appSha256: string | null = null): OfflineExport {
+  if (!isProtocolPhase(session.phase)) throw new SessionError('Make the draw first.')
+  const competition = Object.fromEntries(Object.entries(session.competition).filter(([, value]) => value !== undefined && value !== ''))
   return sealExport({
     format: OFFLINE_FORMAT,
     app_version: APP_VERSION,
     app_sha256: appSha256,
-    mode: s.mode,
-    competition: Object.keys(c).length ? c : null,
-    start_list: s.start_list!,
-    rule_set: s.rule_set!,
-    start_list_hash: s.start_list_hash!,
-    rule_set_hash: s.rule_set_hash!,
-    dice: s.dice!,
-    seed: s.seed!,
+    mode: session.mode,
+    competition: Object.keys(competition).length ? competition : null,
+    start_list: session.start_list!,
+    rule_set: session.rule_set!,
+    start_list_hash: session.start_list_hash!,
+    rule_set_hash: session.rule_set_hash!,
+    dice: session.dice!,
+    seed: session.seed!,
     algorithm: ALGORITHM,
-    results: s.results!.map((r) => ({ fis_code: r.fis_code, start_order: r.start_order, group: r.group })),
-    locked_at: s.locked_at,
-    laptop_draw_time: s.laptop_draw_time!,
-    event_log: s.event_log,
+    results: session.results!.map((result) => ({ fis_code: result.fis_code, start_order: result.start_order, group: result.group })),
+    locked_at: session.locked_at,
+    laptop_draw_time: session.laptop_draw_time!,
+    event_log: session.event_log,
   })
 }
 
-export function exportFileName(e: OfflineExport): string {
-  const codex = (e.competition?.codex ?? DEFAULT_FILE_PREFIX).replace(UNSAFE_FILE_CHARS, '')
-  return `${codex}-${e.laptop_draw_time.slice(0, DATE_LENGTH)}-${e.export_hash.slice(0, SHORT_HASH_LENGTH)}${FILE_EXTENSION}`
+export function exportFileName(exported: OfflineExport): string {
+  const codex = (exported.competition?.codex ?? DEFAULT_FILE_PREFIX).replace(UNSAFE_FILE_CHARS, '')
+  return `${codex}-${exported.laptop_draw_time.slice(0, DATE_LENGTH)}-${exported.export_hash.slice(0, SHORT_HASH_LENGTH)}${FILE_EXTENSION}`
 }
 
 /** What the QR code on the printed protocol holds: enough to find and check the file. */
-export function protocolCode(e: OfflineExport): string {
-  return [OFFLINE_FORMAT, e.competition?.codex ?? '', e.laptop_draw_time, e.seed, e.export_hash].join(PROTOCOL_CODE_SEPARATOR)
+export function protocolCode(exported: OfflineExport): string {
+  return [OFFLINE_FORMAT, exported.competition?.codex ?? '', exported.laptop_draw_time, exported.seed, exported.export_hash].join(PROTOCOL_CODE_SEPARATOR)
 }

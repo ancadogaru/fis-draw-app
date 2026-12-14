@@ -7,13 +7,13 @@ describe('autosave', () => {
   it('keeps the session across a reload and archives it before a new draw', async () => {
     const repository = browserSessionRepository()
     expect(await repository.load()).toBeNull()
-    const s = newSession()
-    s.competition.codex = '0042'
-    await repository.save(s)
+    const session = newSession()
+    session.competition.codex = '0042'
+    await repository.save(session)
     expect((await browserSessionRepository().load())?.competition.codex).toBe('0042')
 
-    s.seed = 'f'.repeat(64)
-    await repository.archive(s)
+    session.seed = 'f'.repeat(64)
+    await repository.archive(session)
     expect(await repository.load()).toBeNull()
   })
 })

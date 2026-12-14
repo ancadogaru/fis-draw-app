@@ -8,7 +8,7 @@ const api = ['/auth', '/draws', '/athletes', '/rule-sets', '/seeding-types', '/s
 export default defineConfig({
   base: '/app/',
   plugins: [vue()],
-  server: { proxy: Object.fromEntries(api.map((p) => [p, 'http://localhost:8080'])) },
+  server: { proxy: Object.fromEntries(api.map((prefix) => [prefix, 'http://localhost:8080'])) },
   test: {
     environment: 'jsdom',
     // pnpm coverage: what the tests exercise. main.ts only mounts the app; type files hold no code.

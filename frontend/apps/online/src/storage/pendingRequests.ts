@@ -15,10 +15,10 @@ export function loadPending(): PendingRequest[] {
   return store.read() ?? []
 }
 
-export function remember(p: PendingRequest): void {
-  store.write([...loadPending().filter((x) => x.key !== p.key), p])
+export function remember(request: PendingRequest): void {
+  store.write([...loadPending().filter((stored) => stored.key !== request.key), request])
 }
 
 export function forget(key: string): void {
-  store.write(loadPending().filter((x) => x.key !== key))
+  store.write(loadPending().filter((stored) => stored.key !== key))
 }

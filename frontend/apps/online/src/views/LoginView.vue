@@ -20,8 +20,8 @@ async function submit() {
     const data = await login(email.value, password.value)
     signIn(data.token, data.user, data.expires_at)
     router.push((route.query[NEXT_QUERY] as string) || RoutePath.Draws)
-  } catch (e) {
-    error.value = e instanceof ApiError ? e.message : String(e)
+  } catch (failure) {
+    error.value = failure instanceof ApiError ? failure.message : String(failure)
   } finally {
     busy.value = false
   }

@@ -23,7 +23,7 @@ class RuleSetPublisher
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly RuleSetRepository $ruleSets,
-        private readonly Database $db,
+        private readonly Database $database,
     ) {}
 
     /**
@@ -34,14 +34,14 @@ class RuleSetPublisher
     {
         RuleSet::resolve($data['definition'], null); // throws DrawInputException when invalid
 
-        return $this->db->transaction(function () use ($data, $actor, $isExample, $actorLabel) {
+        return $this->database->transaction(function () use ($data, $actor, $isExample, $actorLabel) {
             $latest = $this->ruleSets->latestVersionForUpdate($data['key']);
             if ($latest && $latest->name === $data['name']
                 && CanonicalJson::encode($latest->definition) === CanonicalJson::encode($data['definition'])) {
                 return [$latest, false];
             }
 
-            $rs = $this->ruleSets->create([
+            $version = $this->ruleSets->create([
                 'key' => $data['key'],
                 'version' => ($latest->version ?? 0) + 1,
                 'name' => $data['name'],
@@ -52,10 +52,10 @@ class RuleSetPublisher
                 'created_by' => $actor?->id,
                 'published_at' => now(),
             ]);
-            $this->audit->record(AuditAction::RuleSetPublished, $actor, AuditSubject::RuleSet, (string) $rs->id,
-                ['key' => $rs->key, 'version' => $rs->version, 'example' => $isExample], $actorLabel);
+            $this->audit->record(AuditAction::RuleSetPublished, $actor, AuditSubject::RuleSet, (string) $version->id,
+                ['key' => $version->key, 'version' => $version->version, 'example' => $isExample], $actorLabel);
 
-            return [$rs, true];
+            return [$version, true];
         });
     }
 }

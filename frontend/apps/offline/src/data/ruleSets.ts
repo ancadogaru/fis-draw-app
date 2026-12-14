@@ -9,11 +9,11 @@ const files = import.meta.glob<Fixture>('../../../../../api/database/fixtures/ru
 export interface RuleSetChoice { key: string; name: string; description: string; ruleSet: ResolvedRuleSet }
 
 export const RULE_SETS: RuleSetChoice[] = Object.values(files)
-  .map((f) => ({ key: f.key, name: f.name, description: f.description ?? '', ruleSet: resolveRuleSet({ ...f.definition, name: f.name }) }))
-  .sort((a, b) => a.name.localeCompare(b.name))
+  .map((fixture) => ({ key: fixture.key, name: fixture.name, description: fixture.description ?? '', ruleSet: resolveRuleSet({ ...fixture.definition, name: fixture.name }) }))
+  .sort((choice1, choice2) => choice1.name.localeCompare(choice2.name))
 
 export function findRuleSet(key: string, choices: readonly RuleSetChoice[] = RULE_SETS): RuleSetChoice | undefined {
-  return choices.find((r) => r.key === key)
+  return choices.find((choice) => choice.key === key)
 }
 
 /** The rule set selected when the app opens: the default if it is built in, else the first. */

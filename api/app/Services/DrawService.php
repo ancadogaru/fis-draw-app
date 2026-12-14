@@ -73,11 +73,11 @@ class DrawService
         $context = $this->context($prepared, $user, $requestHash) + ['beacon' => $this->beacon->name(), 'beacon_round' => $roundNumber];
         try {
             $round = $this->beacon->waitForRound($roundNumber, config('draw.randomness.wait_seconds'));
-        } catch (BeaconUnavailable $e) {
-            $failureId = $this->failures->record(FailureStage::Randomness, $e, $context);
+        } catch (BeaconUnavailable $exception) {
+            $failureId = $this->failures->record(FailureStage::Randomness, $exception, $context);
             $fallback = $this->offerDiceFallback($failureId, $user, $requestHash);
             throw new DrawFailed($failureId, "The public randomness beacon ({$this->beacon->name()}) is not reachable, so no draw was made. "
-                .'Retry, roll dice in front of the jury and enter them, or use the offline backup.', $e, $fallback ? ['dice_fallback' => $fallback] : []);
+                .'Retry, roll dice in front of the jury and enter them, or use the offline backup.', $exception, $fallback ? ['dice_fallback' => $fallback] : []);
         }
 
         return $this->drawAndWrite($prepared, $input, $raw, $user, $round, $pressedAt, Verification::Reproducible, [
@@ -208,27 +208,27 @@ class DrawService
      * @param  array<string, mixed>  $attributes
      * @param  array<string, mixed>  $context
      * @param  array<string, mixed>  $input
-     * @param  array<string, mixed>  $p
+     * @param  array<string, mixed>  $prepared
      * @param  array<string, mixed>  $raw
      */
-    private function drawAndWrite(array $p, array $input, array $raw, User $user, BeaconRound $round, CarbonInterface $drawnAt,
+    private function drawAndWrite(array $prepared, array $input, array $raw, User $user, BeaconRound $round, CarbonInterface $drawnAt,
         Verification $verification, array $attributes, AuditAction $action, array $context, ?string $idempotencyKey, ?callable $inTransaction = null): Draw
     {
-        $seed = Seed::compute($p['start_list_hash'], $p['rule_set_hash'], $round->randomness, $round->round);
-        $drawn = $this->engine->draw($p['athletes'], $p['rule_set'], $seed);
+        $seed = Seed::compute($prepared['start_list_hash'], $prepared['rule_set_hash'], $round->randomness, $round->round);
+        $drawn = $this->engine->draw($prepared['athletes'], $prepared['rule_set'], $seed);
 
         try {
             return $this->writer->write($attributes + [
-                'mode' => $p['mode'],
+                'mode' => $prepared['mode'],
                 'source' => DrawSource::Automatic,
                 'status' => DrawStatus::Completed,
                 'verification' => $verification,
                 'drawn_at' => $drawnAt,
                 'competition' => $input['competition'] ?? null,
                 'request_meta' => array_diff_key($raw, array_flip(['athletes', 'mode', 'competition', 'rule_set', 'rule_set_id', 'groups', 'reason', 'reason_code'])) ?: null,
-                'rule_set' => $p['rule_set'],
-                'rule_set_hash' => $p['rule_set_hash'],
-                'start_list_hash' => $p['start_list_hash'],
+                'rule_set' => $prepared['rule_set'],
+                'rule_set_hash' => $prepared['rule_set_hash'],
+                'start_list_hash' => $prepared['start_list_hash'],
                 'groups' => $drawn['groups'],
                 'external_source' => $round->source,
                 'external_chain' => $round->chain,
@@ -238,17 +238,17 @@ class DrawService
                 'seed' => $seed,
                 'algorithm' => DrawEngine::ALGORITHM,
                 'created_by' => $user->id,
-            ], DrawWriter::resultRows($drawn['results'], $p['athletes'], $raw['athletes']), $user, $action, $inTransaction);
-        } catch (DrawConflict $e) {
-            throw $e;
-        } catch (Throwable $e) {
+            ], DrawWriter::resultRows($drawn['results'], $prepared['athletes'], $raw['athletes']), $user, $action, $inTransaction);
+        } catch (DrawConflict $exception) {
+            throw $exception;
+        } catch (Throwable $exception) {
             // Two requests with the same key raced; the first one won and is the draw.
-            if ($e instanceof UniqueConstraintViolationException && $idempotencyKey !== null
+            if ($exception instanceof UniqueConstraintViolationException && $idempotencyKey !== null
                 && ($existing = $this->replay($user, $idempotencyKey, $context['payload_hash']))) {
                 return $existing;
             }
-            $failureId = $this->failures->record(FailureStage::Persist, $e, $context);
-            throw new DrawFailed($failureId, 'The draw could not be stored, so it does not exist. It has been recorded as a failure.', $e);
+            $failureId = $this->failures->record(FailureStage::Persist, $exception, $context);
+            throw new DrawFailed($failureId, 'The draw could not be stored, so it does not exist. It has been recorded as a failure.', $exception);
         }
     }
 

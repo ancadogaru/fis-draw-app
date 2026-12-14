@@ -21,7 +21,7 @@ class DiceFallbackTest extends TestCase
 
     private const DICE = '316254162534126';
 
-    private User $td;
+    private User $delegate;
 
     /** @var array<string, mixed> */
     private array $body;
@@ -30,8 +30,8 @@ class DiceFallbackTest extends TestCase
     {
         parent::setUp();
         $this->fakeDrand();
-        $this->td = $this->official();
-        Sanctum::actingAs($this->td);
+        $this->delegate = $this->official();
+        Sanctum::actingAs($this->delegate);
         $this->body = ['athletes' => $this->athletes(8), 'mode' => 'official', 'competition' => ['codex' => '4711']];
     }
 

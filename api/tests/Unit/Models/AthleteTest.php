@@ -14,15 +14,15 @@ class AthleteTest extends TestCase
 
     private function athlete(): Athlete
     {
-        $a = Athlete::create(['fis_code' => '6540001', 'name' => 'A', 'birth_year' => 2000, 'nation' => 'SUI']);
-        $a->seedings()->createMany([
+        $athlete = Athlete::create(['fis_code' => '6540001', 'name' => 'A', 'birth_year' => 2000, 'nation' => 'SUI']);
+        $athlete->seedings()->createMany([
             ['type' => 'fis_points', 'discipline' => null, 'value' => 20, 'list_name' => 'list 1', 'valid_from' => '2026-10-01'],
             ['type' => 'fis_points', 'discipline' => null, 'value' => 15.5, 'list_name' => 'list 2', 'valid_from' => '2026-11-01'],
             ['type' => 'fis_points', 'discipline' => 'GS', 'value' => 9, 'list_name' => 'list 2', 'valid_from' => '2026-11-01'],
             ['type' => 'rank', 'discipline' => null, 'value' => 3, 'list_name' => 'list 2', 'valid_from' => '2026-11-01'],
         ]);
 
-        return $a->fresh('seedings');
+        return $athlete->fresh('seedings');
     }
 
     public function test_current_seeding_takes_the_latest_list_of_each_type(): void
@@ -44,8 +44,8 @@ class AthleteTest extends TestCase
 
     public function test_deleting_an_athlete_deletes_their_seedings(): void
     {
-        $a = $this->athlete();
-        $a->delete();
+        $athlete = $this->athlete();
+        $athlete->delete();
         $this->assertDatabaseCount('athlete_seedings', 0);
     }
 }

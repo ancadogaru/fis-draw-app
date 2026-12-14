@@ -22,12 +22,12 @@ class DrandBeaconTest extends TestCase
 
     public function test_round_after_and_round_time_follow_quicknet_timing(): void
     {
-        $c = $this->client();
-        $this->assertSame(2, $c->roundAfter(1692803367));
-        $this->assertSame(2, $c->roundAfter(1692803369.9));
-        $this->assertSame(3, $c->roundAfter(1692803370));
-        $this->assertSame(1692803367, $c->roundTime(1));
-        $this->assertGreaterThan(1692803370, $c->roundTime($c->roundAfter(1692803370)));
+        $beacon = $this->client();
+        $this->assertSame(2, $beacon->roundAfter(1692803367));
+        $this->assertSame(2, $beacon->roundAfter(1692803369.9));
+        $this->assertSame(3, $beacon->roundAfter(1692803370));
+        $this->assertSame(1692803367, $beacon->roundTime(1));
+        $this->assertGreaterThan(1692803370, $beacon->roundTime($beacon->roundAfter(1692803370)));
     }
 
     public function test_fetches_a_round_from_the_relay(): void
@@ -35,7 +35,7 @@ class DrandBeaconTest extends TestCase
         $this->fakeDrand();
         $this->assertSame(1234, $this->client()->round(1234)->round);
         $this->assertSame(1000000, $this->client()->latest()->round);
-        Http::assertSent(fn ($r) => str_contains($r->url(), '/chain/public/1234'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/chain/public/1234'));
     }
 
     public function test_refuses_a_relay_that_answers_another_round(): void
@@ -92,17 +92,17 @@ class DrandBeaconTest extends TestCase
 
     public function test_parse_accepts_a_well_formed_round_and_lowercases_hex(): void
     {
-        $r = DrandBeacon::parse($this->payload(), 'chain');
-        $this->assertSame(['drand', 'chain', 42], [$r->source, $r->chain, $r->round]);
-        $this->assertSame(strtolower($this->payload()['signature']), $r->proof);
+        $request = DrandBeacon::parse($this->payload(), 'chain');
+        $this->assertSame(['drand', 'chain', 42], [$request->source, $request->chain, $request->round]);
+        $this->assertSame(strtolower($this->payload()['signature']), $request->proof);
     }
 
     public function test_parse_refuses_randomness_that_is_not_the_hash_of_the_signature(): void
     {
-        $p = $this->payload();
-        $p['randomness'] = str_repeat('0', 64);
+        $payload = $this->payload();
+        $payload['randomness'] = str_repeat('0', 64);
         $this->expectException(UnexpectedValueException::class);
-        DrandBeacon::parse($p, 'chain');
+        DrandBeacon::parse($payload, 'chain');
     }
 
     public function test_parse_refuses_a_malformed_response(): void

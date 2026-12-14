@@ -19,14 +19,14 @@ class HealthChecks
     public function __construct(
         private readonly RandomnessBeacon $beacon,
         private readonly AuditLogger $audit,
-        private readonly Database $db,
+        private readonly Database $database,
         private readonly DrawFailureRepository $failures,
     ) {}
 
     public function run(MonitorKey $key): void
     {
         match ($key) {
-            MonitorKey::Database => $this->db->ping(),
+            MonitorKey::Database => $this->database->ping(),
             MonitorKey::Beacon => $this->beacon->latest(),
             MonitorKey::DrawFailures => $this->drawFailures(),
             MonitorKey::AuditChain => $this->auditChain(),
@@ -36,9 +36,9 @@ class HealthChecks
 
     private function drawFailures(): void
     {
-        $n = $this->failures->countOfficialSince(now()->subMinutes(self::FAILURE_WINDOW_MINUTES));
-        if ($n > 0) {
-            throw new RuntimeException("$n official draw attempt(s) failed in the last ".self::FAILURE_WINDOW_MINUTES.' minutes.');
+        $failureCount = $this->failures->countOfficialSince(now()->subMinutes(self::FAILURE_WINDOW_MINUTES));
+        if ($failureCount > 0) {
+            throw new RuntimeException("$failureCount official draw attempt(s) failed in the last ".self::FAILURE_WINDOW_MINUTES.' minutes.');
         }
     }
 

@@ -20,8 +20,8 @@ describe('resolveRuleSet group checks', () => {
 })
 
 describe('RandomStream.uniform range', () => {
-  it.each([0, -1, 1.5, 2 ** 32 + 1])('refuses n = %s', (n) => {
-    expect(() => RandomStream.fromHex('ab'.repeat(32)).uniform(n)).toThrow(RangeError)
+  it.each([0, -1, 1.5, 2 ** 32 + 1])('refuses n = %s', (bound) => {
+    expect(() => RandomStream.fromHex('ab'.repeat(32)).uniform(bound)).toThrow(RangeError)
   })
   it('returns 0 for n = 1', () => expect(RandomStream.fromHex('ab'.repeat(32)).uniform(1)).toBe(0))
 })

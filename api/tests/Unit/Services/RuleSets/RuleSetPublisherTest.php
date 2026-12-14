@@ -25,10 +25,10 @@ class RuleSetPublisherTest extends TestCase
 
     public function test_publishes_version_one_and_audits_it(): void
     {
-        [$rs, $created] = app(RuleSetPublisher::class)->publish($this->data(), $this->official());
+        [$version, $created] = app(RuleSetPublisher::class)->publish($this->data(), $this->official());
         $this->assertTrue($created);
-        $this->assertSame(1, $rs->version);
-        $this->assertDatabaseHas('audit_events', ['action' => 'rule_set.published', 'subject_id' => (string) $rs->id]);
+        $this->assertSame(1, $version->version);
+        $this->assertDatabaseHas('audit_events', ['action' => 'rule_set.published', 'subject_id' => (string) $version->id]);
     }
 
     public function test_the_same_content_again_is_not_a_new_version(): void
@@ -44,10 +44,10 @@ class RuleSetPublisherTest extends TestCase
     {
         $publisher = app(RuleSetPublisher::class);
         $publisher->publish($this->data(), null);
-        [$rs, $created] = $publisher->publish($this->data([['from' => 1, 'to' => null]]), null, true);
+        [$version, $created] = $publisher->publish($this->data([['from' => 1, 'to' => null]]), null, true);
         $this->assertTrue($created);
-        $this->assertSame(2, $rs->version);
-        $this->assertTrue($rs->is_example);
+        $this->assertSame(2, $version->version);
+        $this->assertTrue($version->is_example);
     }
 
     public function test_invalid_groups_are_refused_and_nothing_is_written(): void

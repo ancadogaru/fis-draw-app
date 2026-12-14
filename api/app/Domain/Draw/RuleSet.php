@@ -36,21 +36,21 @@ final class RuleSet
         $groups ??= $ruleSet['groups'] ?? self::DEFAULT_GROUPS;
         $resolvedGroups = [];
         $expected = 1;
-        foreach (array_values($groups) as $i => $g) {
-            $from = (int) ($g['from'] ?? $expected);
-            $to = array_key_exists('to', $g) && $g['to'] !== null ? (int) $g['to'] : null;
+        foreach (array_values($groups) as $index => $group) {
+            $from = (int) ($group['from'] ?? $expected);
+            $toRank = array_key_exists('to', $group) && $group['to'] !== null ? (int) $group['to'] : null;
             if ($from !== $expected) {
-                throw new DrawInputException('Groups must be contiguous and start at rank 1.', ["groups.$i.from" => ["Expected $expected."]]);
+                throw new DrawInputException('Groups must be contiguous and start at rank 1.', ["groups.$index.from" => ["Expected $expected."]]);
             }
-            if ($to !== null && $to < $from) {
-                throw new DrawInputException('Group ends before it starts.', ["groups.$i.to" => ['Must be >= from.']]);
+            if ($toRank !== null && $toRank < $from) {
+                throw new DrawInputException('Group ends before it starts.', ["groups.$index.to" => ['Must be >= from.']]);
             }
-            if ($to === null && $i !== count($groups) - 1) {
-                throw new DrawInputException('Only the last group may be open-ended.', ["groups.$i.to" => ['Required.']]);
+            if ($toRank === null && $index !== count($groups) - 1) {
+                throw new DrawInputException('Only the last group may be open-ended.', ["groups.$index.to" => ['Required.']]);
             }
-            $groupOrder = self::enumValue(GroupOrder::class, $g, 'order', GroupOrder::Random, "groups.$i.order");
-            $resolvedGroups[] = ['from' => $from, 'to' => $to, 'order' => $groupOrder->value];
-            $expected = $to === null ? null : $to + 1;
+            $groupOrder = self::enumValue(GroupOrder::class, $group, 'order', GroupOrder::Random, "groups.$index.order");
+            $resolvedGroups[] = ['from' => $from, 'to' => $toRank, 'order' => $groupOrder->value];
+            $expected = $toRank === null ? null : $toRank + 1;
         }
         if ($resolvedGroups === [] || end($resolvedGroups)['to'] !== null) {
             // Athletes ranked after the last defined group (and all unseeded) form a final drawn group.
@@ -83,7 +83,7 @@ final class RuleSet
             $missing = array_values(array_diff(array_keys($again), array_keys($resolved)));
             throw new DrawInputException('The rule set is incomplete or not in its resolved form.',
                 $missing === [] ? ['rule_set' => ['Differs from its resolved form.']]
-                    : array_fill_keys(array_map(fn ($k) => "rule_set.$k", $missing), ['Required.']));
+                    : array_fill_keys(array_map(fn ($key) => "rule_set.$key", $missing), ['Required.']));
         }
     }
 
@@ -107,7 +107,7 @@ final class RuleSet
 
         return $case ?? throw new DrawInputException(
             sprintf('Unknown %s %s.', str_replace('_', ' ', $key), is_scalar($value) ? $value : json_encode($value)),
-            [$field ?? "rule_set.$key" => ['Must be one of: '.implode(', ', array_map(fn ($c) => $c->value, $enum::cases()))]],
+            [$field ?? "rule_set.$key" => ['Must be one of: '.implode(', ', array_map(fn ($option) => $option->value, $enum::cases()))]],
         );
     }
 }

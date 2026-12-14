@@ -33,6 +33,6 @@ class SeedingTypeTest extends TestCase
 
     public function test_only_rank_is_an_integer(): void
     {
-        $this->assertSame([SeedingType::Rank], array_values(array_filter(SeedingType::cases(), fn ($t) => $t->isInteger())));
+        $this->assertSame([SeedingType::Rank], array_values(array_filter(SeedingType::cases(), fn ($type) => $type->isInteger())));
     }
 }

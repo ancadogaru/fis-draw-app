@@ -39,9 +39,9 @@ class RandomStreamTest extends TestCase
 
     public function test_same_seed_gives_the_same_stream(): void
     {
-        $a = RandomStream::fromHex(self::SEED);
-        $b = RandomStream::fromHex(self::SEED);
-        $this->assertSame($a->shuffle(range(1, 30)), $b->shuffle(range(1, 30)));
+        $stream = RandomStream::fromHex(self::SEED);
+        $sameSeed = RandomStream::fromHex(self::SEED);
+        $this->assertSame($stream->shuffle(range(1, 30)), $sameSeed->shuffle(range(1, 30)));
     }
 
     public function test_seed_must_be_32_bytes(): void
@@ -59,10 +59,10 @@ class RandomStreamTest extends TestCase
     public function test_uniform_stays_in_range(): void
     {
         $stream = RandomStream::fromHex(self::SEED);
-        for ($i = 0; $i < 2000; $i++) {
-            $v = $stream->uniform(7);
-            $this->assertGreaterThanOrEqual(0, $v);
-            $this->assertLessThan(7, $v);
+        for ($index = 0; $index < 2000; $index++) {
+            $value = $stream->uniform(7);
+            $this->assertGreaterThanOrEqual(0, $value);
+            $this->assertLessThan(7, $value);
         }
     }
 
@@ -82,13 +82,13 @@ class RandomStreamTest extends TestCase
     /** 7 athletes, 70,000 draws: each athlete lands in each position about 10,000 times. */
     public function test_positions_within_a_group_are_uniform(): void
     {
-        $n = 7;
+        $size = 7;
         $draws = 70_000 * $this->scale();
-        $expected = $draws / $n;
-        $counts = array_fill(0, $n, array_fill(0, $n, 0));
+        $expected = $draws / $size;
+        $counts = array_fill(0, $size, array_fill(0, $size, 0));
 
-        for ($i = 0; $i < $draws; $i++) {
-            $order = $this->stream($i)->shuffle(range(0, $n - 1));
+        for ($index = 0; $index < $draws; $index++) {
+            $order = $this->stream($index)->shuffle(range(0, $size - 1));
             foreach ($order as $position => $athlete) {
                 $counts[$athlete][$position]++;
             }
@@ -108,7 +108,7 @@ class RandomStreamTest extends TestCase
     /** Positions can be uniform while orderings are not, so check all 24 orderings of 4. */
     public function test_all_permutations_are_equally_likely(): void
     {
-        $chi2 = $this->permutationChiSquare(fn (RandomStream $s, array $a) => $s->shuffle($a));
+        $chi2 = $this->permutationChiSquare(fn (RandomStream $randomStream, array $stream) => $randomStream->shuffle($stream));
         // 23 degrees of freedom; 0.999 quantile = 49.73.
         $this->assertLessThan(49.73, $chi2, "chi-square $chi2 with 23 degrees of freedom");
     }
@@ -116,14 +116,14 @@ class RandomStreamTest extends TestCase
     /** A uniformity test that cannot catch a known bias proves nothing. */
     public function test_the_permutation_test_catches_the_classic_broken_shuffle(): void
     {
-        $broken = function (RandomStream $s, array $a) {
-            $n = count($a);
-            for ($i = $n - 1; $i >= 1; $i--) {
-                $j = $s->uniform($n); // wrong: should be uniform($i + 1)
-                [$a[$i], $a[$j]] = [$a[$j], $a[$i]];
+        $broken = function (RandomStream $randomStream, array $stream) {
+            $size = count($stream);
+            for ($index = $size - 1; $index >= 1; $index--) {
+                $pick = $randomStream->uniform($size); // wrong: should be uniform($i + 1)
+                [$stream[$index], $stream[$pick]] = [$stream[$pick], $stream[$index]];
             }
 
-            return $a;
+            return $stream;
         };
         $this->assertGreaterThan(49.73, $this->permutationChiSquare($broken));
     }
@@ -132,8 +132,8 @@ class RandomStreamTest extends TestCase
     {
         $draws = 24_000 * $this->scale();
         $counts = [];
-        for ($i = 0; $i < $draws; $i++) {
-            $key = implode('', $shuffle($this->stream($i), [0, 1, 2, 3]));
+        for ($index = 0; $index < $draws; $index++) {
+            $key = implode('', $shuffle($this->stream($index), [0, 1, 2, 3]));
             $counts[$key] = ($counts[$key] ?? 0) + 1;
         }
         $expected = $draws / 24;
@@ -145,11 +145,11 @@ class RandomStreamTest extends TestCase
         return $chi2;
     }
 
-    private function stream(int $i): RandomStream
+    private function stream(int $index): RandomStream
     {
         $prefix = getenv('UNIFORMITY_SEED_PREFIX') ?: 'uniformity';
 
-        return new RandomStream(hash('sha256', $prefix.$i, true));
+        return new RandomStream(hash('sha256', $prefix.$index, true));
     }
 
     private function scale(): int

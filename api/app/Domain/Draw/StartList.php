@@ -24,27 +24,27 @@ final class StartList
         self::rejectDuplicates($athletes);
 
         $out = [];
-        foreach ($athletes as $a) {
+        foreach ($athletes as $input) {
             $seeding = [];
             foreach (SeedingType::cases() as $type) {
-                $v = $a[$type->value] ?? ($a['seeding'][$type->value] ?? null);
-                if ($v !== null) {
-                    $seeding[$type->value] = self::normalizeValue($type, $v);
+                $value = $input[$type->value] ?? ($input['seeding'][$type->value] ?? null);
+                if ($value !== null) {
+                    $seeding[$type->value] = self::normalizeValue($type, $value);
                 }
             }
             ksort($seeding);
             $athlete = [
-                'fis_code' => (string) $a['fis_code'],
-                'name' => trim((string) $a['name']),
-                'nation' => strtoupper((string) $a['nation']),
-                'birth_year' => (int) $a['birth_year'],
+                'fis_code' => (string) $input['fis_code'],
+                'name' => trim((string) $input['name']),
+                'nation' => strtoupper((string) $input['nation']),
+                'birth_year' => (int) $input['birth_year'],
             ];
             if ($seeding !== []) {
                 $athlete['seeding'] = $seeding;
             }
             $out[] = $athlete;
         }
-        usort($out, fn ($x, $y) => strcmp($x['fis_code'], $y['fis_code']));
+        usort($out, fn ($athlete1, $athlete2) => strcmp($athlete1['fis_code'], $athlete2['fis_code']));
 
         return $out;
     }
@@ -58,17 +58,16 @@ final class StartList
      */
     public static function rejectDuplicates(array $athletes): void
     {
-        $rows = [];
-        foreach (array_values($athletes) as $i => $a) {
-            $rows[(string) ($a['fis_code'] ?? '')][] = $i;
+        $rowsByCode = [];
+        foreach (array_values($athletes) as $row => $athlete) {
+            $rowsByCode[(string) ($athlete['fis_code'] ?? '')][] = $row;
         }
+
         $errors = [];
-        foreach ($rows as $code => $at) {
-            if (count($at) > 1) {
-                $list = implode(', ', array_map(fn ($i) => $i + 1, $at));
-                foreach (array_slice($at, 1) as $i) {
-                    $errors["athletes.$i.fis_code"] = ["FIS code $code appears more than once (athletes $list). Keep one row per athlete."];
-                }
+        foreach ($rowsByCode as $code => $rows) {
+            if (count($rows) > 1) {
+                $rowList = implode(', ', array_map(fn ($row) => $row + 1, $rows));
+                $errors["athletes.{$rows[1]}.fis_code"] = ["FIS code $code appears more than once (athletes $rowList). Keep one row per athlete."];
             }
         }
         if ($errors !== []) {
@@ -86,10 +85,10 @@ final class StartList
     public static function warnings(iterable $athletes): array
     {
         $byPerson = [];
-        foreach ($athletes as $a) {
-            $name = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) ($a['name'] ?? ''))));
-            $key = $name.'|'.(int) ($a['birth_year'] ?? 0).'|'.strtoupper((string) ($a['nation'] ?? ''));
-            $byPerson[$key][] = (string) $a['fis_code'];
+        foreach ($athletes as $athlete) {
+            $name = mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) ($athlete['name'] ?? ''))));
+            $key = $name.'|'.(int) ($athlete['birth_year'] ?? 0).'|'.strtoupper((string) ($athlete['nation'] ?? ''));
+            $byPerson[$key][] = (string) $athlete['fis_code'];
         }
         $warnings = [];
         foreach ($byPerson as $codes) {
@@ -102,7 +101,7 @@ final class StartList
                 ];
             }
         }
-        usort($warnings, fn ($x, $y) => strcmp($x['fis_codes'][0], $y['fis_codes'][0]));
+        usort($warnings, fn ($warning1, $warning2) => strcmp($warning1['fis_codes'][0], $warning2['fis_codes'][0]));
 
         return $warnings;
     }
@@ -116,7 +115,7 @@ final class StartList
     public static function fromStored(string $fisCode, string $name, string $nation, int $birthYear, ?array $seeding): array
     {
         $athlete = ['fis_code' => $fisCode, 'name' => $name, 'nation' => $nation, 'birth_year' => $birthYear];
-        $seeding = array_filter($seeding ?? [], fn ($v) => $v !== null);
+        $seeding = array_filter($seeding ?? [], fn ($value) => $value !== null);
         if ($seeding !== []) {
             ksort($seeding);
             $athlete['seeding'] = $seeding;
@@ -141,25 +140,25 @@ final class StartList
         return $athlete['seeding'][$type] ?? null;
     }
 
-    private static function normalizeValue(SeedingType $type, mixed $v): int|string
+    private static function normalizeValue(SeedingType $type, mixed $value): int|string
     {
         if ($type->isInteger()) {
-            return (int) $v;
+            return (int) $value;
         }
 
-        return number_format(round((float) $v, 2), 2, '.', '');
+        return number_format(round((float) $value, 2), 2, '.', '');
     }
 
     /** Compare-ready integer for a seeding value (points in hundredths). */
-    public static function sortKey(int|string|null $v): ?int
+    public static function sortKey(int|string|null $value): ?int
     {
-        if ($v === null) {
+        if ($value === null) {
             return null;
         }
-        if (is_int($v)) {
-            return $v;
+        if (is_int($value)) {
+            return $value;
         }
-        [$int, $frac] = explode('.', $v) + [1 => '00'];
+        [$int, $frac] = explode('.', $value) + [1 => '00'];
         $neg = str_starts_with($int, '-');
 
         return (int) $int * 100 + ($neg ? -1 : 1) * (int) str_pad($frac, 2, '0');

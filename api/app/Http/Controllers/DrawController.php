@@ -43,13 +43,13 @@ class DrawController extends Controller
         );
 
         return response()->json([
-            'data' => collect($draws->items())->map(fn (Draw $d) => [
-                'id' => $d->id, 'mode' => $d->mode, 'source' => $d->source, 'status' => $d->status,
-                'acknowledged' => $d->acknowledged,
-                'verification' => $d->verification, 'competition' => $d->competition,
-                'created_at' => ApiFormat::timestamp($d->created_at),
-                'drawn_at' => ApiFormat::timestamp($d->drawn_at),
-                'athletes' => $d->results_count, 'supersedes_draw_id' => $d->supersedes_draw_id,
+            'data' => collect($draws->items())->map(fn (Draw $draw) => [
+                'id' => $draw->id, 'mode' => $draw->mode, 'source' => $draw->source, 'status' => $draw->status,
+                'acknowledged' => $draw->acknowledged,
+                'verification' => $draw->verification, 'competition' => $draw->competition,
+                'created_at' => ApiFormat::timestamp($draw->created_at),
+                'drawn_at' => ApiFormat::timestamp($draw->drawn_at),
+                'athletes' => $draw->results_count, 'supersedes_draw_id' => $draw->supersedes_draw_id,
             ]),
             'meta' => ApiFormat::pageMeta($draws),
         ]);

@@ -17,13 +17,13 @@ const ruleSets = [
   { id: 7, key: 'reject', version: 2, name: 'Refuse ties', sector: null, discipline: null, definition: { tie_policy: 'reject' }, is_example: true },
   { id: 8, key: 'wcsl', version: 1, name: 'World Cup points', sector: null, discipline: null, definition: { seeding_field: 'wc_points', seeding_order: 'desc' }, is_example: true },
 ]
-const CSV = 'fis_code;name;nation;birth_year;fis_points\n' + athleteRows(10).map((a) => [a.fis_code, a.name, a.nation, a.birth_year, a.fis_points].join(';')).join('\n')
+const CSV = 'fis_code;name;nation;birth_year;fis_points\n' + athleteRows(10).map((athlete) => [athlete.fis_code, athlete.name, athlete.nation, athlete.birth_year, athlete.fis_points].join(';')).join('\n')
 const offer = { failure_id: 'f-1', expires_at: '2026-12-14T18:00:00Z', dice_rolls: 15, dice_faces: 6 }
 
 let keyN = 0
 beforeEach(() => {
   localStorage.clear()
-  Object.values(api).forEach((f) => f.mockReset())
+  Object.values(api).forEach((mock) => mock.mockReset())
   api.listRuleSets.mockResolvedValue(ruleSets)
   api.newIdempotencyKey.mockImplementation(() => `web-${++keyN}`)
 })
@@ -31,20 +31,20 @@ afterEach(() => vi.useRealTimers())
 
 async function setup() {
   const router = await testRouter('/draws/new')
-  const w = mount(NewDrawView, { global: { plugins: [router] } })
+  const wrapper = mount(NewDrawView, { global: { plugins: [router] } })
   await flushPromises()
-  return { w, router }
+  return { w: wrapper, router }
 }
 
-const button = (w: VueWrapper, text: string) => w.findAll('button').find((b) => b.text() === text)!
+const button = (wrapper: VueWrapper, text: string) => wrapper.findAll('button').find((found) => found.text() === text)!
 
-async function pasteList(w: VueWrapper, csv = CSV) {
-  await w.find('textarea').setValue(csv)
-  await button(w, 'Use pasted list').trigger('click')
+async function pasteList(wrapper: VueWrapper, csv = CSV) {
+  await wrapper.find('textarea').setValue(csv)
+  await button(wrapper, 'Use pasted list').trigger('click')
 }
 
-async function start(w: VueWrapper) {
-  await button(w, 'START').trigger('click')
+async function start(wrapper: VueWrapper) {
+  await button(wrapper, 'START').trigger('click')
   await flushPromises()
 }
 
@@ -52,7 +52,7 @@ describe('NewDrawView: the start list', () => {
   it('loads the rule sets and starts with START disabled', async () => {
     const { w } = await setup()
     expect(api.listRuleSets).toHaveBeenCalledOnce()
-    expect(w.findAll('option').map((o) => o.text())).toContain('Refuse ties (v2)')
+    expect(w.findAll('option').map((option) => option.text())).toContain('Refuse ties (v2)')
     expect(w.text()).toContain('Start list (0 athletes)')
     expect(button(w, 'START').attributes('disabled')).toBeDefined()
     expect(w.text()).toContain('Seeding by fis_points (asc), ties: fis.')
@@ -70,12 +70,12 @@ describe('NewDrawView: the start list', () => {
     const { w } = await setup()
     await pasteList(w)
     await pasteList(w, 'fis_code,name\n1,A')
-    expect(w.findAll('.notice.bad').map((n) => n.text())).toEqual(['Header must include nation.', 'Header must include birth_year.'])
+    expect(w.findAll('.notice.bad').map((notice) => notice.text())).toEqual(['Header must include nation.', 'Header must include birth_year.'])
     expect(w.text()).toContain('Start list (10 athletes)')
   })
 
   it('loads the example athletes without the catalog-only fields', async () => {
-    api.listAthletes.mockResolvedValue(athleteRows(3).map((a) => ({ ...a, gender: 'M', sector: 'AL' })))
+    api.listAthletes.mockResolvedValue(athleteRows(3).map((athlete) => ({ ...athlete, gender: 'M', sector: 'AL' })))
     const { w } = await setup()
     await button(w, 'Load the example athletes').trigger('click')
     await flushPromises()
@@ -109,7 +109,7 @@ describe('NewDrawView: the start list', () => {
 describe('NewDrawView: drawing', () => {
   it('sends the draw with a remembered key and opens it', async () => {
     api.createDraw.mockImplementation(async () => {
-      expect(loadPending().map((p) => p.key)).toEqual(['web-' + keyN]) // remembered before the answer
+      expect(loadPending().map((request) => request.key)).toEqual(['web-' + keyN]) // remembered before the answer
       return { id: 'D1' }
     })
     const { w, router } = await setup()
@@ -178,19 +178,19 @@ describe('NewDrawView: drawing', () => {
 describe('NewDrawView: dice when the beacon is down', () => {
   async function failOver() {
     api.createDraw.mockRejectedValueOnce(new ApiError(503, 'The randomness beacon is unreachable.', { failure_id: 'f-1', dice_fallback: offer }))
-    const s = await setup()
-    await pasteList(s.w)
-    await start(s.w)
-    return s
+    const setupResult = await setup()
+    await pasteList(setupResult.w)
+    await start(setupResult.w)
+    return setupResult
   }
 
-  async function fillDice(w: VueWrapper, o: { dice?: string; again?: string; reason?: string; witnesses?: string } = {}) {
-    const panel = w.find('section.card.notice.warn')
+  async function fillDice(wrapper: VueWrapper, option: { dice?: string; again?: string; reason?: string; witnesses?: string } = {}) {
+    const panel = wrapper.find('section.card.notice.warn')
     const inputs = panel.findAll('input')
-    await inputs[0]!.setValue(o.dice ?? '31625 41632 54163')
-    await inputs[1]!.setValue(o.again ?? '316254163254163')
-    await inputs[2]!.setValue(o.reason ?? '  drand unreachable at the meeting  ')
-    await panel.find('textarea').setValue(o.witnesses ?? 'Jury A\n\n  Jury B  \n')
+    await inputs[0]!.setValue(option.dice ?? '31625 41632 54163')
+    await inputs[1]!.setValue(option.again ?? '316254163254163')
+    await inputs[2]!.setValue(option.reason ?? '  drand unreachable at the meeting  ')
+    await panel.find('textarea').setValue(option.witnesses ?? 'Jury A\n\n  Jury B  \n')
   }
 
   it('offers the dice panel with the server numbers', async () => {
@@ -206,9 +206,9 @@ describe('NewDrawView: dice when the beacon is down', () => {
     ['a typo in the second entry', { again: '316254163254164' }],
     ['no witness', { witnesses: '  \n ' }],
     ['a short reason', { reason: 'down' }],
-  ])('keeps the button off with %s', async (_why, o) => {
+  ])('keeps the button off with %s', async (_why, option) => {
     const { w } = await failOver()
-    await fillDice(w, o)
+    await fillDice(w, option)
     expect(button(w, 'Draw with these dice').attributes('disabled')).toBeDefined()
   })
 

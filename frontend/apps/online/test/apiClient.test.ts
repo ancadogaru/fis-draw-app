@@ -30,7 +30,7 @@ describe('ApiClient', () => {
 
   it('reports a dropped connection as an unknown outcome', async () => {
     const client = new ApiClient({ token: () => null, onUnauthorized: vi.fn() }, (async () => { throw new TypeError('network') }) as typeof fetch)
-    const err = await client.post('/draws', { body: {} }).catch((e: ApiError) => e)
+    const err = await client.post('/draws', { body: {} }).catch((error: ApiError) => error)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).unknownOutcome).toBe(true)
   })

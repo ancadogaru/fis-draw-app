@@ -41,13 +41,13 @@ class SignerTest extends TestCase
 
     public function test_key_id_is_stable_and_shared_by_instances_on_the_same_file(): void
     {
-        $a = new Signer($this->dir.'/key.pem');
-        $sig = $a->sign(['a' => 1]);
-        $b = new Signer($this->dir.'/key.pem');
+        $firstSigner = new Signer($this->dir.'/key.pem');
+        $sig = $firstSigner->sign(['a' => 1]);
+        $secondSigner = new Signer($this->dir.'/key.pem');
 
-        $this->assertSame($sig['key_id'], $b->keyId());
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $b->keyId());
-        $this->assertTrue($b->verify(['a' => 1], $sig['signature']));
-        $this->assertStringStartsWith('-----BEGIN PUBLIC KEY-----', $b->publicKeyPem());
+        $this->assertSame($sig['key_id'], $secondSigner->keyId());
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $secondSigner->keyId());
+        $this->assertTrue($secondSigner->verify(['a' => 1], $sig['signature']));
+        $this->assertStringStartsWith('-----BEGIN PUBLIC KEY-----', $secondSigner->publicKeyPem());
     }
 }

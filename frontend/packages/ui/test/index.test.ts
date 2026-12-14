@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import * as ui from '../src'
+import * as uiExports from '../src'
 
 describe('@fis-draw/ui', () => {
   it('exports every shared component', () => {
-    expect(Object.keys(ui).sort()).toEqual([
+    expect(Object.keys(uiExports).sort()).toEqual([
       'AppHeader', 'CompetitionCard', 'DiceInputs', 'DrawNotices', 'PressClock', 'StartButton', 'StartListCard', 'StartOrderCard',
     ])
-    for (const c of Object.values(ui)) expect(c).toHaveProperty('render')
+    for (const component of Object.values(uiExports)) expect(component).toHaveProperty('render')
   })
 })

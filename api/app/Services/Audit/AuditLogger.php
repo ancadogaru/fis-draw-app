@@ -20,13 +20,13 @@ class AuditLogger
 
     public function __construct(
         private readonly AuditEventRepository $events,
-        private readonly Database $db,
+        private readonly Database $database,
     ) {}
 
     /** @param  array<string, mixed>  $details */
     public function record(AuditAction $action, ?User $actor, ?AuditSubject $subjectType = null, ?string $subjectId = null, array $details = [], ?string $actorLabel = null): AuditEvent
     {
-        return $this->db->transaction(function () use ($action, $actor, $subjectType, $subjectId, $details, $actorLabel) {
+        return $this->database->transaction(function () use ($action, $actor, $subjectType, $subjectId, $details, $actorLabel) {
             // Lock the chain head so two writers cannot both chain onto it.
             $prev = $this->events->headForUpdate() ?? self::GENESIS;
 
@@ -65,13 +65,13 @@ class AuditLogger
     }
 
     /** Floats become strings so the canonical form is stable across reads. */
-    private static function normalize(mixed $v): mixed
+    private static function normalize(mixed $value): mixed
     {
-        if (is_array($v)) {
-            return array_map(self::normalize(...), $v);
+        if (is_array($value)) {
+            return array_map(self::normalize(...), $value);
         }
 
-        return is_float($v) ? (string) $v : $v;
+        return is_float($value) ? (string) $value : $value;
     }
 
     /**

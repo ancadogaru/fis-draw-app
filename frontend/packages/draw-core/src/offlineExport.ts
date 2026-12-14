@@ -29,11 +29,11 @@ export interface OfflineExport {
 }
 
 /** export_hash = SHA-256 of the canonical JSON of everything else in the file. */
-export function sealExport(e: Omit<OfflineExport, 'export_hash'>): OfflineExport {
-  return { ...e, export_hash: canonicalHash(e) }
+export function sealExport(exported: Omit<OfflineExport, 'export_hash'>): OfflineExport {
+  return { ...exported, export_hash: canonicalHash(exported) }
 }
 
-export function exportHashMatches(e: OfflineExport): boolean {
-  const { export_hash, ...rest } = e
+export function exportHashMatches(exported: OfflineExport): boolean {
+  const { export_hash, ...rest } = exported
   return canonicalHash(rest) === export_hash
 }

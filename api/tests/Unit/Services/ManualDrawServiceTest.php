@@ -20,7 +20,7 @@ class ManualDrawServiceTest extends TestCase
      */
     private function input(array $orders): array
     {
-        $athletes = array_map(fn ($a, $o) => $a + ['start_order' => $o], $this->athletes(count($orders)), $orders);
+        $athletes = array_map(fn ($athlete, $order) => $athlete + ['start_order' => $order], $this->athletes(count($orders)), $orders);
 
         return ['athletes' => $athletes, 'method' => 'Bag of numbered tokens', 'drawn_at' => '2027-01-09T10:10:00+01:00', 'witnesses' => ['A. Witness']];
     }

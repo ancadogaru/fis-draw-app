@@ -24,7 +24,7 @@ class DrawWriter
         private readonly Signer $signer,
         private readonly AuditLogger $audit,
         private readonly DrawRepository $draws,
-        private readonly Database $db,
+        private readonly Database $database,
     ) {}
 
     /**
@@ -35,7 +35,7 @@ class DrawWriter
     public function write(array $attributes, array $results, User $actor, AuditAction $auditAction, ?callable $inTransaction = null): Draw
     {
         // Enums are stored, signed and audited by their values.
-        $attributes = array_map(fn ($v) => $v instanceof BackedEnum ? $v->value : $v, $attributes);
+        $attributes = array_map(fn ($value) => $value instanceof BackedEnum ? $value->value : $value, $attributes);
         $id = strtolower((string) Str::ulid());
         $createdAt = now();
         $attributes = ['id' => $id, 'created_at' => $createdAt] + $attributes;
@@ -46,7 +46,7 @@ class DrawWriter
         $attributes['signature'] = $sig['signature'];
         $attributes['signing_key_id'] = $sig['key_id'];
 
-        $this->db->transaction(function () use ($attributes, $results, $actor, $auditAction, $inTransaction, $id) {
+        $this->database->transaction(function () use ($attributes, $results, $actor, $auditAction, $inTransaction, $id) {
             $draw = $this->draws->create($attributes, $results);
 
             if (! empty($attributes['supersedes_draw_id'])) {
@@ -64,7 +64,7 @@ class DrawWriter
                 'start_list_hash' => $attributes['start_list_hash'],
                 'supersedes_draw_id' => $attributes['supersedes_draw_id'] ?? null,
                 'supersede_reason' => $attributes['supersede_reason'] ?? null,
-            ], fn ($v) => $v !== null));
+            ], fn ($value) => $value !== null));
         });
 
         return $this->draws->find($id);
@@ -73,30 +73,30 @@ class DrawWriter
     /**
      * What the signature covers. Published with the draw so anyone can check it.
      *
-     * @param  array<string, mixed>  $a
+     * @param  array<string, mixed>  $attributes
      * @param  array<int, string>  $startOrder  FIS codes by start order
      * @return array<string, mixed>
      */
-    public static function signedBundle(array $a, array $startOrder): array
+    public static function signedBundle(array $attributes, array $startOrder): array
     {
-        $ts = fn ($t) => $t === null ? null : Carbon::parse($t)->utc()->format('Y-m-d\TH:i:s.u\Z');
+        $timestamp = fn ($time) => $time === null ? null : Carbon::parse($time)->utc()->format('Y-m-d\TH:i:s.u\Z');
 
         return [
-            'id' => $a['id'],
-            'mode' => $a['mode'],
-            'source' => $a['source'],
-            'verification' => $a['verification'],
-            'created_at' => $ts($a['created_at']),
-            'drawn_at' => $ts($a['drawn_at'] ?? null),
-            'algorithm' => $a['algorithm'],
-            'start_list_hash' => $a['start_list_hash'],
-            'rule_set_hash' => $a['rule_set_hash'],
-            'external_source' => $a['external_source'],
-            'external_round' => isset($a['external_round']) ? (int) $a['external_round'] : null,
-            'external_randomness' => $a['external_randomness'] ?? null,
-            'seed' => $a['seed'] ?? null,
+            'id' => $attributes['id'],
+            'mode' => $attributes['mode'],
+            'source' => $attributes['source'],
+            'verification' => $attributes['verification'],
+            'created_at' => $timestamp($attributes['created_at']),
+            'drawn_at' => $timestamp($attributes['drawn_at'] ?? null),
+            'algorithm' => $attributes['algorithm'],
+            'start_list_hash' => $attributes['start_list_hash'],
+            'rule_set_hash' => $attributes['rule_set_hash'],
+            'external_source' => $attributes['external_source'],
+            'external_round' => isset($attributes['external_round']) ? (int) $attributes['external_round'] : null,
+            'external_randomness' => $attributes['external_randomness'] ?? null,
+            'seed' => $attributes['seed'] ?? null,
             'start_order' => array_values($startOrder),
-            'supersedes_draw_id' => $a['supersedes_draw_id'] ?? null,
+            'supersedes_draw_id' => $attributes['supersedes_draw_id'] ?? null,
         ];
     }
 
@@ -112,25 +112,25 @@ class DrawWriter
     {
         $byCode = array_column($canonical, null, 'fis_code');
         $raw = [];
-        foreach ($rawAthletes as $a) {
-            $raw[(string) $a['fis_code']] = $a;
+        foreach ($rawAthletes as $athlete) {
+            $raw[(string) $athlete['fis_code']] = $athlete;
         }
 
-        return array_map(function ($r) use ($byCode, $raw) {
-            $c = $byCode[$r['fis_code']];
+        return array_map(function ($result) use ($byCode, $raw) {
+            $athleteRow = $byCode[$result['fis_code']];
 
             return [
-                'fis_code' => $r['fis_code'],
-                'name' => $c['name'],
-                'birth_year' => $c['birth_year'],
-                'nation' => $c['nation'],
-                'seeding' => json_encode((object) ($c['seeding'] ?? [])),
-                'input' => json_encode($raw[$r['fis_code']] ?? $c),
-                'rank' => $r['rank'],
-                'seeded' => $r['seeded'],
-                'group_index' => $r['group'],
-                'position_in_group' => $r['position_in_group'],
-                'start_order' => $r['start_order'],
+                'fis_code' => $result['fis_code'],
+                'name' => $athleteRow['name'],
+                'birth_year' => $athleteRow['birth_year'],
+                'nation' => $athleteRow['nation'],
+                'seeding' => json_encode((object) ($athleteRow['seeding'] ?? [])),
+                'input' => json_encode($raw[$result['fis_code']] ?? $athleteRow),
+                'rank' => $result['rank'],
+                'seeded' => $result['seeded'],
+                'group_index' => $result['group'],
+                'position_in_group' => $result['position_in_group'],
+                'start_order' => $result['start_order'],
             ];
         }, $drawnResults);
     }

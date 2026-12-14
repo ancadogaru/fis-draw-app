@@ -32,9 +32,9 @@ class DrawWriterTest extends TestCase
 
     public function test_signed_bundle_ignores_columns_it_does_not_cover(): void
     {
-        $a = DrawWriter::signedBundle($this->attributes(), []);
-        $b = DrawWriter::signedBundle($this->attributes() + ['note' => 'not signed'], []);
-        $this->assertSame($a, $b);
+        $bundle = DrawWriter::signedBundle($this->attributes(), []);
+        $bundleWithNote = DrawWriter::signedBundle($this->attributes() + ['note' => 'not signed'], []);
+        $this->assertSame($bundle, $bundleWithNote);
     }
 
     public function test_result_rows_join_engine_results_with_the_canonical_and_raw_athletes(): void

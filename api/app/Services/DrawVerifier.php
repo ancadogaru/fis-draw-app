@@ -22,8 +22,8 @@ class DrawVerifier
     public function verify(Draw $draw): array
     {
         $checks = [];
-        $start = $draw->results->sortBy('fis_code')->map(fn ($r) => StartList::fromStored(
-            $r->fis_code, $r->name, $r->nation, (int) $r->birth_year, $r->seeding
+        $start = $draw->results->sortBy('fis_code')->map(fn ($result) => StartList::fromStored(
+            $result->fis_code, $result->name, $result->nation, (int) $result->birth_year, $result->seeding
         ))->values()->all();
 
         $checks['start_list_hash'] = CanonicalJson::hash($start) === $draw->start_list_hash;

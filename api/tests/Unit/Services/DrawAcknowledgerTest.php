@@ -22,20 +22,20 @@ class DrawAcknowledgerTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $td;
+    private User $delegate;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->fakeDrand();
-        $this->td = $this->official();
+        $this->delegate = $this->official();
     }
 
     private function draw(): Draw
     {
         $input = ['athletes' => $this->athletes(5)];
 
-        return app(DrawService::class)->create($input, $input, $this->td);
+        return app(DrawService::class)->create($input, $input, $this->delegate);
     }
 
     public function test_a_new_online_draw_is_not_acknowledged(): void
@@ -47,12 +47,12 @@ class DrawAcknowledgerTest extends TestCase
 
     public function test_acknowledging_sets_the_flag_and_audits_who_and_when(): void
     {
-        $draw = app(DrawAcknowledger::class)->acknowledge($this->draw(), $this->td);
+        $draw = app(DrawAcknowledger::class)->acknowledge($this->draw(), $this->delegate);
 
         $this->assertTrue($draw->acknowledged);
         $this->assertTrue($draw->fresh()->acknowledged);
         $event = AuditEvent::where('action', 'draw.acknowledged')->firstOrFail();
-        $this->assertSame($this->td->id, $event->actor_id);
+        $this->assertSame($this->delegate->id, $event->actor_id);
         $this->assertSame($draw->id, $event->subject_id);
         $this->assertNotSame('', $event->occurred_at);
     }
@@ -60,8 +60,8 @@ class DrawAcknowledgerTest extends TestCase
     public function test_acknowledging_twice_writes_one_audit_event(): void
     {
         $draw = $this->draw();
-        app(DrawAcknowledger::class)->acknowledge($draw, $this->td);
-        app(DrawAcknowledger::class)->acknowledge($draw, $this->td);
+        app(DrawAcknowledger::class)->acknowledge($draw, $this->delegate);
+        app(DrawAcknowledger::class)->acknowledge($draw, $this->delegate);
         $this->assertSame(1, AuditEvent::where('action', 'draw.acknowledged')->count());
     }
 
@@ -83,12 +83,12 @@ class DrawAcknowledgerTest extends TestCase
         $draw->status = DrawStatus::Superseded;
         $draw->save();
         $this->expectException(DrawConflict::class);
-        app(DrawAcknowledger::class)->acknowledge($draw, $this->td);
+        app(DrawAcknowledger::class)->acknowledge($draw, $this->delegate);
     }
 
     public function test_the_database_refuses_to_take_an_acknowledgement_back(): void
     {
-        $draw = app(DrawAcknowledger::class)->acknowledge($this->draw(), $this->td);
+        $draw = app(DrawAcknowledger::class)->acknowledge($this->draw(), $this->delegate);
         $this->expectExceptionMessage('draws are immutable');
         DB::table('draws')->where('id', $draw->id)->update(['acknowledged' => false]);
     }
@@ -96,7 +96,7 @@ class DrawAcknowledgerTest extends TestCase
     public function test_record_at_creation_writes_the_audit_event(): void
     {
         $draw = $this->draw();
-        app(DrawAcknowledger::class)->recordAtCreation($draw, $this->td, AcknowledgedVia::OfflineImport);
+        app(DrawAcknowledger::class)->recordAtCreation($draw, $this->delegate, AcknowledgedVia::OfflineImport);
         $this->assertSame(['how' => 'offline_import'], AuditEvent::where('action', 'draw.acknowledged')->firstOrFail()->details);
     }
 }

@@ -36,8 +36,8 @@ class MonitorRunnerTest extends TestCase
         $this->assertSame(2, AlertNotification::where('kind', NotificationKind::Opened)->count()); // email + sms
         $this->assertSame(2, $sender->sendQueued());
 
-        foreach (range(1, 10) as $i) {
-            $runner->fail($monitor, "still down $i");
+        foreach (range(1, 10) as $attempt) {
+            $runner->fail($monitor, "still down $attempt");
         }
         $this->assertSame(1, Incident::count());
         $this->assertSame(2, AlertNotification::count(), 'nothing new while the incident is open');

@@ -64,9 +64,9 @@ class StoreDrawRequest extends FormRequest
     {
         $athletes = $this->input('athletes');
         if (is_array($athletes)) {
-            foreach ($athletes as $i => $a) {
-                if (is_array($a) && isset($a['fis_code']) && is_int($a['fis_code'])) {
-                    $athletes[$i]['fis_code'] = (string) $a['fis_code'];
+            foreach ($athletes as $index => $athlete) {
+                if (is_array($athlete) && isset($athlete['fis_code']) && is_int($athlete['fis_code'])) {
+                    $athletes[$index]['fis_code'] = (string) $athlete['fis_code'];
                 }
             }
             $this->merge(['athletes' => $athletes]);

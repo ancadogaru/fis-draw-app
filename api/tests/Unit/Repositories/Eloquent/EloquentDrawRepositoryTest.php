@@ -18,13 +18,13 @@ class EloquentDrawRepositoryTest extends TestCase
 
     private EloquentDrawRepository $draws;
 
-    private User $td;
+    private User $delegate;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->fakeDrand();
-        $this->td = $this->official();
+        $this->delegate = $this->official();
         $this->draws = new EloquentDrawRepository;
     }
 
@@ -33,7 +33,7 @@ class EloquentDrawRepositoryTest extends TestCase
     {
         $input += ['athletes' => $this->athletes(5)];
 
-        return app(DrawService::class)->create($input, $input, $this->td, $key);
+        return app(DrawService::class)->create($input, $input, $this->delegate, $key);
     }
 
     public function test_find_loads_results_and_accepts_upper_case_ids(): void
@@ -50,8 +50,8 @@ class EloquentDrawRepositoryTest extends TestCase
     {
         $draw = $this->draw([], 'key-1');
 
-        $this->assertSame($draw->id, $this->draws->findByIdempotencyKey($this->td->id, 'key-1')->id);
-        $this->assertNull($this->draws->findByIdempotencyKey($this->td->id + 1, 'key-1'));
+        $this->assertSame($draw->id, $this->draws->findByIdempotencyKey($this->delegate->id, 'key-1')->id);
+        $this->assertNull($this->draws->findByIdempotencyKey($this->delegate->id + 1, 'key-1'));
     }
 
     public function test_acknowledge_and_supersede_flags(): void
@@ -70,7 +70,7 @@ class EloquentDrawRepositoryTest extends TestCase
     {
         $old = $this->draw(['mode' => 'official', 'competition' => ['codex' => '1234']]);
         $input = ['athletes' => $this->athletes(5), 'mode' => 'official', 'competition' => ['codex' => '1234']];
-        $new = app(DrawService::class)->create($input, $input, $this->td, null,
+        $new = app(DrawService::class)->create($input, $input, $this->delegate, null,
             ['draw_id' => $old->id, 'reason' => '[start_list_error] wrong athlete'],
         );
 

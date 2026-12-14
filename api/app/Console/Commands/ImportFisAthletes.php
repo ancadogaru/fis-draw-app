@@ -45,25 +45,25 @@ class ImportFisAthletes extends Command
         $discipline = $this->listMeta['discipline'] ?? null;
 
         $count = 0;
-        foreach ($rows as $r) {
-            $athlete = $athletes->saveByFisCode((string) $r['fis_code'], [
-                'name' => $r['name'],
-                'birth_year' => (int) $r['birth_year'],
-                'nation' => strtoupper($r['nation']),
-                'gender' => $r['gender'] ?? null,
-                'sector' => $r['sector'] ?? 'AL',
+        foreach ($rows as $row) {
+            $athlete = $athletes->saveByFisCode((string) $row['fis_code'], [
+                'name' => $row['name'],
+                'birth_year' => (int) $row['birth_year'],
+                'nation' => strtoupper($row['nation']),
+                'gender' => $row['gender'] ?? null,
+                'sector' => $row['sector'] ?? 'AL',
                 'source' => $source,
             ]);
             // Any SeedingType value on the row, flat ("fis_points": 12.3) or under "seeding".
             foreach (SeedingType::cases() as $type) {
-                $v = $r[$type->value] ?? ($r['seeding'][$type->value] ?? null);
-                if ($v === null || $v === '') {
+                $value = $row[$type->value] ?? ($row['seeding'][$type->value] ?? null);
+                if ($value === null || $value === '') {
                     continue;
                 }
                 $athletes->saveSeeding(
                     $athlete,
-                    ['type' => $type->value, 'discipline' => $r['discipline'] ?? $discipline, 'list_name' => $listName],
-                    ['value' => $v, 'valid_from' => $validFrom, 'source' => $source],
+                    ['type' => $type->value, 'discipline' => $row['discipline'] ?? $discipline, 'list_name' => $listName],
+                    ['value' => $value, 'valid_from' => $validFrom, 'source' => $source],
                 );
             }
             $count++;
@@ -95,28 +95,28 @@ class ImportFisAthletes extends Command
     /** @return array<string, mixed> */
     private function fromApi(): ?array
     {
-        $cfg = config('draw.fis_api');
-        $res = Http::baseUrl($cfg['base_url'])->timeout(self::API_TIMEOUT_SECONDS)->acceptJson()
-            ->when($cfg['token'], fn ($h) => $h->withToken($cfg['token']))
+        $config = config('draw.fis_api');
+        $response = Http::baseUrl($config['base_url'])->timeout(self::API_TIMEOUT_SECONDS)->acceptJson()
+            ->when($config['token'], fn ($request) => $request->withToken($config['token']))
             ->get('/athletes', [
                 'sectorcode' => $this->option('sector'),
                 'gendercode' => $this->option('gender'),
                 'limit' => $this->option('limit'),
             ]);
-        if (! $res->successful()) {
-            $this->error("FIS API returned HTTP {$res->status()}. Use the fixture: php artisan fis:import");
+        if (! $response->successful()) {
+            $this->error("FIS API returned HTTP {$response->status()}. Use the fixture: php artisan fis:import");
 
             return null;
         }
 
-        return collect((array) ($res->json('data') ?? $res->json()))->map(fn ($a) => [
-            'fis_code' => $a['fiscode'] ?? $a['fis_code'],
-            'name' => trim(($a['firstname'] ?? '').' '.($a['lastname'] ?? $a['name'] ?? '')),
-            'birth_year' => $a['birthyear'] ?? $a['birth_year'] ?? substr((string) ($a['birthdate'] ?? ''), 0, 4),
-            'nation' => $a['nationcode'] ?? $a['nation'],
-            'gender' => $a['gendercode'] ?? null,
-            'sector' => $a['sectorcode'] ?? $this->option('sector'),
-            'fis_points' => $a['fispoints'] ?? $a['fis_points'] ?? null,
+        return collect((array) ($response->json('data') ?? $response->json()))->map(fn ($athlete) => [
+            'fis_code' => $athlete['fiscode'] ?? $athlete['fis_code'],
+            'name' => trim(($athlete['firstname'] ?? '').' '.($athlete['lastname'] ?? $athlete['name'] ?? '')),
+            'birth_year' => $athlete['birthyear'] ?? $athlete['birth_year'] ?? substr((string) ($athlete['birthdate'] ?? ''), 0, 4),
+            'nation' => $athlete['nationcode'] ?? $athlete['nation'],
+            'gender' => $athlete['gendercode'] ?? null,
+            'sector' => $athlete['sectorcode'] ?? $this->option('sector'),
+            'fis_points' => $athlete['fispoints'] ?? $athlete['fis_points'] ?? null,
         ])->all();
     }
 }

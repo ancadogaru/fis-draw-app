@@ -14,7 +14,7 @@ vi.mock('../src/api/auth', () => ({ logout: api.logout }))
 vi.mock('../src/api/operations', () => ({ listAuditEvents: api.listAuditEvents, listAuditActors: api.listAuditActors }))
 
 beforeEach(() => {
-  Object.values(api).forEach((f) => f.mockReset())
+  Object.values(api).forEach((mock) => mock.mockReset())
   signOut()
 })
 afterEach(() => signOut())
@@ -38,8 +38,8 @@ async function choose(input: ReturnType<VueWrapper['find']>, file: File | null) 
 
 async function mountImport() {
   const router = await testRouter('/draws/import')
-  const w = mount(OfflineImportView, { global: { plugins: [router] } })
-  return { w, router, importButton: () => w.findAll('button').find((b) => b.text() === 'Import')! }
+  const wrapper = mount(OfflineImportView, { global: { plugins: [router] } })
+  return { w: wrapper, router, importButton: () => wrapper.findAll('button').find((found) => found.text() === 'Import')! }
 }
 
 describe('OfflineImportView', () => {
@@ -90,11 +90,11 @@ describe('OfflineImportView', () => {
 })
 
 describe('App header', () => {
-  async function mountApp(at = '/draws') {
-    const router = await testRouter(at, [{ path: '/bare', meta: { bare: true } }])
-    const w = mount(App, { global: { plugins: [router] } })
+  async function mountApp(path = '/draws') {
+    const router = await testRouter(path, [{ path: '/bare', meta: { bare: true } }])
+    const wrapper = mount(App, { global: { plugins: [router] } })
     await flushPromises()
-    return { w, router, links: () => w.findAll('header a').map((a) => a.text()) }
+    return { w: wrapper, router, links: () => wrapper.findAll('header a').map((link) => link.text()) }
   }
 
   it.each([
@@ -113,7 +113,7 @@ describe('App header', () => {
     signIn('t', official, null)
     api.logout.mockRejectedValue(new Error('offline'))
     const { w, router } = await mountApp()
-    await w.findAll('header a').find((a) => a.text() === 'Sign out')!.trigger('click')
+    await w.findAll('header a').find((link) => link.text() === 'Sign out')!.trigger('click')
     await flushPromises()
     expect(api.logout).toHaveBeenCalledOnce()
     expect(session.token).toBeNull()
@@ -131,27 +131,27 @@ describe('AuditTrail errors', () => {
   it('still loads the events when the actor list fails, and shows a page error', async () => {
     api.listAuditActors.mockRejectedValue(new Error('nope'))
     api.listAuditEvents.mockRejectedValueOnce(new Error('Audit unavailable.'))
-    const w = mount(AuditTrail)
+    const wrapper = mount(AuditTrail)
     await flushPromises()
-    expect(w.findAll('option').map((o) => o.text())).toEqual(['Everyone'])
-    expect(w.find('.notice.bad').text()).toBe('Audit unavailable.')
-    expect(w.find('table').exists()).toBe(false)
+    expect(wrapper.findAll('option').map((option) => option.text())).toEqual(['Everyone'])
+    expect(wrapper.find('.notice.bad').text()).toBe('Audit unavailable.')
+    expect(wrapper.find('table').exists()).toBe(false)
   })
 
   it('says when there are no events and hides the pager', async () => {
     api.listAuditActors.mockResolvedValue([])
     api.listAuditEvents.mockResolvedValue({ data: [], meta: { page: 1, last_page: 1, per_page: 25, total: 0 } })
-    const w = mount(AuditTrail)
+    const wrapper = mount(AuditTrail)
     await flushPromises()
-    expect(w.find('td.muted').text()).toBe('No events.')
-    expect(w.find('[data-test=page]').exists()).toBe(false)
+    expect(wrapper.find('td.muted').text()).toBe('No events.')
+    expect(wrapper.find('[data-test=page]').exists()).toBe(false)
   })
 
   it('shows system for an event without an actor', async () => {
     api.listAuditActors.mockResolvedValue([])
     api.listAuditEvents.mockResolvedValue({ data: [{ id: 1, occurred_at: '2026-12-13T10:00:00Z', action: 'audit.anchor', actor_label: null, subject_id: null }], meta: { page: 1, last_page: 1, per_page: 25, total: 1 } })
-    const w = mount(AuditTrail)
+    const wrapper = mount(AuditTrail)
     await flushPromises()
-    expect(w.find('tbody tr').text()).toContain('system')
+    expect(wrapper.find('tbody tr').text()).toContain('system')
   })
 })

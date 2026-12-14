@@ -10,23 +10,23 @@ import { timeOfDay } from '../utils/format'
 
 /** The same page as the online app's draw page; "Save the draw file" takes the place of "confirm". */
 const store = useDrawSession()
-const { session: s, exported } = store
+const { session, exported } = store
 
-const title = computed(() => s.value.competition.name || 'Draw')
-const saved = computed(() => s.value.phase === Phase.Exported)
+const title = computed(() => session.value.competition.name || 'Draw')
+const saved = computed(() => session.value.phase === Phase.Exported)
 const rows = computed(() => {
-  const byCode = new Map((s.value.start_list ?? []).map((a) => [a.fis_code, a]))
-  return (s.value.results ?? []).map((r) => {
-    const a = byCode.get(r.fis_code)
-    return { start_order: r.start_order, fis_code: r.fis_code, name: a?.name, nation: a?.nation, birth_year: a?.birth_year, group: r.group, rank: r.seeded ? r.rank : null }
+  const byCode = new Map((session.value.start_list ?? []).map((athlete) => [athlete.fis_code, athlete]))
+  return (session.value.results ?? []).map((result) => {
+    const athlete = byCode.get(result.fis_code)
+    return { start_order: result.start_order, fis_code: result.fis_code, name: athlete?.name, nation: athlete?.nation, birth_year: athlete?.birth_year, group: result.group, rank: result.seeded ? result.rank : null }
   })
 })
 </script>
 
 <template>
-  <h1>{{ title }} <span v-if="s.mode === DrawMode.Test" class="pill warn">test draw</span></h1>
+  <h1>{{ title }} <span v-if="session.mode === DrawMode.Test" class="pill warn">test draw</span></h1>
   <p class="muted">
-    {{ s.competition.codex }} · drawn {{ timeOfDay(s.laptop_draw_time) }} (laptop clock) · offline, dice · app v{{ APP_VERSION }}
+    {{ session.competition.codex }} · drawn {{ timeOfDay(session.laptop_draw_time) }} (laptop clock) · offline, dice · app v{{ APP_VERSION }}
   </p>
 
   <section v-if="!saved" class="notice warn no-print">
@@ -39,8 +39,8 @@ const rows = computed(() => {
     <p><button class="secondary" @click="store.saveFile">Save it again</button></p>
   </section>
 
-  <StartOrderCard :athletes="rows" :groups="s.groups ?? []" />
-  <OfflineEvidence :session="s" :exported="exported" />
+  <StartOrderCard :athletes="rows" :groups="session.groups ?? []" />
+  <OfflineEvidence :session="session" :exported="exported" />
 
   <div class="sign">
     <div>Technical Delegate ____________________</div>

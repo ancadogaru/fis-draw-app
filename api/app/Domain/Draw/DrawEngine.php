@@ -33,25 +33,25 @@ final class DrawEngine
         $results = [];
         $startOrder = 1;
         $groupSummaries = [];
-        foreach ($groups as $gi => $group) {
+        foreach ($groups as $groupIndex => $group) {
             $members = $group['members'];
             $ordered = match (GroupOrder::from($group['order'])) {
                 GroupOrder::Random => $stream->shuffle($this->byFisCode($members)),
                 GroupOrder::BySeeding => $members,
                 GroupOrder::ReverseSeeding => array_reverse($members),
             };
-            foreach ($ordered as $pos => $m) {
+            foreach ($ordered as $pos => $member) {
                 $results[] = [
-                    'fis_code' => $m['athlete']['fis_code'],
-                    'rank' => $m['rank'],
-                    'seeded' => $m['seeded'],
-                    'group' => $gi + 1,
+                    'fis_code' => $member['athlete']['fis_code'],
+                    'rank' => $member['rank'],
+                    'seeded' => $member['seeded'],
+                    'group' => $groupIndex + 1,
                     'position_in_group' => $pos + 1,
                     'start_order' => $startOrder++,
                 ];
             }
             $groupSummaries[] = [
-                'group' => $gi + 1,
+                'group' => $groupIndex + 1,
                 'from_rank' => $group['from_rank'],
                 'to_rank' => $group['to_rank'],
                 'order' => $group['order'],
@@ -82,20 +82,20 @@ final class DrawEngine
 
         $seeded = [];
         $unseeded = [];
-        foreach ($athletes as $a) {
-            $key = StartList::sortKey(StartList::value($a, $field));
+        foreach ($athletes as $athlete) {
+            $key = StartList::sortKey(StartList::value($athlete, $field));
             if ($key === null) {
-                $unseeded[] = $a;
+                $unseeded[] = $athlete;
             } else {
-                $secondary = $useSecondary ? StartList::sortKey(StartList::value($a, SeedingType::FisPoints->value)) : null;
-                $seeded[] = ['athlete' => $a, 'key' => $key, 'secondary' => $secondary];
+                $secondary = $useSecondary ? StartList::sortKey(StartList::value($athlete, SeedingType::FisPoints->value)) : null;
+                $seeded[] = ['athlete' => $athlete, 'key' => $key, 'secondary' => $secondary];
             }
         }
 
-        usort($seeded, function ($x, $y) use ($dir) {
-            return ($dir * ($x['key'] <=> $y['key']))
-                ?: $this->compareSecondary($x['secondary'], $y['secondary'])
-                ?: strcmp($x['athlete']['fis_code'], $y['athlete']['fis_code']);
+        usort($seeded, function ($athlete1, $athlete2) use ($dir) {
+            return ($dir * ($athlete1['key'] <=> $athlete2['key']))
+                ?: $this->compareSecondary($athlete1['secondary'], $athlete2['secondary'])
+                ?: strcmp($athlete1['athlete']['fis_code'], $athlete2['athlete']['fis_code']);
         });
 
         if ($policy->shufflesTies()) {
@@ -103,30 +103,30 @@ final class DrawEngine
         }
 
         $ranked = [];
-        foreach ($seeded as $i => $s) {
-            $ranked[] = ['athlete' => $s['athlete'], 'rank' => $i + 1, 'seeded' => true, 'key' => $s['key']];
+        foreach ($seeded as $index => $entry) {
+            $ranked[] = ['athlete' => $entry['athlete'], 'rank' => $index + 1, 'seeded' => true, 'key' => $entry['key']];
         }
-        foreach ($this->byFisCodeRaw($unseeded) as $a) {
-            $ranked[] = ['athlete' => $a, 'rank' => count($ranked) + 1, 'seeded' => false, 'key' => null];
+        foreach ($this->byFisCodeRaw($unseeded) as $athlete) {
+            $ranked[] = ['athlete' => $athlete, 'rank' => count($ranked) + 1, 'seeded' => false, 'key' => null];
         }
 
         return $ranked;
     }
 
     /** Missing FIS points rank after any present value. */
-    private function compareSecondary(?int $a, ?int $b): int
+    private function compareSecondary(?int $points1, ?int $points2): int
     {
-        if ($a === $b) {
+        if ($points1 === $points2) {
             return 0;
         }
-        if ($a === null) {
+        if ($points1 === null) {
             return 1;
         }
-        if ($b === null) {
+        if ($points2 === null) {
             return -1;
         }
 
-        return $a <=> $b;
+        return $points1 <=> $points2;
     }
 
     /**
@@ -136,18 +136,18 @@ final class DrawEngine
     private function shuffleTieBlocks(array $seeded, RandomStream $stream): array
     {
         $out = [];
-        $n = count($seeded);
-        $i = 0;
-        while ($i < $n) {
-            $j = $i + 1;
-            while ($j < $n && $seeded[$j]['key'] === $seeded[$i]['key'] && $seeded[$j]['secondary'] === $seeded[$i]['secondary']) {
-                $j++;
+        $count = count($seeded);
+        $blockStart = 0;
+        while ($blockStart < $count) {
+            $blockEnd = $blockStart + 1;
+            while ($blockEnd < $count && $seeded[$blockEnd]['key'] === $seeded[$blockStart]['key'] && $seeded[$blockEnd]['secondary'] === $seeded[$blockStart]['secondary']) {
+                $blockEnd++;
             }
-            $block = array_slice($seeded, $i, $j - $i);
-            foreach (count($block) > 1 ? $stream->shuffle($block) : $block as $b) {
-                $out[] = $b;
+            $block = array_slice($seeded, $blockStart, $blockEnd - $blockStart);
+            foreach (count($block) > 1 ? $stream->shuffle($block) : $block as $entry) {
+                $out[] = $entry;
             }
-            $i = $j;
+            $blockStart = $blockEnd;
         }
 
         return $out;
@@ -166,15 +166,15 @@ final class DrawEngine
      */
     private function assignGroups(array $ranked, array $ruleSet): array
     {
-        $seeded = array_values(array_filter($ranked, fn ($r) => $r['seeded']));
-        $unseeded = array_values(array_filter($ranked, fn ($r) => ! $r['seeded']));
+        $seeded = array_values(array_filter($ranked, fn ($entry) => $entry['seeded']));
+        $unseeded = array_values(array_filter($ranked, fn ($entry) => ! $entry['seeded']));
         $seededCount = count($seeded);
         $defs = $ruleSet['groups'];
         $cursor = 0;
         $groups = [];
 
-        foreach ($defs as $gi => $def) {
-            $isLast = $gi === count($defs) - 1;
+        foreach ($defs as $groupIndex => $def) {
+            $isLast = $groupIndex === count($defs) - 1;
             $end = $isLast || $def['to'] === null ? $seededCount : min($def['to'], $seededCount);
             $end = max($end, $cursor);
             $extended = false;
@@ -191,7 +191,7 @@ final class DrawEngine
                         break;
                     case TiePolicy::Reject:
                         throw new DrawInputException(
-                            'Athletes tie on the boundary of group '.($gi + 1).' at rank '.$end.'; the rule set says to reject.',
+                            'Athletes tie on the boundary of group '.($groupIndex + 1).' at rank '.$end.'; the rule set says to reject.',
                             ['rule_set.tie_policy' => ['Tie at group boundary.']]
                         );
                 }
@@ -225,7 +225,7 @@ final class DrawEngine
      */
     private function byFisCode(array $members): array
     {
-        usort($members, fn ($x, $y) => strcmp($x['athlete']['fis_code'], $y['athlete']['fis_code']));
+        usort($members, fn ($athlete1, $athlete2) => strcmp($athlete1['athlete']['fis_code'], $athlete2['athlete']['fis_code']));
 
         return $members;
     }
@@ -236,7 +236,7 @@ final class DrawEngine
      */
     private function byFisCodeRaw(array $athletes): array
     {
-        usort($athletes, fn ($x, $y) => strcmp($x['fis_code'], $y['fis_code']));
+        usort($athletes, fn ($athlete1, $athlete2) => strcmp($athlete1['fis_code'], $athlete2['fis_code']));
 
         return $athletes;
     }

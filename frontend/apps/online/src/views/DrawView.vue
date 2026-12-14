@@ -14,56 +14,56 @@ import { errorMessage, localDateTime, shortId } from '../utils/format'
 const NOT_PUBLIC = 'This draw does not exist, or it is not public yet because the Technical Delegate has not confirmed it.'
 
 const props = defineProps<{ id: string }>()
-const d = ref<Draw | null>(null)
+const draw = ref<Draw | null>(null)
 const error = ref('')
 const confirming = ref(false)
 
 async function load() {
   error.value = ''
   try {
-    d.value = await getDraw(props.id)
-  } catch (e) {
-    error.value = e instanceof ApiError && e.notFound ? NOT_PUBLIC : errorMessage(e)
+    draw.value = await getDraw(props.id)
+  } catch (failure) {
+    error.value = failure instanceof ApiError && failure.notFound ? NOT_PUBLIC : errorMessage(failure)
   }
 }
 onMounted(load)
 watch(() => props.id, load)
 
 // The server decides who may confirm (the official who drew, or an admin) and answers 403 otherwise.
-const mayConfirm = computed(() => !!d.value && !d.value.acknowledged && d.value.status === DrawStatus.Completed && canDraw())
+const mayConfirm = computed(() => !!draw.value && !draw.value.acknowledged && draw.value.status === DrawStatus.Completed && canDraw())
 
 async function confirm() {
   confirming.value = true
   try {
-    d.value = await acknowledgeDraw(props.id)
-  } catch (e) {
-    error.value = errorMessage(e)
+    draw.value = await acknowledgeDraw(props.id)
+  } catch (failure) {
+    error.value = errorMessage(failure)
     await load()
   } finally {
     confirming.value = false
   }
 }
 
-const title = computed(() => d.value?.competition?.name ?? `Draw ${shortId(props.id)}`)
+const title = computed(() => draw.value?.competition?.name ?? `Draw ${shortId(props.id)}`)
 </script>
 
 <template>
   <p v-if="error" class="notice bad">{{ error }}</p>
-  <template v-if="d">
-    <h1>{{ title }} <span v-if="d.mode === DrawMode.Test" class="pill warn">test draw</span></h1>
+  <template v-if="draw">
+    <h1>{{ title }} <span v-if="draw.mode === DrawMode.Test" class="pill warn">test draw</span></h1>
     <p class="muted">
-      {{ d.competition?.codex }} {{ d.competition?.place }} {{ d.competition?.date }} ·
-      drawn {{ localDateTime(d.drawn_at ?? d.created_at) }} by {{ d.created_by }} ·
-      {{ d.source }}, {{ VerificationLabel[d.verification] ?? d.verification }}
+      {{ draw.competition?.codex }} {{ draw.competition?.place }} {{ draw.competition?.date }} ·
+      drawn {{ localDateTime(draw.drawn_at ?? draw.created_at) }} by {{ draw.created_by }} ·
+      {{ draw.source }}, {{ VerificationLabel[draw.verification] ?? draw.verification }}
     </p>
 
-    <DrawStatusNotices :d="d" :may-confirm="mayConfirm" :confirming="confirming" @confirm="confirm" />
+    <DrawStatusNotices :draw="draw" :may-confirm="mayConfirm" :confirming="confirming" @confirm="confirm" />
 
-    <StartOrderCard :athletes="d.athletes" :groups="d.groups" />
+    <StartOrderCard :athletes="draw.athletes" :groups="draw.groups" />
 
-    <DrawVerification :d="d" />
+    <DrawVerification :draw="draw" />
 
-    <DrawEvidence :d="d" />
+    <DrawEvidence :draw="draw" />
 
     <div class="sign">
       <div>Technical Delegate ____________________</div>

@@ -27,20 +27,20 @@ describe('points', () => {
 
 describe('normalizeStartList', () => {
   it('keeps only present values and omits an empty seeding', () => {
-    const [a, b] = normalizeStartList([
+    const [athlete1, athlete2] = normalizeStartList([
       { fis_code: 2, name: ' B ', nation: 'aut', birth_year: '2001', fis_points: 12.3, wc_points: null },
       { fis_code: '1', name: 'A', nation: 'SUI', birth_year: 2000 },
     ])
-    expect(a).toEqual({ fis_code: '1', name: 'A', nation: 'SUI', birth_year: 2000 })
-    expect(b).toEqual({ fis_code: '2', name: 'B', nation: 'AUT', birth_year: 2001, seeding: { fis_points: '12.30' } })
+    expect(athlete1).toEqual({ fis_code: '1', name: 'A', nation: 'SUI', birth_year: 2000 })
+    expect(athlete2).toEqual({ fis_code: '2', name: 'B', nation: 'AUT', birth_year: 2001, seeding: { fis_points: '12.30' } })
   })
 })
 
 describe('RandomStream', () => {
   it('stays in range and keeps every item', () => {
-    const s = RandomStream.fromHex(SEED)
-    for (let i = 0; i < 1000; i++) expect(s.uniform(7)).toBeLessThan(7)
-    expect([...s.shuffle([1, 2, 3, 4, 5])].sort()).toEqual([1, 2, 3, 4, 5])
+    const stream = RandomStream.fromHex(SEED)
+    for (let attempt = 0; attempt < 1000; attempt++) expect(stream.uniform(7)).toBeLessThan(7)
+    expect([...stream.shuffle([1, 2, 3, 4, 5])].sort()).toEqual([1, 2, 3, 4, 5])
   })
   it('refuses a short seed', () => expect(() => new RandomStream(new Uint8Array(3))).toThrow(RangeError))
 })
@@ -50,8 +50,8 @@ describe('resolveRuleSet and draw', () => {
     expect(() => resolveRuleSet(null, [{ from: 1, to: 7 }, { from: 9, to: null }])).toThrow(DrawInputError)
   })
   it('reject policy refuses a boundary tie', () => {
-    const athletes = normalizeStartList(Array.from({ length: 10 }, (_, i) => ({
-      fis_code: String(6540001 + i), name: 'A' + i, nation: 'AUT', birth_year: 1999, fis_points: i === 7 ? 21 : (i + 1) * 3,
+    const athletes = normalizeStartList(Array.from({ length: 10 }, (_, index) => ({
+      fis_code: String(6540001 + index), name: 'A' + index, nation: 'AUT', birth_year: 1999, fis_points: index === 7 ? 21 : (index + 1) * 3,
     })))
     expect(() => draw(athletes, resolveRuleSet({ tie_policy: 'reject' }), SEED)).toThrow(/boundary of group 1/)
   })
@@ -66,42 +66,55 @@ describe('offline export', () => {
 })
 
 describe('validateStartList', () => {
-  const a = { fis_code: '6545810', name: 'A', nation: 'USA', birth_year: 2003, fis_points: 0.73 }
-  const b = { fis_code: '6558648', name: 'B', nation: 'USA', birth_year: 2002 }
+  const athlete1 = { fis_code: '6545810', name: 'A', nation: 'USA', birth_year: 2003, fis_points: 0.73 }
+  const athlete2 = { fis_code: '6558648', name: 'B', nation: 'USA', birth_year: 2002 }
 
   it('refuses the same FIS code twice, naming both rows', () => {
     try {
-      normalizeStartList([a, b, { ...a, fis_points: 12.5 }])
+      normalizeStartList([athlete1, athlete2, { ...athlete1, fis_points: 12.5 }])
       expect.unreachable()
-    } catch (e) {
-      expect(e).toBeInstanceOf(DrawInputError)
-      expect((e as DrawInputError).errors).toEqual({
+    } catch (error) {
+      expect(error).toBeInstanceOf(DrawInputError)
+      expect((error as DrawInputError).errors).toEqual({
         'athletes.2.fis_code': ['FIS code 6545810 appears more than once (athletes 1, 3). Keep one row per athlete.'],
       })
     }
   })
 
+  it('gives each repeated code one error naming every row', () => {
+    const codes = ['1', '2', '1', '3', '2', '1']
+    try {
+      normalizeStartList(codes.map((code) => ({ ...athlete2, fis_code: code })))
+      expect.unreachable()
+    } catch (error) {
+      expect((error as DrawInputError).errors).toEqual({
+        'athletes.2.fis_code': ['FIS code 1 appears more than once (athletes 1, 3, 6). Keep one row per athlete.'],
+        'athletes.4.fis_code': ['FIS code 2 appears more than once (athletes 2, 5). Keep one row per athlete.'],
+      })
+    }
+  })
+
   it('refuses negative points and ranks below 1', () => {
-    expect(() => normalizeStartList([{ ...a, fis_points: -1 }])).toThrow(DrawInputError)
-    expect(() => normalizeStartList([{ ...b, rank: 0 }])).toThrow(DrawInputError)
-    expect(() => normalizeStartList([{ ...b, rank: 2.5 }])).toThrow(DrawInputError)
+    expect(() => normalizeStartList([{ ...athlete1, fis_points: -1 }])).toThrow(DrawInputError)
+    expect(() => normalizeStartList([{ ...athlete2, rank: 0 }])).toThrow(DrawInputError)
+    expect(() => normalizeStartList([{ ...athlete2, rank: 2.5 }])).toThrow(DrawInputError)
   })
 
   it('treats equal values under different codes as a tie, not a duplicate', () => {
-    expect(normalizeStartList([a, { ...a, fis_code: '1' }])).toHaveLength(2)
+    expect(normalizeStartList([athlete1, { ...athlete1, fis_code: '1' }])).toHaveLength(2)
   })
 })
 
 describe('startListWarnings', () => {
   it('flags the same name, birth year and nation under two FIS codes, like the API', () => {
-    const a = { fis_code: '6545810', name: 'BRENNER Lukas', nation: 'USA', birth_year: 2003 }
-    const list = [a, { ...a, fis_code: '6599999', name: ' brenner  lukas ', nation: 'usa' }, { ...a, fis_code: '6500001', birth_year: 2004 }]
+    const athlete = { fis_code: '6545810', name: 'BRENNER Lukas', nation: 'USA', birth_year: 2003 }
+    const list = [athlete, { ...athlete, fis_code: '6599999', name: ' brenner  lukas ', nation: 'usa' }, { ...athlete, fis_code: '6500001', birth_year: 2004 }]
     expect(normalizeStartList(list)).toHaveLength(3)
     expect(startListWarnings(list)).toEqual([{
       code: 'possible_duplicate_person',
       fis_codes: ['6545810', '6599999'],
       message: 'FIS codes 6545810, 6599999 have the same name, birth year and nation. Check that this is not one athlete entered twice.',
     }])
-    expect(startListWarnings([a])).toEqual([])
+    expect(startListWarnings([athlete])).toEqual([])
   })
 })

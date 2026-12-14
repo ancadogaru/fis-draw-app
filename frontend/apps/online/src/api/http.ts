@@ -53,8 +53,8 @@ export interface Credentials {
 /** path?key=value for the query values that are set, in the order given. */
 export function withQuery(path: string, query: Query = {}): string {
   const text = Object.entries(query)
-    .filter(([, v]) => v !== undefined && v !== null && v !== '')
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
     .join('&')
   return text ? `${path}?${text}` : path
 }

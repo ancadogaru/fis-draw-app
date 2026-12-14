@@ -4,8 +4,8 @@ import { DrawInputError, resolveRuleSet, type RuleSetInput } from '../src'
 /** The same refusals as RuleSetTest in PHP: a rule set from a file or a server is never trusted. */
 describe('rule set values', () => {
   it('takes the defaults for missing values', () => {
-    const r = resolveRuleSet({ seeding_field: undefined, tie_policy: undefined, groups: [{ from: 1, to: null }] })
-    expect([r.seeding_field, r.seeding_order, r.tie_policy, r.groups[0]!.order]).toEqual(['fis_points', 'asc', 'fis', 'random'])
+    const resolved = resolveRuleSet({ seeding_field: undefined, tie_policy: undefined, groups: [{ from: 1, to: null }] })
+    expect([resolved.seeding_field, resolved.seeding_order, resolved.tie_policy, resolved.groups[0]!.order]).toEqual(['fis_points', 'asc', 'fis', 'random'])
   })
 
   it.each([
@@ -20,10 +20,10 @@ describe('rule set values', () => {
     try {
       resolveRuleSet(ruleSet as unknown as RuleSetInput)
       expect.unreachable()
-    } catch (e) {
-      expect(e).toBeInstanceOf(DrawInputError)
-      expect((e as DrawInputError).message).toBe(message)
-      expect((e as DrawInputError).errors[field]![0]).toMatch(/^Must be one of: /)
+    } catch (error) {
+      expect(error).toBeInstanceOf(DrawInputError)
+      expect((error as DrawInputError).message).toBe(message)
+      expect((error as DrawInputError).errors[field]![0]).toMatch(/^Must be one of: /)
     }
   })
 })

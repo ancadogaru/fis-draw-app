@@ -32,7 +32,7 @@ class MonitorRunner
         private readonly HealthChecks $checks,
         private readonly AlertSender $sender,
         private readonly MonitoringRepository $monitoring,
-        private readonly Database $db,
+        private readonly Database $database,
     ) {}
 
     /** @return array<string, HealthState> monitor key => state */
@@ -52,8 +52,8 @@ class MonitorRunner
         try {
             $this->checks->run($monitor->key);
             $this->pass($monitor);
-        } catch (Throwable $e) {
-            $this->fail($monitor, $e->getMessage());
+        } catch (Throwable $exception) {
+            $this->fail($monitor, $exception->getMessage());
         }
         $this->remind($monitor);
 
@@ -62,43 +62,43 @@ class MonitorRunner
 
     public function pass(Monitor $monitor): void
     {
-        $this->db->transaction(function () use ($monitor) {
-            $m = $this->monitoring->findMonitorForUpdate($monitor->id);
-            $m->consecutive_failures = 0;
-            $m->consecutive_passes++;
-            $m->last_checked_at = now();
-            if ($m->state === HealthState::Failing && $m->consecutive_passes >= $m->recovery_threshold) {
-                $m->state = HealthState::Ok;
-                if ($incident = $this->monitoring->openIncident($m->id)) {
+        $this->database->transaction(function () use ($monitor) {
+            $lockedMonitor = $this->monitoring->findMonitorForUpdate($monitor->id);
+            $lockedMonitor->consecutive_failures = 0;
+            $lockedMonitor->consecutive_passes++;
+            $lockedMonitor->last_checked_at = now();
+            if ($lockedMonitor->state === HealthState::Failing && $lockedMonitor->consecutive_passes >= $lockedMonitor->recovery_threshold) {
+                $lockedMonitor->state = HealthState::Ok;
+                if ($incident = $this->monitoring->openIncident($lockedMonitor->id)) {
                     $this->monitoring->updateIncident($incident, ['open_flag' => null, 'resolved_at' => now()]);
                     $this->queue($incident, NotificationKind::Resolved);
                 }
             }
-            $this->monitoring->saveMonitor($m);
+            $this->monitoring->saveMonitor($lockedMonitor);
         });
     }
 
     public function fail(Monitor $monitor, string $error): void
     {
-        $this->db->transaction(function () use ($monitor, $error) {
-            $m = $this->monitoring->findMonitorForUpdate($monitor->id);
-            $m->consecutive_passes = 0;
-            $m->consecutive_failures++;
-            $m->last_checked_at = now();
-            $m->last_error = $error;
+        $this->database->transaction(function () use ($monitor, $error) {
+            $lockedMonitor = $this->monitoring->findMonitorForUpdate($monitor->id);
+            $lockedMonitor->consecutive_passes = 0;
+            $lockedMonitor->consecutive_failures++;
+            $lockedMonitor->last_checked_at = now();
+            $lockedMonitor->last_error = $error;
 
-            $incident = $this->monitoring->openIncident($m->id);
+            $incident = $this->monitoring->openIncident($lockedMonitor->id);
             if ($incident) {
                 $this->monitoring->updateIncident($incident, ['last_error' => $error, 'check_failures' => $incident->check_failures + 1]);
-            } elseif ($m->consecutive_failures >= $m->failure_threshold) {
-                $m->state = HealthState::Failing;
+            } elseif ($lockedMonitor->consecutive_failures >= $lockedMonitor->failure_threshold) {
+                $lockedMonitor->state = HealthState::Failing;
                 $incident = $this->monitoring->createIncident([
-                    'monitor_id' => $m->id, 'open_flag' => true, 'severity' => $m->severity,
-                    'opened_at' => now(), 'last_error' => $error, 'check_failures' => $m->consecutive_failures,
+                    'monitor_id' => $lockedMonitor->id, 'open_flag' => true, 'severity' => $lockedMonitor->severity,
+                    'opened_at' => now(), 'last_error' => $error, 'check_failures' => $lockedMonitor->consecutive_failures,
                 ]);
                 $this->queue($incident, NotificationKind::Opened);
             }
-            $this->monitoring->saveMonitor($m);
+            $this->monitoring->saveMonitor($lockedMonitor);
         });
     }
 
@@ -112,14 +112,14 @@ class MonitorRunner
 
     private function queue(Incident $incident, NotificationKind $kind): void
     {
-        foreach ($this->monitoring->activeRecipients() as $r) {
-            if (! $r->wants($incident->severity)) {
+        foreach ($this->monitoring->activeRecipients() as $recipient) {
+            if (! $recipient->wants($incident->severity)) {
                 continue;
             }
-            foreach ($r->channels as $channel) {
+            foreach ($recipient->channels as $channel) {
                 // The unique index makes a duplicate impossible, even if two workers race.
                 $this->monitoring->queueNotification([
-                    'incident_id' => $incident->id, 'recipient_id' => $r->id, 'channel' => $channel, 'kind' => $kind,
+                    'incident_id' => $incident->id, 'recipient_id' => $recipient->id, 'channel' => $channel, 'kind' => $kind,
                 ]);
             }
         }

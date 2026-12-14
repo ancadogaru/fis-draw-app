@@ -27,9 +27,9 @@ class SeedDemoUsers extends Command
         foreach ([
             ['email' => 'admin@fis-draw.local', 'name' => 'Demo Admin', 'role' => Role::Admin],
             ['email' => 'official@fis-draw.local', 'name' => 'Demo Official', 'role' => Role::Official],
-        ] as $u) {
-            $users->saveByEmail($u['email'], $u + ['password' => Hash::make(self::PASSWORD)]);
-            $this->line("{$u['role']->value}: {$u['email']}");
+        ] as $user) {
+            $users->saveByEmail($user['email'], $user + ['password' => Hash::make(self::PASSWORD)]);
+            $this->line("{$user['role']->value}: {$user['email']}");
         }
         $this->info('Password for both: '.self::PASSWORD);
 

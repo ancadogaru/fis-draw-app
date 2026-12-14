@@ -9,15 +9,15 @@ export class IndexedDbStore<T> implements KeyValueStore<T> {
   constructor(private readonly database: string, private readonly store: string) {}
 
   async get(key: string): Promise<T | null> {
-    return ((await this.run(Mode.Read, (s) => s.get(key))) as T | undefined) ?? null
+    return ((await this.run(Mode.Read, (objectStore) => objectStore.get(key))) as T | undefined) ?? null
   }
 
   async put(key: string, value: T): Promise<void> {
-    await this.run(Mode.Write, (s) => s.put(value, key))
+    await this.run(Mode.Write, (objectStore) => objectStore.put(value, key))
   }
 
   async delete(key: string): Promise<void> {
-    await this.run(Mode.Write, (s) => s.delete(key))
+    await this.run(Mode.Write, (objectStore) => objectStore.delete(key))
   }
 
   private open(): Promise<IDBDatabase> {
@@ -29,18 +29,18 @@ export class IndexedDbStore<T> implements KeyValueStore<T> {
     })
   }
 
-  private async run<R>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<R>): Promise<R> {
-    const db = await this.open()
+  private async run<R>(mode: IDBTransactionMode, action: (s: IDBObjectStore) => IDBRequest<R>): Promise<R> {
+    const database = await this.open()
     try {
       return await new Promise<R>((resolve, reject) => {
-        const tx = db.transaction(this.store, mode)
-        const req = fn(tx.objectStore(this.store))
-        tx.oncomplete = () => resolve(req.result)
-        tx.onerror = () => reject(tx.error)
-        tx.onabort = () => reject(tx.error)
+        const transaction = database.transaction(this.store, mode)
+        const req = action(transaction.objectStore(this.store))
+        transaction.oncomplete = () => resolve(req.result)
+        transaction.onerror = () => reject(transaction.error)
+        transaction.onabort = () => reject(transaction.error)
       })
     } finally {
-      db.close()
+      database.close()
     }
   }
 }

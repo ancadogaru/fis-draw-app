@@ -26,7 +26,7 @@ class DrawAcknowledger
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly DrawRepository $draws,
-        private readonly Database $db,
+        private readonly Database $database,
     ) {}
 
     /** Confirm a draw. Repeating it is harmless and returns the draw. */
@@ -36,15 +36,15 @@ class DrawAcknowledger
             throw new AuthorizationException('Only the official who made the draw, or an admin, can confirm it.');
         }
 
-        $this->db->transaction(function () use ($draw, $user) {
+        $this->database->transaction(function () use ($draw, $user) {
             // Locks the same row an offline import locks to supersede it, so only one of them wins.
             $locked = $this->draws->findForUpdate($draw->id);
             if ($locked->acknowledged) {
                 return;
             }
             if ($locked->status !== DrawStatus::Completed) {
-                $by = $this->draws->supersededBy($locked->id);
-                throw new DrawConflict('This draw was superseded'.($by ? " by $by" : '').' and can no longer be confirmed.');
+                $supersedingId = $this->draws->supersededBy($locked->id);
+                throw new DrawConflict('This draw was superseded'.($supersedingId ? " by $supersedingId" : '').' and can no longer be confirmed.');
             }
             $this->draws->markAcknowledged($locked->id);
             $this->recordAcknowledgement($locked->id, $user, AcknowledgedVia::Screen);

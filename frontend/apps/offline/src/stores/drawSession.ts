@@ -32,13 +32,13 @@ export function createDrawSessionStore(
   const ruleSetKey = ref(defaultRuleSetKey(ruleSets))
 
   /** Runs one step; a refusal is shown, never thrown. Returns whether the step went through. */
-  function attempt(fn: () => void): boolean {
+  function attempt(action: () => void): boolean {
     error.value = ''
     try {
-      fn()
+      action()
       return true
-    } catch (e) {
-      error.value = describeError(e)
+    } catch (refusal) {
+      error.value = describeError(refusal)
       return false
     }
   }
@@ -55,8 +55,8 @@ export function createDrawSessionStore(
   }
 
   // Autosave after every change, from the first keystroke on.
-  watch(session, (v) => {
-    if (loaded.value) repository.save(v).catch(() => (error.value = StorageMessage.AutosaveFailed))
+  watch(session, (current) => {
+    if (loaded.value) repository.save(current).catch(() => (error.value = StorageMessage.AutosaveFailed))
   }, { deep: true })
 
   return {
@@ -92,8 +92,8 @@ export function createDrawSessionStore(
 
     /** "New draw" in the header, as in the online app: this draw stays stored in the browser, and an empty one starts. */
     async newDraw(): Promise<void> {
-      const s = session.value
-      if (s.phase !== Phase.Setup || s.athletes.length) await repository.archive(s)
+      const current = session.value
+      if (current.phase !== Phase.Setup || current.athletes.length) await repository.archive(current)
       session.value = newSession()
       exported.value = null
       listErrors.value = []

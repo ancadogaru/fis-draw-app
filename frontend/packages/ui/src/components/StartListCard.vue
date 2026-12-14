@@ -12,7 +12,7 @@ const emit = defineEmits<{ use: [text: string] }>()
 const pasted = ref(TEMPLATE)
 
 /** One column per seeding type that appears in the list (FIS points, WCSL points, rank...). */
-const seedingColumns = computed(() => SEEDING_TYPES.filter((t) => props.athletes.some((a) => a[t] !== undefined && a[t] !== null)))
+const seedingColumns = computed(() => SEEDING_TYPES.filter((type) => props.athletes.some((athlete) => athlete[type] !== undefined && athlete[type] !== null)))
 </script>
 
 <template>
@@ -24,13 +24,13 @@ const seedingColumns = computed(() => SEEDING_TYPES.filter((t) => props.athletes
       <textarea id="start-list-paste" v-model="pasted" rows="6" />
       <p><button class="secondary" @click="emit('use', pasted)">Use pasted list</button></p>
     </fieldset>
-    <p v-for="e in errors" :key="e" class="notice bad">{{ e }}</p>
+    <p v-for="error in errors" :key="error" class="notice bad">{{ error }}</p>
     <table v-if="athletes.length">
       <thead><tr><th>FIS code</th><th>Name</th><th>Nation</th><th>Born</th><th v-for="c in seedingColumns" :key="c" class="num">{{ c }}</th></tr></thead>
       <tbody>
-        <tr v-for="a in athletes" :key="String(a.fis_code)">
-          <td>{{ a.fis_code }}</td><td>{{ a.name }}</td><td>{{ a.nation }}</td><td>{{ a.birth_year }}</td>
-          <td v-for="c in seedingColumns" :key="c" class="num">{{ a[c] ?? MISSING }}</td>
+        <tr v-for="athlete in athletes" :key="String(athlete.fis_code)">
+          <td>{{ athlete.fis_code }}</td><td>{{ athlete.name }}</td><td>{{ athlete.nation }}</td><td>{{ athlete.birth_year }}</td>
+          <td v-for="column in seedingColumns" :key="column" class="num">{{ athlete[column] ?? MISSING }}</td>
         </tr>
       </tbody>
     </table>

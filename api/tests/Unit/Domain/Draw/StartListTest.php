@@ -73,27 +73,42 @@ class StartListTest extends TestCase
 
     public function test_the_same_fis_code_twice_is_refused_naming_both_rows(): void
     {
-        $a = ['fis_code' => '6545810', 'name' => 'A', 'nation' => 'USA', 'birth_year' => 2003, 'fis_points' => 0.73];
-        $b = ['fis_code' => '6558648', 'name' => 'B', 'nation' => 'USA', 'birth_year' => 2002];
+        $first = ['fis_code' => '6545810', 'name' => 'A', 'nation' => 'USA', 'birth_year' => 2003, 'fis_points' => 0.73];
+        $second = ['fis_code' => '6558648', 'name' => 'B', 'nation' => 'USA', 'birth_year' => 2002];
 
         try {
-            StartList::normalize([$a, $b, ['fis_points' => 12.5] + $a]);
+            StartList::normalize([$first, $second, ['fis_points' => 12.5] + $first]);
             $this->fail('Expected a DrawInputException.');
-        } catch (DrawInputException $e) {
-            $this->assertSame(['athletes.2.fis_code' => ['FIS code 6545810 appears more than once (athletes 1, 3). Keep one row per athlete.']], $e->errors);
+        } catch (DrawInputException $exception) {
+            $this->assertSame(['athletes.2.fis_code' => ['FIS code 6545810 appears more than once (athletes 1, 3). Keep one row per athlete.']], $exception->errors);
+        }
+    }
+
+    public function test_each_repeated_code_gets_one_error_naming_every_row(): void
+    {
+        $athlete = ['name' => 'A', 'nation' => 'USA', 'birth_year' => 2003];
+        $codes = ['1', '2', '1', '3', '2', '1'];
+        try {
+            StartList::normalize(array_map(fn ($code) => ['fis_code' => $code] + $athlete, $codes));
+            $this->fail('Expected a DrawInputException.');
+        } catch (DrawInputException $exception) {
+            $this->assertSame([
+                'athletes.2.fis_code' => ['FIS code 1 appears more than once (athletes 1, 3, 6). Keep one row per athlete.'],
+                'athletes.4.fis_code' => ['FIS code 2 appears more than once (athletes 2, 5). Keep one row per athlete.'],
+            ], $exception->errors);
         }
     }
 
     public function test_different_fis_codes_with_equal_values_are_a_tie_not_a_duplicate(): void
     {
-        $a = ['fis_code' => '1', 'name' => 'A', 'nation' => 'USA', 'birth_year' => 2003, 'fis_points' => 5];
-        $this->assertCount(2, StartList::normalize([$a, ['fis_code' => '2'] + $a]));
+        $first = ['fis_code' => '1', 'name' => 'A', 'nation' => 'USA', 'birth_year' => 2003, 'fis_points' => 5];
+        $this->assertCount(2, StartList::normalize([$first, ['fis_code' => '2'] + $first]));
     }
 
     public function test_the_same_person_under_two_fis_codes_is_a_warning_not_an_error(): void
     {
-        $a = ['fis_code' => '6545810', 'name' => 'BRENNER Lukas', 'nation' => 'USA', 'birth_year' => 2003];
-        $athletes = [$a, ['fis_code' => '6599999', 'name' => ' brenner  lukas ', 'nation' => 'usa'] + $a,
+        $first = ['fis_code' => '6545810', 'name' => 'BRENNER Lukas', 'nation' => 'USA', 'birth_year' => 2003];
+        $athletes = [$first, ['fis_code' => '6599999', 'name' => ' brenner  lukas ', 'nation' => 'usa'] + $first,
             ['fis_code' => '6500001', 'name' => 'BRENNER Lukas', 'nation' => 'USA', 'birth_year' => 2004]];
 
         $this->assertCount(3, StartList::normalize($athletes));
@@ -102,6 +117,6 @@ class StartListTest extends TestCase
             'fis_codes' => ['6545810', '6599999'],
             'message' => 'FIS codes 6545810, 6599999 have the same name, birth year and nation. Check that this is not one athlete entered twice.',
         ]], StartList::warnings($athletes));
-        $this->assertSame([], StartList::warnings([$a]));
+        $this->assertSame([], StartList::warnings([$first]));
     }
 }

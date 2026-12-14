@@ -18,11 +18,11 @@ class DrawResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $athletes = $this->results->map(fn ($r) => array_merge($r->input, [
-            'start_order' => $r->start_order,
-            'group' => $r->group_index,
-            'position_in_group' => $r->position_in_group,
-            'rank' => $r->seeded ? $r->rank : null,
+        $athletes = $this->results->map(fn ($result) => array_merge($result->input, [
+            'start_order' => $result->start_order,
+            'group' => $result->group_index,
+            'position_in_group' => $result->position_in_group,
+            'rank' => $result->seeded ? $result->rank : null,
         ]))->values();
 
         return array_merge($this->request_meta ?? [], [
@@ -39,8 +39,8 @@ class DrawResource extends JsonResource
             'rule_set' => $this->rule_set,
             'groups' => $this->groups,
             'athletes' => $athletes,
-            'warnings' => StartList::warnings($this->results->map(fn ($r) => [
-                'fis_code' => $r->fis_code, 'name' => $r->name, 'birth_year' => $r->birth_year, 'nation' => $r->nation,
+            'warnings' => StartList::warnings($this->results->map(fn ($result) => [
+                'fis_code' => $result->fis_code, 'name' => $result->name, 'birth_year' => $result->birth_year, 'nation' => $result->nation,
             ])),
             'evidence' => [
                 'algorithm' => $this->algorithm,
@@ -60,8 +60,8 @@ class DrawResource extends JsonResource
                     'value' => $this->signature,
                     'signed' => DrawWriter::signedBundle($this->resource->getAttributes() + ['created_at' => $this->created_at], $this->results->pluck('fis_code')->all()),
                 ],
-                'start_list' => $this->results->sortBy('fis_code')->map(fn ($r) => StartList::fromStored(
-                    $r->fis_code, $r->name, $r->nation, (int) $r->birth_year, $r->seeding
+                'start_list' => $this->results->sortBy('fis_code')->map(fn ($result) => StartList::fromStored(
+                    $result->fis_code, $result->name, $result->nation, (int) $result->birth_year, $result->seeding
                 ))->values(),
             ],
             'details' => $this->publicDetails(),

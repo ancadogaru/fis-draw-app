@@ -6,7 +6,7 @@ defineProps<{ warnings: readonly StartListWarning[]; preflight: string; error: s
 </script>
 
 <template>
-  <p v-for="w in warnings" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
+  <p v-for="warning in warnings" :key="warning.fis_codes.join()" class="notice warn">{{ warning.message }}</p>
   <p v-if="preflight" class="notice bad">This list cannot be drawn with these rules: {{ preflight }}</p>
   <p v-if="error" class="notice bad">{{ error }}</p>
 </template>

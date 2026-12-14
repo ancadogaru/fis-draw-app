@@ -25,8 +25,8 @@ class AuditEventsTest extends TestCase
         $this->admin = User::factory()->create(['role' => Role::Admin, 'email' => 'admin@example.org']);
         $this->official = User::factory()->create(['role' => Role::Official, 'email' => 'td@example.org']);
         $audit = app(AuditLogger::class);
-        for ($i = 1; $i <= 30; $i++) {
-            $audit->record(AuditAction::DrawCreated, $this->official, AuditSubject::Draw, "d$i");
+        for ($number = 1; $number <= 30; $number++) {
+            $audit->record(AuditAction::DrawCreated, $this->official, AuditSubject::Draw, "d$number");
         }
         $audit->record(AuditAction::DrawSuperseded, $this->admin, AuditSubject::Draw, 'd1');
         $audit->record(AuditAction::RuleSetPublished, null);

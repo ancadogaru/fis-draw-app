@@ -15,9 +15,9 @@ export function preflight(athletes: readonly AthleteInput[], ruleSet: ResolvedRu
   try {
     draw(normalizeStartList(athletes), ruleSet, DRY_RUN_SEED)
     return ''
-  } catch (e) {
-    if (!(e instanceof DrawInputError)) return String(e)
-    const details = Object.values(e.errors).flat()
-    return details.length ? `${e.message} ${details.join(' ')}` : e.message
+  } catch (error) {
+    if (!(error instanceof DrawInputError)) return String(error)
+    const details = Object.values(error.errors).flat()
+    return details.length ? `${error.message} ${details.join(' ')}` : error.message
   }
 }

@@ -20,8 +20,8 @@ const overrideReason = ref('')
 const error = ref('')
 const busy = ref(false)
 
-async function pick(e: Event) {
-  exportFile.value = (e.target as HTMLInputElement).files?.[0] ?? null
+async function pick(event: Event) {
+  exportFile.value = (event.target as HTMLInputElement).files?.[0] ?? null
   parsed.value = null
   localCheck.value = FileCheck.None
   if (!exportFile.value) return
@@ -40,8 +40,8 @@ async function submit() {
   try {
     const { id } = await importOfflineDraw({ exportFile: exportFile.value, protocol: protocol.value, supersedeReason: overrideReason.value })
     router.push(RoutePath.draw(id))
-  } catch (e) {
-    error.value = errorMessage(e)
+  } catch (failure) {
+    error.value = errorMessage(failure)
   } finally {
     busy.value = false
   }

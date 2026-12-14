@@ -50,8 +50,8 @@ final class CanonicalJson
     }
 
     /** RFC 8785 sorts keys by UTF-16 code units. */
-    private static function compareKeys(string $a, string $b): int
+    private static function compareKeys(string $key1, string $key2): int
     {
-        return strcmp(mb_convert_encoding($a, 'UTF-16BE', 'UTF-8'), mb_convert_encoding($b, 'UTF-16BE', 'UTF-8'));
+        return strcmp(mb_convert_encoding($key1, 'UTF-16BE', 'UTF-8'), mb_convert_encoding($key2, 'UTF-16BE', 'UTF-8'));
     }
 }

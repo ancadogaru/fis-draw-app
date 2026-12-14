@@ -67,9 +67,9 @@ describe('catalog API', () => {
 
 describe('draws API', () => {
   it('makes idempotency keys that are prefixed and unique', () => {
-    const a = newIdempotencyKey()
-    expect(a).toMatch(/^web-[0-9a-f-]{36}$/)
-    expect(newIdempotencyKey()).not.toBe(a)
+    const key = newIdempotencyKey()
+    expect(key).toMatch(/^web-[0-9a-f-]{36}$/)
+    expect(newIdempotencyKey()).not.toBe(key)
   })
 
   it('lists draws, filtered by codex when given', async () => {

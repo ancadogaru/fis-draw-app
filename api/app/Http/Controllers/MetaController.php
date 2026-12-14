@@ -29,8 +29,8 @@ class MetaController extends Controller
     {
         $discipline = $request->query('discipline');
         $athletes = $repository->search($request->only('sector', 'gender'), StartList::MAX_ATHLETES)
-            ->map(fn (Athlete $a) => $a->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $a->currentSeeding($discipline))
-            ->sortBy(fn ($a) => [isset($a['fis_points']) ? 0 : 1, $a['fis_points'] ?? 0])
+            ->map(fn (Athlete $athlete) => $athlete->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $athlete->currentSeeding($discipline))
+            ->sortBy(fn ($athlete) => [isset($athlete['fis_points']) ? 0 : 1, $athlete['fis_points'] ?? 0])
             ->values();
 
         return response()->json(['data' => $athletes]);
@@ -39,8 +39,8 @@ class MetaController extends Controller
     /** The seeding types the API accepts, from App\Domain\Draw\SeedingType. */
     public function seedingTypes(): JsonResponse
     {
-        return response()->json(['data' => array_map(fn (SeedingType $t) => [
-            'key' => $t->value, 'label' => $t->label(), 'default_order' => $t->defaultOrder()->value, 'integer' => $t->isInteger(),
+        return response()->json(['data' => array_map(fn (SeedingType $type) => [
+            'key' => $type->value, 'label' => $type->label(), 'default_order' => $type->defaultOrder()->value, 'integer' => $type->isInteger(),
         ], SeedingType::cases())]);
     }
 
@@ -52,8 +52,8 @@ class MetaController extends Controller
     /** Publishing a change creates a new version; published versions never change. */
     public function storeRuleSet(StoreRuleSetRequest $request, RuleSetPublisher $publisher): JsonResponse
     {
-        [$rs] = $publisher->publish($request->validated(), $request->user());
+        [$version] = $publisher->publish($request->validated(), $request->user());
 
-        return response()->json($rs, Response::HTTP_CREATED);
+        return response()->json($version, Response::HTTP_CREATED);
     }
 }

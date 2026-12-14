@@ -23,11 +23,11 @@ interface DrawRepository
 
     /**
      * The completed official draw of this competition (FIS codex, and race date when given)
-     * in the FIS season (1 July to 30 June) that contains $at.
+     * in the FIS season (1 July to 30 June) that contains $moment.
      *
      * @param  array<string, mixed>  $competition
      */
-    public function officialDrawFor(array $competition, CarbonInterface $at): ?Draw;
+    public function officialDrawFor(array $competition, CarbonInterface $moment): ?Draw;
 
     /**
      * @param  array{mode?: string, source?: string, status?: string, codex?: string}  $filters

@@ -46,14 +46,14 @@ class LoadRuleSetFixtures extends Command
                 continue;
             }
             try {
-                [$rs, $created] = $publisher->publish($data, null, true, 'fixture:'.basename($file));
-            } catch (DrawInputException $e) {
-                $this->error(basename($file).': '.$e->getMessage().' '.json_encode($e->errors));
+                [$version, $created] = $publisher->publish($data, null, true, 'fixture:'.basename($file));
+            } catch (DrawInputException $exception) {
+                $this->error(basename($file).': '.$exception->getMessage().' '.json_encode($exception->errors));
                 $failed++;
 
                 continue;
             }
-            $this->line(sprintf('%-28s v%d  %s', $rs->key, $rs->version, $created ? 'published' : 'unchanged'));
+            $this->line(sprintf('%-28s v%d  %s', $version->key, $version->version, $created ? 'published' : 'unchanged'));
         }
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
