@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CLOCK_TICK_MS, clockTime } from '@fis-draw/draw-core'
 import { computed, onUnmounted, ref } from 'vue'
 
 /**
@@ -8,7 +9,7 @@ import { computed, onUnmounted, ref } from 'vue'
 const props = defineProps<{ serverTime: string | null; pressedAt: string | null; large?: boolean }>()
 
 const now = ref(Date.now())
-const timer = setInterval(() => (now.value = Date.now()), 31)
+const timer = setInterval(() => (now.value = Date.now()), CLOCK_TICK_MS)
 onUnmounted(() => clearInterval(timer))
 
 // Offset between this device and the server, from the last poll.
@@ -22,11 +23,7 @@ const shown = computed(() => {
   return props.pressedAt ? new Date(props.pressedAt) : new Date(now.value + offset.value)
 })
 
-const text = computed(() => {
-  const d = shown.value
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3, '0')}`
-})
+const text = computed(() => clockTime(shown.value))
 </script>
 
 <template>
