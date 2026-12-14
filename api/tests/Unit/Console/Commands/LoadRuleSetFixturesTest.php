@@ -54,6 +54,17 @@ class LoadRuleSetFixturesTest extends TestCase
         $this->assertDatabaseMissing('rule_sets', ['key' => 'bad']);
     }
 
+    public function test_a_file_with_an_unknown_tie_policy_or_sort_order_fails_and_is_reported(): void
+    {
+        foreach ([['tie_policy' => 'coin_flip'], ['seeding_order' => 'sideways']] as $i => $bad) {
+            $file = tempnam(sys_get_temp_dir(), 'rs').'.json';
+            file_put_contents($file, json_encode(['key' => "bad-$i", 'name' => 'Bad', 'definition' => $bad]));
+            $this->artisan('rule-sets:load-fixtures', ['--path' => $file])->assertFailed();
+            unlink($file);
+            $this->assertDatabaseMissing('rule_sets', ['key' => "bad-$i"]);
+        }
+    }
+
     public function test_refused_in_production_without_force(): void
     {
         $this->app['env'] = 'production';

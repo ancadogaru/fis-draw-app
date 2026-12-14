@@ -20,9 +20,12 @@ final class DrawEngine
      * @param  list<array<string, mixed>>  $athletes  canonical, from StartList::normalize()
      * @param  array<string, mixed>  $ruleSet  from RuleSet::resolve()
      * @return array{results: list<array<string, mixed>>, groups: list<array<string, mixed>>}
+     *
+     * @throws DrawInputException when the rule set is missing a field or has an unknown value
      */
     public function draw(array $athletes, array $ruleSet, string $seedHex): array
     {
+        RuleSet::check($ruleSet); // a rule set from a file or the database: refused clearly, never a crash mid-draw
         $stream = RandomStream::fromHex($seedHex);
         $ranked = $this->rank($athletes, $ruleSet, $stream);
         $groups = $this->assignGroups($ranked, $ruleSet);

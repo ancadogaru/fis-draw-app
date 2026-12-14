@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Domain\Access\Role;
+use App\Domain\Draw\CanonicalJson;
+use App\Domain\Draw\Seed;
 use App\Models\Draw;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,6 +78,28 @@ class SupersedeAndImportTest extends TestCase
         $export['dice'] = '111111111111111';
         $this->postJson('/draws/offline', $export)->assertUnprocessable()
             ->assertJsonFragment(['seed does not match the dice']);
+        $this->assertSame(0, Draw::count());
+    }
+
+    /** A rule set changed in the file and every hash recomputed: refused with the reason (422), never a server error. */
+    public function test_an_offline_export_with_a_broken_rule_set_is_refused_clearly(): void
+    {
+        Sanctum::actingAs($this->official());
+        $cases = [
+            'Unknown tie policy coin_flip.' => fn (array $r) => ['tie_policy' => 'coin_flip'] + $r,
+            'Unknown seeding order sideways.' => fn (array $r) => ['seeding_order' => 'sideways'] + $r,
+            'The rule set is incomplete or not in its resolved form.' => function (array $r) { unset($r['tie_policy']); return $r; },
+        ];
+        foreach ($cases as $message => $break) {
+            $export = $this->buildOfflineExport($this->competition);
+            $export['rule_set'] = $break($export['rule_set']);
+            $export['rule_set_hash'] = CanonicalJson::hash($export['rule_set']);
+            $export['seed'] = Seed::compute($export['start_list_hash'], $export['rule_set_hash'], Seed::diceRandomness($export['dice']), 0);
+            unset($export['export_hash']);
+            $export['export_hash'] = CanonicalJson::hash($export);
+
+            $this->postJson('/draws/offline', $export)->assertUnprocessable()->assertJsonFragment([$message]);
+        }
         $this->assertSame(0, Draw::count());
     }
 

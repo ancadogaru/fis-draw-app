@@ -79,7 +79,6 @@ abstract class TestCase extends BaseTestCase
             'results' => array_map(fn ($r) => ['fis_code' => $r['fis_code'], 'start_order' => $r['start_order'], 'group' => $r['group']], $drawn['results']),
             'locked_at' => '2027-01-09T09:00:02.120+01:00',
             'laptop_draw_time' => '2027-01-09T10:05:46.311+01:00',
-            'operator' => 'TD Example', 'witness' => 'Witness Example',
             'event_log' => [['at' => '2027-01-09T09:00:02.120+01:00', 'step' => 'locked', 'values' => []]],
         ];
         $export['export_hash'] = CanonicalJson::hash($export);

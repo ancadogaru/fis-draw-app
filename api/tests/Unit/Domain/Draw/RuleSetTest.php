@@ -5,6 +5,7 @@ namespace Tests\Unit\Domain\Draw;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\RuleSet;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(RuleSet::class)]
@@ -66,5 +67,79 @@ class RuleSetTest extends TestCase
     {
         $this->expectException(DrawInputException::class);
         RuleSet::resolve(null, [['from' => 1, 'to' => null], ['from' => 2, 'to' => null]]);
+    }
+
+    public function test_missing_values_take_their_defaults(): void
+    {
+        $rules = RuleSet::resolve(['seeding_field' => null, 'seeding_order' => null, 'tie_policy' => null, 'groups' => [['from' => 1, 'to' => null]]], null);
+        $this->assertSame(['fis_points', 'asc', 'fis', 'random'], [$rules['seeding_field'], $rules['seeding_order'], $rules['tie_policy'], $rules['groups'][0]['order']]);
+    }
+
+    /** @return array<string, array{array<string, mixed>, string, string}> */
+    public static function unknownValues(): array
+    {
+        return [
+            'seeding field' => [['seeding_field' => 'shoe_size'], 'rule_set.seeding_field', 'Unknown seeding field shoe_size.'],
+            'seeding order' => [['seeding_order' => 'sideways'], 'rule_set.seeding_order', 'Unknown seeding order sideways.'],
+            'tie policy' => [['tie_policy' => 'coin_flip'], 'rule_set.tie_policy', 'Unknown tie policy coin_flip.'],
+            'group order' => [['groups' => [['from' => 1, 'to' => null, 'order' => 'alphabetical']]], 'groups.0.order', 'Unknown order alphabetical.'],
+            'a number for a text value' => [['tie_policy' => 7], 'rule_set.tie_policy', 'Unknown tie policy 7.'],
+            'a list for a text value' => [['seeding_order' => ['asc']], 'rule_set.seeding_order', 'Unknown seeding order ["asc"].'],
+            'wrong case' => [['seeding_order' => 'ASC'], 'rule_set.seeding_order', 'Unknown seeding order ASC.'],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $ruleSet */
+    #[DataProvider('unknownValues')]
+    public function test_an_unknown_value_is_refused_naming_the_field(array $ruleSet, string $field, string $message): void
+    {
+        try {
+            RuleSet::resolve($ruleSet, null);
+            $this->fail('Expected a refusal.');
+        } catch (DrawInputException $e) {
+            $this->assertSame($message, $e->getMessage());
+            $this->assertArrayHasKey($field, $e->errors);
+            $this->assertStringStartsWith('Must be one of: ', $e->errors[$field][0]);
+        }
+    }
+
+    public function test_check_accepts_a_resolved_rule_set(): void
+    {
+        RuleSet::check(RuleSet::resolve(['seeding_field' => 'rank', 'tie_policy' => 'draw_tie'], [['from' => 1, 'to' => 3, 'order' => 'reverse_seeding']]));
+        $this->addToAssertionCount(1);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function requiredFields(): array
+    {
+        return ['seeding field' => ['seeding_field'], 'seeding order' => ['seeding_order'], 'tie policy' => ['tie_policy'], 'groups' => ['groups'], 'version' => ['version']];
+    }
+
+    #[DataProvider('requiredFields')]
+    public function test_check_refuses_a_rule_set_missing_a_field(string $key): void
+    {
+        $rules = RuleSet::resolve(null, null);
+        unset($rules[$key]);
+        try {
+            RuleSet::check($rules);
+            $this->fail('Expected a refusal.');
+        } catch (DrawInputException $e) {
+            $this->assertSame('The rule set is incomplete or not in its resolved form.', $e->getMessage());
+            $this->assertSame(['Required.'], $e->errors["rule_set.$key"]);
+        }
+    }
+
+    public function test_check_refuses_an_unknown_value_and_a_rule_set_not_in_resolved_form(): void
+    {
+        $rules = RuleSet::resolve(null, null);
+        try {
+            RuleSet::check(['tie_policy' => 'coin_flip'] + $rules);
+            $this->fail('Expected a refusal.');
+        } catch (DrawInputException $e) {
+            $this->assertSame('Unknown tie policy coin_flip.', $e->getMessage());
+        }
+
+        $this->expectExceptionObject(new DrawInputException('The rule set is incomplete or not in its resolved form.'));
+        RuleSet::check(['unseeded' => 'first_group'] + $rules);
     }
 }

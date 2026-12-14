@@ -29,10 +29,9 @@ final class RuleSet
     public static function resolve(?array $ruleSet, ?array $groups): array
     {
         $ruleSet ??= [];
-        $field = $ruleSet['seeding_field'] ?? SeedingType::FisPoints->value;
-        $type = SeedingType::tryFrom($field)
-            ?? throw new DrawInputException("Unknown seeding field $field.", ['rule_set.seeding_field' => ['Must be one of: '.implode(', ', SeedingType::values())]]);
-        $defaultOrder = $type->defaultOrder();
+        $type = self::enumValue(SeedingType::class, $ruleSet, 'seeding_field', SeedingType::FisPoints);
+        $order = self::enumValue(SortOrder::class, $ruleSet, 'seeding_order', $type->defaultOrder());
+        $policy = self::enumValue(TiePolicy::class, $ruleSet, 'tie_policy', TiePolicy::Fis);
 
         $groups ??= $ruleSet['groups'] ?? self::DEFAULT_GROUPS;
         $resolvedGroups = [];
@@ -49,7 +48,8 @@ final class RuleSet
             if ($to === null && $i !== count($groups) - 1) {
                 throw new DrawInputException('Only the last group may be open-ended.', ["groups.$i.to" => ['Required.']]);
             }
-            $resolvedGroups[] = ['from' => $from, 'to' => $to, 'order' => $g['order'] ?? GroupOrder::Random->value];
+            $groupOrder = self::enumValue(GroupOrder::class, $g, 'order', GroupOrder::Random, "groups.$i.order");
+            $resolvedGroups[] = ['from' => $from, 'to' => $to, 'order' => $groupOrder->value];
             $expected = $to === null ? null : $to + 1;
         }
         if ($resolvedGroups === [] || end($resolvedGroups)['to'] !== null) {
@@ -60,11 +60,54 @@ final class RuleSet
         return [
             'version' => self::VERSION,
             'name' => (string) ($ruleSet['name'] ?? self::DEFAULT_NAME),
-            'seeding_field' => $field,
-            'seeding_order' => $ruleSet['seeding_order'] ?? $defaultOrder->value,
-            'tie_policy' => $ruleSet['tie_policy'] ?? TiePolicy::Fis->value,
+            'seeding_field' => $type->value,
+            'seeding_order' => $order->value,
+            'tie_policy' => $policy->value,
             'unseeded' => self::UNSEEDED_LAST_GROUP,
             'groups' => $resolvedGroups,
         ];
+    }
+
+    /**
+     * Refuses a rule set that does not come out of resolve() unchanged: a missing field, an unknown
+     * seeding field, sort order, tie policy or group order, or groups that do not fit together.
+     * The engine runs this first, so a rule set read from a file or the database is refused with a
+     * clear message (HTTP 422) instead of failing in the middle of a draw.
+     *
+     * @param  array<string, mixed>  $resolved
+     */
+    public static function check(array $resolved): void
+    {
+        $again = self::resolve($resolved, null); // DrawInputException for an unknown value
+        if (CanonicalJson::hash($again) !== CanonicalJson::hash($resolved)) {
+            $missing = array_values(array_diff(array_keys($again), array_keys($resolved)));
+            throw new DrawInputException('The rule set is incomplete or not in its resolved form.',
+                $missing === [] ? ['rule_set' => ['Differs from its resolved form.']]
+                    : array_fill_keys(array_map(fn ($k) => "rule_set.$k", $missing), ['Required.']));
+        }
+    }
+
+    /**
+     * The enum case named by $data[$key], its default when the key is absent, or a refusal naming the field.
+     *
+     * @template T of \BackedEnum
+     *
+     * @param  class-string<T>  $enum
+     * @param  array<string, mixed>  $data
+     * @param  T  $default
+     * @return T
+     */
+    private static function enumValue(string $enum, array $data, string $key, \BackedEnum $default, ?string $field = null): \BackedEnum
+    {
+        if (! array_key_exists($key, $data) || $data[$key] === null) {
+            return $default;
+        }
+        $value = $data[$key];
+        $case = is_string($value) || is_int($value) ? $enum::tryFrom($value) : null;
+
+        return $case ?? throw new DrawInputException(
+            sprintf('Unknown %s %s.', str_replace('_', ' ', $key), is_scalar($value) ? $value : json_encode($value)),
+            [$field ?? "rule_set.$key" => ['Must be one of: '.implode(', ', array_map(fn ($c) => $c->value, $enum::cases()))]],
+        );
     }
 }

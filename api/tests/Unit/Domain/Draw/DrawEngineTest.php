@@ -269,6 +269,29 @@ class DrawEngineTest extends TestCase
         $this->assertFalse($result['groups'][0]['extended']);
     }
 
+    /** @return array<string, array{callable(array<string, mixed>): array<string, mixed>, string}> */
+    public static function brokenRuleSets(): array
+    {
+        return [
+            'tie policy missing' => [function (array $r) { unset($r['tie_policy']); return $r; }, 'The rule set is incomplete or not in its resolved form.'],
+            'seeding order missing' => [function (array $r) { unset($r['seeding_order']); return $r; }, 'The rule set is incomplete or not in its resolved form.'],
+            'seeding field missing' => [function (array $r) { unset($r['seeding_field']); return $r; }, 'The rule set is incomplete or not in its resolved form.'],
+            'tie policy unknown' => [fn (array $r) => ['tie_policy' => 'coin_flip'] + $r, 'Unknown tie policy coin_flip.'],
+            'seeding order unknown' => [fn (array $r) => ['seeding_order' => 'sideways'] + $r, 'Unknown seeding order sideways.'],
+            'seeding field unknown' => [fn (array $r) => ['seeding_field' => 'shoe_size'] + $r, 'Unknown seeding field shoe_size.'],
+            'group order unknown' => [function (array $r) { $r['groups'][0]['order'] = 'alphabetical'; return $r; }, 'Unknown order alphabetical.'],
+            'empty' => [fn (array $r) => [], 'The rule set is incomplete or not in its resolved form.'],
+        ];
+    }
+
+    /** A rule set that did not come from RuleSet::resolve() (a file, the database) is refused before anything is drawn, never a crash. */
+    #[DataProvider('brokenRuleSets')]
+    public function test_a_broken_rule_set_is_refused_before_drawing(callable $break, string $message): void
+    {
+        $this->expectExceptionObject(new DrawInputException($message));
+        (new DrawEngine)->draw(StartList::normalize($this->athletes(10)), $break(RuleSet::resolve(null, null)), self::SEED);
+    }
+
     /** @return list<array<string, mixed>> */
     private function athletes(int $n): array
     {

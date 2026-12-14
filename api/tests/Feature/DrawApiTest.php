@@ -117,6 +117,18 @@ class DrawApiTest extends TestCase
         $this->assertSame(0, Draw::count());
     }
 
+    public function test_an_unknown_rule_set_value_is_422_naming_the_field(): void
+    {
+        Sanctum::actingAs($this->official());
+        foreach (['seeding_field' => 'shoe_size', 'seeding_order' => 'sideways', 'tie_policy' => 'coin_flip'] as $key => $value) {
+            $this->postJson('/draws', ['athletes' => $this->athletes(5), 'rule_set' => [$key => $value]])
+                ->assertUnprocessable()->assertJsonValidationErrors(["rule_set.$key"]);
+        }
+        $this->postJson('/draws', ['athletes' => $this->athletes(5), 'groups' => [['from' => 1, 'to' => null, 'order' => 'alphabetical']]])
+            ->assertUnprocessable()->assertJsonValidationErrors(['groups.0.order']);
+        $this->assertSame(0, Draw::count());
+    }
+
     public function test_a_tie_the_rule_set_rejects_is_422_and_spends_no_randomness(): void
     {
         Sanctum::actingAs($this->official());

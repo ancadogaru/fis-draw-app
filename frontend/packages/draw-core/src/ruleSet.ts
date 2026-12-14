@@ -1,8 +1,11 @@
 import { DrawInputError } from './errors'
 import { SEEDING_TYPES, defaultOrder } from './seedingTypes'
 
-export type GroupOrder = 'random' | 'by_seeding' | 'reverse_seeding'
-export type TiePolicy = 'fis' | 'extend_group' | 'draw_tie' | 'reject'
+export const GROUP_ORDERS = ['random', 'by_seeding', 'reverse_seeding'] as const
+export const TIE_POLICIES = ['fis', 'extend_group', 'draw_tie', 'reject'] as const
+export const SORT_ORDERS = ['asc', 'desc'] as const
+export type GroupOrder = (typeof GROUP_ORDERS)[number]
+export type TiePolicy = (typeof TIE_POLICIES)[number]
 
 export interface GroupInput { from?: number; to?: number | null; order?: GroupOrder }
 export interface RuleSetInput {
@@ -29,13 +32,24 @@ export const DEFAULT_GROUPS: ResolvedGroup[] = [
   { from: 16, to: null, order: 'random' },
 ]
 
+/**
+ * The value at data[key], its default when absent, or a refusal naming the field: a rule set from a file
+ * or a server is never trusted to hold only known values. Same messages as RuleSet::enumValue() in PHP.
+ */
+function known<T extends string>(allowed: readonly T[], data: Record<string, unknown>, key: string, fallback: T, field = `rule_set.${key}`): T {
+  const value = data[key]
+  if (value === undefined || value === null) return fallback
+  if (typeof value === 'string' && (allowed as readonly string[]).includes(value)) return value as T
+  const shown = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value) : JSON.stringify(value)
+  throw new DrawInputError(`Unknown ${key.replace(/_/g, ' ')} ${shown}.`, { [field]: ['Must be one of: ' + allowed.join(', ')] })
+}
+
 /** Same rules as App\Domain\Draw\RuleSet::resolve(); top-level groups win over ruleSet.groups. */
 export function resolveRuleSet(ruleSet?: RuleSetInput | null, groups?: GroupInput[] | null): ResolvedRuleSet {
-  const rs = ruleSet ?? {}
-  const field = rs.seeding_field ?? 'fis_points'
-  if (!(SEEDING_TYPES as readonly string[]).includes(field)) {
-    throw new DrawInputError(`Unknown seeding field ${field}.`, { 'rule_set.seeding_field': ['Must be one of: ' + SEEDING_TYPES.join(', ')] })
-  }
+  const rs = (ruleSet ?? {}) as RuleSetInput & Record<string, unknown>
+  const field = known(SEEDING_TYPES, rs, 'seeding_field', 'fis_points')
+  const seedingOrder = known(SORT_ORDERS, rs, 'seeding_order', defaultOrder(field))
+  const tiePolicy = known(TIE_POLICIES, rs, 'tie_policy', 'fis')
   const defs = groups ?? rs.groups ?? DEFAULT_GROUPS
   const resolved: ResolvedGroup[] = []
   let expected: number | null = 1
@@ -45,7 +59,7 @@ export function resolveRuleSet(ruleSet?: RuleSetInput | null, groups?: GroupInpu
     if (from !== expected) throw new DrawInputError('Groups must be contiguous and start at rank 1.', { [`groups.${i}.from`]: [`Expected ${expected}.`] })
     if (to !== null && to < from) throw new DrawInputError('Group ends before it starts.', { [`groups.${i}.to`]: ['Must be >= from.'] })
     if (to === null && i !== defs.length - 1) throw new DrawInputError('Only the last group may be open-ended.', { [`groups.${i}.to`]: ['Required.'] })
-    resolved.push({ from, to, order: g.order ?? 'random' })
+    resolved.push({ from, to, order: known(GROUP_ORDERS, g as Record<string, unknown>, 'order', 'random', `groups.${i}.order`) })
     expected = to === null ? null : to + 1
   })
   const last = resolved[resolved.length - 1]
@@ -55,8 +69,8 @@ export function resolveRuleSet(ruleSet?: RuleSetInput | null, groups?: GroupInpu
     version: 1,
     name: rs.name ?? 'Request groups',
     seeding_field: field,
-    seeding_order: rs.seeding_order ?? defaultOrder(field),
-    tie_policy: rs.tie_policy ?? 'fis',
+    seeding_order: seedingOrder,
+    tie_policy: tiePolicy,
     unseeded: 'last_group',
     groups: resolved,
   }
