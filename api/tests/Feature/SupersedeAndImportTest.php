@@ -88,7 +88,11 @@ class SupersedeAndImportTest extends TestCase
         $cases = [
             'Unknown tie policy coin_flip.' => fn (array $r) => ['tie_policy' => 'coin_flip'] + $r,
             'Unknown seeding order sideways.' => fn (array $r) => ['seeding_order' => 'sideways'] + $r,
-            'The rule set is incomplete or not in its resolved form.' => function (array $r) { unset($r['tie_policy']); return $r; },
+            'The rule set is incomplete or not in its resolved form.' => function (array $r) {
+                unset($r['tie_policy']);
+
+                return $r;
+            },
         ];
         foreach ($cases as $message => $break) {
             $export = $this->buildOfflineExport($this->competition);

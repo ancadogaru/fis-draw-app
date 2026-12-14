@@ -273,13 +273,29 @@ class DrawEngineTest extends TestCase
     public static function brokenRuleSets(): array
     {
         return [
-            'tie policy missing' => [function (array $r) { unset($r['tie_policy']); return $r; }, 'The rule set is incomplete or not in its resolved form.'],
-            'seeding order missing' => [function (array $r) { unset($r['seeding_order']); return $r; }, 'The rule set is incomplete or not in its resolved form.'],
-            'seeding field missing' => [function (array $r) { unset($r['seeding_field']); return $r; }, 'The rule set is incomplete or not in its resolved form.'],
+            'tie policy missing' => [function (array $r) {
+                unset($r['tie_policy']);
+
+                return $r;
+            }, 'The rule set is incomplete or not in its resolved form.'],
+            'seeding order missing' => [function (array $r) {
+                unset($r['seeding_order']);
+
+                return $r;
+            }, 'The rule set is incomplete or not in its resolved form.'],
+            'seeding field missing' => [function (array $r) {
+                unset($r['seeding_field']);
+
+                return $r;
+            }, 'The rule set is incomplete or not in its resolved form.'],
             'tie policy unknown' => [fn (array $r) => ['tie_policy' => 'coin_flip'] + $r, 'Unknown tie policy coin_flip.'],
             'seeding order unknown' => [fn (array $r) => ['seeding_order' => 'sideways'] + $r, 'Unknown seeding order sideways.'],
             'seeding field unknown' => [fn (array $r) => ['seeding_field' => 'shoe_size'] + $r, 'Unknown seeding field shoe_size.'],
-            'group order unknown' => [function (array $r) { $r['groups'][0]['order'] = 'alphabetical'; return $r; }, 'Unknown order alphabetical.'],
+            'group order unknown' => [function (array $r) {
+                $r['groups'][0]['order'] = 'alphabetical';
+
+                return $r;
+            }, 'Unknown order alphabetical.'],
             'empty' => [fn (array $r) => [], 'The rule set is incomplete or not in its resolved form.'],
         ];
     }
