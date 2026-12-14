@@ -74,8 +74,8 @@ In the repository, Settings > Environments: `dev`, `staging`, `production`, each
 | `DEPLOY_KNOWN_HOSTS` | secret | output of `ssh-keyscan <host>` |
 | `APP_URL` | variable | `https://<host>`, used by the smoke test |
 
-For `production`, also add Required reviewers. `scripts/github/protect-master.sh` creates the
-environments, limits production to master, and protects master.
+For `production`, also add Required reviewers. `scripts/github/protect-main.sh` creates the
+environments, limits production to main, and protects main.
 
 ## What a deploy does on the server
 
