@@ -11,7 +11,8 @@ use RuntimeException;
  * The key is a PEM file generated on first use in storage/app/keys (on the servers:
  * shared/storage, with an encrypted offline copy). A KMS- or HSM-backed implementation
  * could replace this class later so the private key can never be copied.
- * The signature proves FIS issued the record; the commit-reveal proves the record is fair.
+ * The signature proves FIS issued the record; the public drand (or dice) randomness and the
+ * recomputable seed prove the order was not chosen.
  */
 class Signer
 {
