@@ -7,7 +7,7 @@ name: CI
 # .github/rulesets/master.json).
 on:
   pull_request:
-    branches: [dev, staging, master]
+    branches: [main, dev, staging, master]
   workflow_call:
 
 concurrency:
