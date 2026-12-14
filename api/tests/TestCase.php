@@ -59,7 +59,7 @@ abstract class TestCase extends BaseTestCase
     {
         $start = StartList::normalize($this->athletes(10));
         $rules = RuleSet::resolve(null, null);
-        $dice = '3870142596';
+        $dice = '316254162534126';
         $slh = StartList::hash($start);
         $rsh = CanonicalJson::hash($rules);
         $seed = Seed::compute($slh, $rsh, Seed::diceRandomness($dice), 0);

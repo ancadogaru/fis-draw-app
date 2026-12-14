@@ -27,7 +27,7 @@ function ready(): Session {
 function drawn(): Session {
   const s = ready()
   lock(s, T0)
-  enterDice(s, at(60), '3141592653', '31415 92653')
+  enterDice(s, at(60), '316254162534126', '31625 41625 34126')
   press(s, at(120))
   return s
 }
@@ -74,11 +74,12 @@ describe('offline session', () => {
     expect(s.start_list_hash).toBeNull()
   })
 
-  it('needs the dice typed twice the same, as ten digits', () => {
+  it('needs the dice typed twice the same, as 15 rolls of 1 to 6', () => {
     const s = ready()
     lock(s, T0)
-    expect(() => enterDice(s, at(5), '3141592653', '3141592654')).toThrow(/differ/)
-    expect(() => enterDice(s, at(5), '314159265', '314159265')).toThrow(/exactly 10 digits/)
+    expect(() => enterDice(s, at(5), '316254162534126', '316254162534125')).toThrow(/differ/)
+    expect(() => enterDice(s, at(5), '31625416253412', '31625416253412')).toThrow(/exactly 15 rolls/)
+    expect(() => enterDice(s, at(5), '316254162534120', '316254162534120')).toThrow(/1 to 6/)
     expect(() => press(s, at(6))).toThrow(/dice first/)
   })
 
@@ -90,7 +91,7 @@ describe('offline session', () => {
   it('has no time limit between the lock and the press', () => {
     const s = ready()
     lock(s, T0)
-    enterDice(s, at(3600), '1111111111', '1111111111')
+    enterDice(s, at(3600), '111111111111111', '111111111111111')
     press(s, at(3601))
     expect(s.phase).toBe('drawn')
   })

@@ -7,9 +7,6 @@ export const MAX_GAP_SECONDS = 60
 /** The shortest reason accepted for a gap over MAX_GAP_SECONDS. */
 export const MIN_GAP_REASON_LENGTH = 10
 
-/** How many ten-sided dice are rolled. */
-export const DICE_DIGITS = 10
-
 /** Dice have no beacon round: the seed takes round 0 for them, as on the server. */
 export const DICE_ROUND = 0
 

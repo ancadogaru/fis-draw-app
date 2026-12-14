@@ -57,13 +57,13 @@ recovers it by reloading `GET /draws/{id}` with their token, and a retried
 request with the same `Idempotency-Key` returns the stored draw instead of drawing again.
 
 If drand cannot be reached, nothing is drawn and the New draw screen offers **Draw with dice instead**:
-the TD rolls a ten-sided die ten times in front of the jury, and types the digits (twice), the witnesses and a reason. The draw is made once, from the same
+the TD rolls an ordinary six-sided die 15 times in front of the jury, and types the rolls (twice), the witnesses and a reason. The draw is made once, from the same
 start list, within 15 minutes, and is labelled "witnessed dice" on the draw page and the protocol.
 
 The offline backup is one HTML file built from `frontend/apps/offline` (`pnpm --filter @fis-draw/offline build`,
 or download it from http://localhost:8080/app/offline/fis-draw-offline.html). Open it from disk on the venue
 laptop: it needs no network and autosaves in the browser. Lock the start list, read out its fingerprint,
-roll ten ten-sided dice (typed twice), press once, type the official time,
+roll an ordinary six-sided die 15 times (typed twice), press once, type the official time,
 then print the protocol and save the `.fisdraw.json` file for Import offline draw.
 
 If the connection is lost before the confirmation and the TD runs the offline backup, importing it

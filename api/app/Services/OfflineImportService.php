@@ -171,7 +171,7 @@ class OfflineImportService
             return ["Unknown algorithm {$e['algorithm']}"];
         }
         if (! DrawMode::tryFrom((string) $e['mode']) || ! Dice::isValid((string) $e['dice'])) {
-            return ['mode must be one of '.implode(', ', DrawMode::values()).', and dice exactly '.Dice::DIGITS.' digits'];
+            return ['mode must be one of '.implode(', ', DrawMode::values()).', and dice exactly '.Dice::ROLLS.' rolls, each 1 to '.Dice::FACES];
         }
         foreach (['start_list_hash', 'rule_set_hash', 'seed', 'export_hash'] as $k) {
             if (! is_string($e[$k]) || ! preg_match('/^[0-9a-f]{64}$/', $e[$k])) {

@@ -40,7 +40,7 @@ class DrawVerifier
                 $draw->external_source, $draw->external_chain, (int) $draw->external_round, (string) $draw->external_randomness, $draw->external_signature,
             ));
         }
-        // Dice (offline draws, and online draws after a beacon failure) are checked against the digits on record.
+        // Dice (offline draws, and online draws after a beacon failure) are checked against the rolls on record.
         if ($draw->external_source === Dice::SOURCE && Dice::isValid((string) ($draw->details['dice'] ?? ''))) {
             $checks['dice_randomness'] = (new Dice($draw->details['dice']))->randomness() === $draw->external_randomness;
         }

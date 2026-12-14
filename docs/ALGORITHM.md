@@ -64,11 +64,12 @@ seed = SHA-256( "FIS-DRAW-v2"                        11 ASCII bytes
 - `external_randomness`: the `randomness` of a drand quicknet round
   (chain `52db9ba7…e971`, `randomness = SHA-256(signature)`) and `external_round` its round
   number. Online, the round is the first one published after the request (`POST /draws`), so
-  nobody could know it when the draw was requested. Offline, `external_randomness = SHA-256("DICE:" || digits)`
-  for the dice digits as typed, and `external_round = 0`.
+  nobody could know it when the draw was requested. Offline, `external_randomness = SHA-256("DICE:" || rolls)`
+  for 15 rolls of an ordinary six-sided die typed in order (each 1 to 6, for example
+  `316254162534126`; 6^15, about 39 bits), and `external_round = 0`.
 - When the beacon cannot be reached, `POST /draws` fails with 503, stores nothing, and answers with
-  `dice_fallback` (the failure id, the number of digits, the deadline). The official rolls dice in
-  front of the jury and sends the same request again to `POST /draws/dice` with the digits, the
+  `dice_fallback` (the failure id, the number of rolls and die faces, the deadline). The official rolls dice in
+  front of the jury and sends the same request again to `POST /draws/dice` with the rolls, the
   witnesses and a reason. The seed is computed as offline (dice randomness, round 0). Only the official whose draw failed, only that exact request, once, within
   15 minutes; the draw is labelled `witnessed_dice` and the audit trail records who, why and the failure.
 - The beacon sits behind an interface (`App\Domain\Randomness\RandomnessBeacon`); drand is the one

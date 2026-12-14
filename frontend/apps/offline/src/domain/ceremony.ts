@@ -1,9 +1,9 @@
 import {
-  canonicalHash, computeSeed, diceRandomness, draw, normalizeStartList, resolveRuleSet,
+  canonicalHash, computeSeed, DICE_FACES, DICE_ROLLS, diceRandomness, draw, isValidDice, normalizeDice, normalizeStartList, resolveRuleSet,
   startListHash, startListWarnings, type StartListWarning,
 } from '@fis-draw/draw-core'
 import {
-  DICE_DIGITS, DICE_ROUND, DRY_RUN_SEED, RESTART_CONFIRMATION_WORD, MAX_GAP_SECONDS, MIN_GAP_REASON_LENGTH,
+  DICE_ROUND, DRY_RUN_SEED, RESTART_CONFIRMATION_WORD, MAX_GAP_SECONDS, MIN_GAP_REASON_LENGTH,
 } from '../config/constants'
 import { EventStep, Phase } from './enums'
 import { officialMoment, parseClockTime, secondsBetween } from './officialTime'
@@ -14,8 +14,6 @@ import { SessionError, isProtocolPhase, type Session } from './session'
  * right phase, changes it and writes an entry to the event log.
  */
 
-const DICE_PATTERN = new RegExp(`^[0-9]{${DICE_DIGITS}}$`)
-const WHITESPACE = /\s+/g
 
 function log(s: Session, now: Date, step: EventStep, values: Record<string, unknown> = {}): void {
   s.event_log.push({ at: now.toISOString(), step, values })
@@ -49,12 +47,12 @@ export function lock(s: Session, now: Date): void {
   })
 }
 
-/** The digits are typed twice, by two people if possible; both entries must match. */
+/** The rolls are typed twice, by two people if possible; both entries must match. */
 export function enterDice(s: Session, now: Date, first: string, second: string): void {
   if (s.phase !== Phase.Locked) throw new SessionError('Lock the start list first.')
-  const a = first.replace(WHITESPACE, '')
-  const b = second.replace(WHITESPACE, '')
-  if (!DICE_PATTERN.test(a)) throw new SessionError(`Enter exactly ${DICE_DIGITS} digits, 0 to 9.`)
+  const a = normalizeDice(first)
+  const b = normalizeDice(second)
+  if (!isValidDice(a)) throw new SessionError(`Enter exactly ${DICE_ROLLS} rolls, each a number from 1 to ${DICE_FACES}.`)
   if (a !== b) throw new SessionError('The two entries differ. Read the dice again and retype both.')
   s.dice = a
   log(s, now, EventStep.DiceEntered, { dice: a })

@@ -62,7 +62,7 @@ export interface DrawSummary {
 }
 
 /** What a failed POST /draws offers when the randomness beacon was unreachable. */
-export interface DiceFallbackOffer { failure_id: string; expires_at: string; dice_digits: number }
+export interface DiceFallbackOffer { failure_id: string; expires_at: string; dice_rolls: number; dice_faces: number }
 
 /** POST /draws/dice: the failed request again, with the dice rolled in front of the jury. */
 export interface DiceFallbackEntry { failure_id: string; dice: string; witnesses: string[]; reason: string }

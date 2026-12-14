@@ -28,7 +28,7 @@ const drandRound = computed(() => drandRoundInfo(props.d.evidence.external))
         <tr><th>Rule set hash</th><td><span class="hash">{{ d.evidence.rule_set_hash }}</span><br /><span class="muted">SHA-256 of the rule set as canonical JSON (RFC 8785).</span></td></tr>
         <tr><th>{{ d.evidence.external.source === RandomnessSource.Dice ? 'Dice random value' : 'drand random value' }}</th><td><span class="hash">{{ d.evidence.external.randomness }}</span><br />
           <span class="muted">{{ d.evidence.external.source === RandomnessSource.Dice
-            ? 'SHA-256 of the dice digits as typed. It goes into the seed.'
+            ? 'SHA-256 of the dice rolls as typed. It goes into the seed.'
             : 'The random number drand published for this round: SHA-256 of the round\'s signature, so anyone can check it. It goes into the seed.' }}</span></td></tr>
         <tr><th>Seed</th><td><span class="hash">{{ d.evidence.seed ?? '–' }}</span><br /><span class="muted">SHA-256("{{ SEED_DOMAIN }}", start list hash, rule set hash, random value, round number). Nothing chosen by the server goes into it.</span></td></tr>
         <tr><th>Signature</th><td><span class="hash">{{ d.evidence.signature.algorithm }}, key {{ d.evidence.signature.key_id }}</span><br /><span class="muted">ECDSA on the P-256 curve over SHA-256: the server signs the whole record, so any change is detectable (public key: GET /signing-key).</span></td></tr>

@@ -19,7 +19,7 @@ class DiceFallbackTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const DICE = '3141592653';
+    private const DICE = '316254162534126';
 
     private User $td;
 
@@ -56,8 +56,8 @@ class DiceFallbackTest extends TestCase
     {
         $offer = $this->failedDraw();
 
-        $this->assertSame(Dice::DIGITS, $offer['dice_digits']);
-        $this->assertSame(['failure_id', 'expires_at', 'dice_digits'], array_keys($offer));
+        $this->assertSame([Dice::ROLLS, Dice::FACES], [$offer['dice_rolls'], $offer['dice_faces']]);
+        $this->assertSame(['failure_id', 'expires_at', 'dice_rolls', 'dice_faces'], array_keys($offer));
         $this->assertNotNull($offer['expires_at']);
     }
 
@@ -89,7 +89,7 @@ class DiceFallbackTest extends TestCase
         $this->postJson('/draws/dice', $this->withDice($offer))->assertOk()
             ->assertHeader('Idempotent-Replayed', 'true')->assertJsonPath('id', $first->json('id'));
 
-        $this->postJson('/draws/dice', $this->withDice($offer, ['dice' => '1111111111']))->assertConflict();
+        $this->postJson('/draws/dice', $this->withDice($offer, ['dice' => '111111111111111']))->assertConflict();
     }
 
     public function test_the_request_must_be_the_one_that_failed(): void

@@ -20,7 +20,7 @@ export function computeSeed(startListHash: string, ruleSetHash: string, external
   )))
 }
 
-/** External randomness of a dice draw: SHA-256 of "DICE:" and the digits as typed. */
+/** External randomness of a dice draw: SHA-256 of "DICE:" and the rolls as typed (see dice.ts). */
 export function diceRandomness(digits: string): string {
   return bytesToHex(sha256(utf8ToBytes('DICE:' + digits)))
 }

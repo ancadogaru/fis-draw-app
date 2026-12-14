@@ -267,8 +267,8 @@
   },
   "start_list_hash": "91fa3c304285fa9538c8145eb4afa1b2c88e70fb7d61f8d8e2268f9e4f1e2df1",
   "rule_set_hash": "714e6d1b0e278f798fb1f8dad9ae5b124ef0bd87e73f112324e9131d38849fa4",
-  "dice": "0123456789",
-  "seed": "f06e5fa9a4168fa352289a6008d6d18cd8799afdebec1459e28e2e562eff08ac",
+  "dice": "523146612543216",
+  "seed": "e2806dfd598ab80ee7e9859aaee9ff990fb8701b27452081e5ab75833bce3db3",
   "algorithm": "fisher-yates-sha256-v1",
   "results": [
     {
@@ -277,12 +277,12 @@
       "group": 1
     },
     {
-      "fis_code": "6500002",
+      "fis_code": "6500003",
       "start_order": 2,
       "group": 1
     },
     {
-      "fis_code": "6500004",
+      "fis_code": "6500002",
       "start_order": 3,
       "group": 1
     },
@@ -292,7 +292,7 @@
       "group": 1
     },
     {
-      "fis_code": "6500003",
+      "fis_code": "6500004",
       "start_order": 5,
       "group": 1
     },
@@ -420,14 +420,14 @@
       "at": "2026-12-14T16:00:20.000Z",
       "step": "dice_entered",
       "values": {
-        "dice": "0123456789"
+        "dice": "523146612543216"
       }
     },
     {
       "at": "2026-12-14T16:00:56.346Z",
       "step": "pressed",
       "values": {
-        "seed": "f06e5fa9a4168fa352289a6008d6d18cd8799afdebec1459e28e2e562eff08ac"
+        "seed": "e2806dfd598ab80ee7e9859aaee9ff990fb8701b27452081e5ab75833bce3db3"
       }
     },
     {
@@ -440,5 +440,5 @@
       }
     }
   ],
-  "export_hash": "c79575e049c1d430d9e5afc0c3620d232a67e9eaf4ad0b6548f7c828183506a0"
+  "export_hash": "b6d14cbb28e63ddd1e6acdd04214ffcae928cb4ac2e8621518fd8b0a3e7a08b6"
 }

@@ -182,7 +182,8 @@ class DrawService
         return [
             'failure_id' => $failureId,
             'expires_at' => ApiFormat::timestamp($fallback->expires_at),
-            'dice_digits' => Dice::DIGITS,
+            'dice_rolls' => Dice::ROLLS,
+            'dice_faces' => Dice::FACES,
         ];
     }
 

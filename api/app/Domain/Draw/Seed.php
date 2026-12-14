@@ -6,7 +6,7 @@ namespace App\Domain\Draw;
  * seed = SHA-256( "FIS-DRAW-v2"
  *                 || start_list_hash      (32 bytes)
  *                 || rule_set_hash        (32 bytes)
- *                 || external_randomness  (32 bytes: drand randomness, or SHA-256 of the dice digits)
+ *                 || external_randomness  (32 bytes: drand randomness, or SHA-256 of the dice rolls)
  *                 || uint64_be(external_round) )
  *
  * The randomness comes only from outside the server: a public beacon round
@@ -28,7 +28,7 @@ final class Seed
         );
     }
 
-    /** External randomness for an offline draw: SHA-256 of "DICE:" followed by the digits as typed. */
+    /** External randomness for an offline draw: SHA-256 of "DICE:" followed by the rolls as typed ("316254..."). */
     public static function diceRandomness(string $digits): string
     {
         return hash('sha256', 'DICE:'.$digits);

@@ -829,7 +829,7 @@
             }
         },
         {
-            "name": "offline draw: dice digits as the external randomness, no seeding at all",
+            "name": "offline draw: six-sided dice rolls as the external randomness, no seeding at all",
             "athletes": [
                 {
                     "fis_code": "6530100",
@@ -889,7 +889,7 @@
             "external": {
                 "source": "dice",
                 "round": 0,
-                "dice": "3870142596"
+                "dice": "316254162534126"
             },
             "expected": {
                 "start_list_canonical": "[{\"birth_year\":1995,\"fis_code\":\"6530100\",\"name\":\"ATHLETE A0\",\"nation\":\"AUT\"},{\"birth_year\":1996,\"fis_code\":\"6530107\",\"name\":\"ATHLETE B1\",\"nation\":\"SUI\"},{\"birth_year\":1997,\"fis_code\":\"6530114\",\"name\":\"ATHLETE C2\",\"nation\":\"NOR\"},{\"birth_year\":1998,\"fis_code\":\"6530121\",\"name\":\"ATHLETE D3\",\"nation\":\"FRA\"},{\"birth_year\":1999,\"fis_code\":\"6530128\",\"name\":\"ATHLETE E4\",\"nation\":\"ITA\"},{\"birth_year\":2000,\"fis_code\":\"6530135\",\"name\":\"ATHLETE F5\",\"nation\":\"AUT\"},{\"birth_year\":2001,\"fis_code\":\"6530142\",\"name\":\"ATHLETE G6\",\"nation\":\"SUI\"},{\"birth_year\":2002,\"fis_code\":\"6530149\",\"name\":\"ATHLETE H7\",\"nation\":\"NOR\"},{\"birth_year\":2003,\"fis_code\":\"6530156\",\"name\":\"ATHLETE I8\",\"nation\":\"FRA\"}]",
@@ -920,18 +920,18 @@
                     ]
                 },
                 "rule_set_hash": "46cfcc25043a15df36f1f5e5d1dc7690c77cf882bbc5286d311079328b1da8f3",
-                "external_randomness": "d8fd020a995d4c120b3f0ebbea3c3b66acd91c7a9e2ffdca43c61c85c3f96428",
-                "seed": "ca655299d66c2c86b9b2a5ddf389814fa36ffdf81d63af2a7968cbb1c2fb0a15",
+                "external_randomness": "708556407cdad342037d9e2c09724e41564a6d2490a8143b34088b63b5ac6827",
+                "seed": "c449f470dfe518434d6a80ce28b940bbe03e231f62fbbc303668f867733c9ea5",
                 "start_order": [
-                    "6530100",
                     "6530107",
                     "6530142",
-                    "6530156",
-                    "6530149",
-                    "6530121",
-                    "6530128",
                     "6530114",
-                    "6530135"
+                    "6530128",
+                    "6530121",
+                    "6530149",
+                    "6530156",
+                    "6530135",
+                    "6530100"
                 ],
                 "groups": [
                     {

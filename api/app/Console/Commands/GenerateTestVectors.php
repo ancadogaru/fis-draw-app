@@ -105,9 +105,9 @@ class GenerateTestVectors extends Command
                 'external' => ['source' => 'drand', 'round' => 40000004, 'randomness' => $rand(4)],
             ],
             [
-                'name' => 'offline draw: dice digits as the external randomness, no seeding at all',
+                'name' => 'offline draw: six-sided dice rolls as the external randomness, no seeding at all',
                 'athletes' => $athletes(9, fn ($i) => []),
-                'external' => ['source' => 'dice', 'round' => 0, 'dice' => '3870142596'],
+                'external' => ['source' => 'dice', 'round' => 0, 'dice' => '316254162534126'],
             ],
         ];
     }

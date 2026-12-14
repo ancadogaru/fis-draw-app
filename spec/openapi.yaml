@@ -82,12 +82,13 @@ paths:
                     properties:
                       failure_id: { type: string }
                       expires_at: { type: string, format: date-time }
-                      dice_digits: { type: integer, example: 10 }
+                      dice_rolls: { type: integer, example: 15 }
+                      dice_faces: { type: integer, example: 6 }
   /draws/dice:
     post:
       summary: Draw with witnessed dice after the randomness beacon was unreachable
       description: >-
-        Send the request that failed with 503 again, unchanged, plus dice_fallback. The dice (10 digits, rolled in
+        Send the request that failed with 503 again, unchanged, plus dice_fallback. The dice (15 rolls of a six-sided die, each 1 to 6, rolled in
         front of the jury) replace the beacon round and are the only randomness. Only
         the official whose draw failed, only for that request, once, before expires_at. The draw is labelled
         verification witnessed_dice, and the TD still confirms it on screen.
@@ -107,7 +108,7 @@ paths:
                       required: [failure_id, dice, witnesses, reason]
                       properties:
                         failure_id: { type: string }
-                        dice: { type: string, pattern: '^[0-9]{10}$' }
+                        dice: { type: string, pattern: '^[1-6]{15}$' }
                         witnesses: { type: array, minItems: 1, items: { type: string } }
                         reason: { type: string, minLength: 10 }
       responses:
@@ -407,7 +408,7 @@ components:
       required: [format, mode, start_list, rule_set, start_list_hash, rule_set_hash, dice, seed, algorithm, results, official_draw_time, laptop_draw_time, time_difference_seconds, gap_warning, event_log, export_hash]
       properties:
         format: { type: string, const: fis-draw-offline/2 }
-        dice: { type: string, pattern: '^[0-9]{10}$' }
+        dice: { type: string, pattern: '^[1-6]{15}$' }
         export_hash: { type: string, description: 'SHA-256 of the canonical JSON of every other field' }
     Error:
       type: object

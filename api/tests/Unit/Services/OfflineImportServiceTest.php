@@ -55,7 +55,7 @@ class OfflineImportServiceTest extends TestCase
     public function test_other_dice_do_not_match_the_seed(): void
     {
         $e = $this->buildOfflineExport();
-        $e['dice'] = '1111111111';
+        $e['dice'] = '111111111111111';
         $this->assertContains('seed does not match the dice', app(OfflineImportService::class)->check($this->rehash($e)));
     }
 

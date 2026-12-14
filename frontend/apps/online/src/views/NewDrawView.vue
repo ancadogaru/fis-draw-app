@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { draw, DrawInputError, normalizeStartList, resolveRuleSet, startListWarnings, type ResolvedRuleSet } from '@fis-draw/draw-core'
+import { draw, DrawInputError, isValidDice, normalizeDice, normalizeStartList, resolveRuleSet, startListWarnings, type ResolvedRuleSet } from '@fis-draw/draw-core'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PressClock from '../components/PressClock.vue'
@@ -47,8 +47,9 @@ const diceAgain = ref('')
 const witnesses = ref('')
 const diceReason = ref('')
 const witnessList = computed(() => witnesses.value.split('\n').map((w) => w.trim()).filter(Boolean))
-const diceReady = computed(() => !!diceOffer.value && new RegExp(`^[0-9]{${diceOffer.value.offer.dice_digits}}$`).test(dice.value)
-  && dice.value === diceAgain.value
+const diceRolls = computed(() => normalizeDice(dice.value))
+const diceReady = computed(() => !!diceOffer.value && isValidDice(diceRolls.value, diceOffer.value.offer.dice_rolls, diceOffer.value.offer.dice_faces)
+  && diceRolls.value === normalizeDice(diceAgain.value)
   && witnessList.value.length >= MIN_WITNESSES && diceReason.value.trim().length >= MIN_REASON_LENGTH)
 
 onMounted(async () => {
@@ -130,7 +131,7 @@ async function drawWithDice() {
   error.value = ''
   try {
     const { id } = await createDrawWithDice(failed, {
-      failure_id: offer.failure_id, dice: dice.value, witnesses: witnessList.value, reason: diceReason.value.trim(),
+      failure_id: offer.failure_id, dice: diceRolls.value, witnesses: witnessList.value, reason: diceReason.value.trim(),
     })
     router.push(RoutePath.draw(id))
   } catch (e) {
@@ -215,15 +216,15 @@ function submit() {
     <p>The randomness beacon could not be reached, so nothing was drawn. You can draw the same start list with dice rolled in front of the jury.
       The dice are the only randomness: anyone can recompute the order from them.</p>
     <ol>
-      <li>Roll a ten-sided die (0–9) {{ diceOffer.offer.dice_digits }} times in front of the jury.</li>
-      <li>Type the digits in the order rolled, twice. They can be entered once: there is no second try.</li>
+      <li>Roll an ordinary {{ diceOffer.offer.dice_faces }}-sided die {{ diceOffer.offer.dice_rolls }} times in front of the jury. Rolling several dice at once is fine: read them left to right.</li>
+      <li>Type each roll (1 to {{ diceOffer.offer.dice_faces }}) in the order rolled, twice; spaces are ignored. They can be entered once: there is no second try.</li>
       <li>Available until {{ new Date(diceOffer.offer.expires_at).toLocaleTimeString() }}. After that, start a new draw.</li>
     </ol>
     <div class="row">
-      <div><label>Dice ({{ diceOffer.offer.dice_digits }} digits)</label>
-        <input v-model="dice" inputmode="numeric" :maxlength="diceOffer.offer.dice_digits" autocomplete="off" /></div>
+      <div><label>Rolls ({{ diceOffer.offer.dice_rolls }}, each 1 to {{ diceOffer.offer.dice_faces }})</label>
+        <input v-model="dice" inputmode="numeric" autocomplete="off" /></div>
       <div><label>Dice again (to catch a typo)</label>
-        <input v-model="diceAgain" inputmode="numeric" :maxlength="diceOffer.offer.dice_digits" autocomplete="off" /></div>
+        <input v-model="diceAgain" inputmode="numeric" autocomplete="off" /></div>
     </div>
     <label>Reason</label><input v-model="diceReason" placeholder="e.g. drand unreachable at the team captains' meeting" />
     <label>Witnesses (one per line)</label>
