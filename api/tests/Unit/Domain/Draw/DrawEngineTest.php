@@ -7,7 +7,7 @@ use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\RuleSet;
 use App\Domain\Draw\StartList;
-use App\Enums\TiePolicy;
+use App\Domain\Draw\TiePolicy;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;

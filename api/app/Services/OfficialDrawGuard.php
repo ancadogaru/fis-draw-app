@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\DrawMode;
+use App\Domain\Draw\DrawMode;
 use App\Models\Draw;
 use App\Repositories\DrawRepository;
 

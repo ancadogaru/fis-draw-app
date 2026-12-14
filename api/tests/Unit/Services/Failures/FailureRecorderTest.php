@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Services\Failures;
 
-use App\Enums\DrawMode;
-use App\Enums\FailureStage;
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\FailureStage;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

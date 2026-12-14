@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Enums\AuditAction;
-use App\Enums\AuditSubject;
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditSubject;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\Database;

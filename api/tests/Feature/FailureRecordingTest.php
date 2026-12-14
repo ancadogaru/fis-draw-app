@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\FailureStage;
+use App\Domain\Draw\FailureStage;
 use App\Models\Draw;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Enums\AuditAction;
-use App\Enums\AuditSubject;
-use App\Enums\Role;
+use App\Domain\Access\Role;
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditSubject;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Foundation\Testing\RefreshDatabase;

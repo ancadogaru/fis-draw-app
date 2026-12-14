@@ -2,8 +2,8 @@
 
 namespace App\Services\Monitoring;
 
-use App\Enums\HealthState;
-use App\Enums\NotificationKind;
+use App\Domain\Monitoring\HealthState;
+use App\Domain\Monitoring\NotificationKind;
 use App\Models\Incident;
 use App\Models\Monitor;
 use App\Repositories\Database;

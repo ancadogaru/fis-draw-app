@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Draw\SeedingType;
 use App\Domain\Draw\StartList;
-use App\Enums\SeedingType;
 use App\Http\Requests\StoreRuleSetRequest;
 use App\Models\Athlete;
 use App\Repositories\AthleteRepository;
@@ -36,7 +36,7 @@ class MetaController extends Controller
         return response()->json(['data' => $athletes]);
     }
 
-    /** The seeding types the API accepts, from App\Enums\SeedingType. */
+    /** The seeding types the API accepts, from App\Domain\Draw\SeedingType. */
     public function seedingTypes(): JsonResponse
     {
         return response()->json(['data' => array_map(fn (SeedingType $t) => [

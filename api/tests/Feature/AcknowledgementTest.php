@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Enums\DrawStatus;
-use App\Enums\Role;
+use App\Domain\Access\Role;
+use App\Domain\Draw\DrawStatus;
 use App\Models\Draw;
 use App\Models\User;
 use App\Services\OfflineImportService;

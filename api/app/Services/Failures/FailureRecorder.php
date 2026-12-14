@@ -2,7 +2,7 @@
 
 namespace App\Services\Failures;
 
-use App\Enums\FailureStage;
+use App\Domain\Draw\FailureStage;
 use App\Repositories\DrawFailureRepository;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;

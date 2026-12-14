@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\Permission;
+use App\Domain\Access\Permission;
 use App\Http\Controllers\AuditEventController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DrawController;

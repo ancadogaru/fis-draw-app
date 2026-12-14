@@ -2,7 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
-use App\Enums\DrawMode;
+use App\Domain\Draw\DrawMode;
 use App\Models\DrawFailure;
 use App\Repositories\DrawFailureRepository;
 use Carbon\CarbonInterface;

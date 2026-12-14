@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services;
 
 use App\Domain\Draw\DrawInputException;
-use App\Enums\Verification;
+use App\Domain\Draw\Verification;
 use App\Services\ManualDrawService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;

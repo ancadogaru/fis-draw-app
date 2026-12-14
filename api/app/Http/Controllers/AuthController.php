@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\AuditAction;
-use App\Enums\AuditSubject;
-use App\Enums\HealthState;
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditSubject;
+use App\Domain\Monitoring\HealthState;
 use App\Models\User;
 use App\Repositories\UserRepository;
 use App\Services\Audit\AuditLogger;

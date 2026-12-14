@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\AlertChannel;
-use App\Enums\Severity;
+use App\Domain\Monitoring\AlertChannel;
+use App\Domain\Monitoring\Severity;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Model;
 

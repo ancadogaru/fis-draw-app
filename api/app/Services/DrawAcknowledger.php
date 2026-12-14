@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use App\Enums\AcknowledgedVia;
-use App\Enums\AuditAction;
-use App\Enums\AuditSubject;
-use App\Enums\DrawStatus;
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditSubject;
+use App\Domain\Draw\AcknowledgedVia;
+use App\Domain\Draw\DrawStatus;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\Database;

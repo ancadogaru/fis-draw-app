@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Enums\Severity;
+use App\Domain\Monitoring\Severity;
 use App\Models\AlertRecipient;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\TestCase;

@@ -2,8 +2,8 @@
 
 namespace App\Repositories\Eloquent;
 
-use App\Enums\DrawMode;
-use App\Enums\DrawStatus;
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\DrawStatus;
 use App\Models\Draw;
 use App\Repositories\DrawRepository;
 use Carbon\CarbonInterface;

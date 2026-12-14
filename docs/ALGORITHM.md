@@ -15,7 +15,7 @@ Each athlete is reduced to:
 ```
 
 - `fis_code` is a string of digits; `name` is trimmed; `nation` is upper case.
-- The seeding types are defined by `App\Enums\SeedingType` (today `fis_points`, `wc_points`,
+- The seeding types are defined by `App\Domain\Draw\SeedingType` (today `fis_points`, `wc_points`,
   `wcsl_points`, `rank`; `GET /seeding-types` lists them). Points are decimal strings with exactly
   two fractional digits, rounded half away from zero. `rank` is an integer.
 - Only values that are present are kept, sorted by key. An athlete without any value has no

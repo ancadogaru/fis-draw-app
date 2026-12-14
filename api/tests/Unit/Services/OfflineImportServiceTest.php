@@ -4,7 +4,7 @@ namespace Tests\Unit\Services;
 
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawInputException;
-use App\Enums\DrawSource;
+use App\Domain\Draw\DrawSource;
 use App\Models\Draw;
 use App\Services\OfflineImportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

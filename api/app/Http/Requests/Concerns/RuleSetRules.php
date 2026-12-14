@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Concerns;
 
-use App\Enums\GroupOrder;
-use App\Enums\SeedingType;
-use App\Enums\SortOrder;
-use App\Enums\TiePolicy;
+use App\Domain\Draw\GroupOrder;
+use App\Domain\Draw\SeedingType;
+use App\Domain\Draw\SortOrder;
+use App\Domain\Draw\TiePolicy;
 
 /** The validation of a rule set definition, shared by draw requests and rule set publishing. */
 trait RuleSetRules

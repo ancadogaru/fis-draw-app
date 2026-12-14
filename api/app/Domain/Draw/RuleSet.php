@@ -2,10 +2,6 @@
 
 namespace App\Domain\Draw;
 
-use App\Enums\GroupOrder;
-use App\Enums\SeedingType;
-use App\Enums\TiePolicy;
-
 /**
  * A resolved draw rule set. See docs/ALGORITHM.md for every field.
  */

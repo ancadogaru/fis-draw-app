@@ -2,10 +2,10 @@
 
 namespace Tests\Unit\Services\Monitoring;
 
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\FailureStage;
+use App\Domain\Monitoring\MonitorKey;
 use App\Domain\Randomness\BeaconUnavailable;
-use App\Enums\DrawMode;
-use App\Enums\FailureStage;
-use App\Enums\MonitorKey;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
 use App\Services\Monitoring\HealthChecks;

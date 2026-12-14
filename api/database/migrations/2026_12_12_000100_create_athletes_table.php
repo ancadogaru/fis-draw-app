@@ -20,7 +20,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // Points and ranks, one row per athlete, type (App\Enums\SeedingType) and list.
+        // Points and ranks, one row per athlete, type (App\Domain\Draw\SeedingType) and list.
         // A new FIS points list adds rows; old lists stay, so past start lists can be rebuilt.
         Schema::create('athlete_seedings', function (Blueprint $table) {
             $table->id();

@@ -279,7 +279,7 @@ paths:
         '200': { description: List, content: { application/json: { schema: { type: object } } } }
   /seeding-types:
     get:
-      summary: 'Seeding types (points lists and rank) from App\\Enums\\SeedingType'
+      summary: 'Seeding types (points lists and rank) from App\\Domain\\Draw\\SeedingType'
       responses:
         '200': { description: 'List of key, label, default_order and integer', content: { application/json: { schema: { type: object } } } }
   /athletes:

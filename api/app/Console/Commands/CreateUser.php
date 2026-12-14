@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\Role;
+use App\Domain\Access\Role;
 use App\Repositories\UserRepository;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;

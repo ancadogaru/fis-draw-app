@@ -2,9 +2,9 @@
 
 namespace App\Services\Audit;
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditSubject;
 use App\Domain\Draw\CanonicalJson;
-use App\Enums\AuditAction;
-use App\Enums\AuditSubject;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Repositories\AuditEventRepository;

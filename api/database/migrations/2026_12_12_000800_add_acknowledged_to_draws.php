@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\DrawStatus;
+use App\Domain\Draw\DrawStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;

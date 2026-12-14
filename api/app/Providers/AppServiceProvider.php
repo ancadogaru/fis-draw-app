@@ -2,9 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domain\Access\Permission;
 use App\Domain\Randomness\RandomnessBeacon;
 use App\Domain\Randomness\RandomnessBeacons;
-use App\Enums\Permission;
 use App\Models\User;
 use App\Repositories;
 use App\Repositories\Eloquent;

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\SeedingType;
+use App\Domain\Draw\SeedingType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 

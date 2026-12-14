@@ -2,9 +2,9 @@
 
 namespace App\Services\Monitoring;
 
-use App\Enums\AlertChannel;
-use App\Enums\NotificationKind;
-use App\Enums\NotificationStatus;
+use App\Domain\Monitoring\AlertChannel;
+use App\Domain\Monitoring\NotificationKind;
+use App\Domain\Monitoring\NotificationStatus;
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Draw;

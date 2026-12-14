@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Enums\DrawStatus;
+use App\Domain\Draw\DrawStatus;
 use App\Models\Draw;
 use App\Services\DrawService;
 use Illuminate\Foundation\Testing\RefreshDatabase;

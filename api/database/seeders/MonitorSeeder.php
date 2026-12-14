@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Enums\AlertChannel;
-use App\Enums\MonitorKey;
+use App\Domain\Monitoring\AlertChannel;
+use App\Domain\Monitoring\MonitorKey;
 use App\Models\AlertRecipient;
 use App\Models\Monitor;
 use Illuminate\Database\Seeder;

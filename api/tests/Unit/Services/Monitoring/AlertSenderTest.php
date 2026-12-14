@@ -2,11 +2,11 @@
 
 namespace Tests\Unit\Services\Monitoring;
 
-use App\Enums\AlertChannel;
-use App\Enums\MonitorKey;
-use App\Enums\NotificationKind;
-use App\Enums\NotificationStatus;
-use App\Enums\Severity;
+use App\Domain\Monitoring\AlertChannel;
+use App\Domain\Monitoring\MonitorKey;
+use App\Domain\Monitoring\NotificationKind;
+use App\Domain\Monitoring\NotificationStatus;
+use App\Domain\Monitoring\Severity;
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;

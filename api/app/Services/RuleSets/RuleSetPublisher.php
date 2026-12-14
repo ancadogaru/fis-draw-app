@@ -2,10 +2,10 @@
 
 namespace App\Services\RuleSets;
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Audit\AuditSubject;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\RuleSet;
-use App\Enums\AuditAction;
-use App\Enums\AuditSubject;
 use App\Models\User;
 use App\Repositories\Database;
 use App\Repositories\RuleSetRepository;

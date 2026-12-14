@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Access\Role;
+use App\Domain\Audit\AuditAction;
 use App\Domain\Draw\Seed;
+use App\Domain\Draw\Verification;
 use App\Domain\Randomness\Dice;
-use App\Enums\AuditAction;
-use App\Enums\Role;
-use App\Enums\Verification;
 use App\Models\AuditEvent;
 use App\Models\User;
 use App\Services\DrawService;

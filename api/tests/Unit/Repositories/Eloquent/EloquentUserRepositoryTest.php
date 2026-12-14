@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
-use App\Enums\Role;
+use App\Domain\Access\Role;
 use App\Models\User;
 use App\Repositories\Eloquent\EloquentUserRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;

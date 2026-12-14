@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
-use App\Enums\DrawStatus;
+use App\Domain\Draw\DrawStatus;
 use App\Models\Draw;
 use App\Models\User;
 use App\Repositories\Eloquent\EloquentDrawRepository;

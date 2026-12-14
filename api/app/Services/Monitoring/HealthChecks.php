@@ -2,8 +2,8 @@
 
 namespace App\Services\Monitoring;
 
+use App\Domain\Monitoring\MonitorKey;
 use App\Domain\Randomness\RandomnessBeacon;
-use App\Enums\MonitorKey;
 use App\Repositories\Database;
 use App\Repositories\DrawFailureRepository;
 use App\Services\Audit\AuditLogger;

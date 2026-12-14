@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\SeedingType;
+use App\Domain\Draw\SeedingType;
 use App\Repositories\AthleteRepository;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;

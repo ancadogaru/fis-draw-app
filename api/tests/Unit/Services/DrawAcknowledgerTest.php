@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Services;
 
-use App\Enums\AcknowledgedVia;
-use App\Enums\DrawStatus;
-use App\Enums\Role;
+use App\Domain\Access\Role;
+use App\Domain\Draw\AcknowledgedVia;
+use App\Domain\Draw\DrawStatus;
 use App\Models\AuditEvent;
 use App\Models\Draw;
 use App\Models\User;

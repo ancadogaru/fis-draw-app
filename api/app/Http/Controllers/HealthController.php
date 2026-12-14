@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\HealthState;
-use App\Enums\MonitorKey;
+use App\Domain\Monitoring\HealthState;
+use App\Domain\Monitoring\MonitorKey;
 use App\Repositories\Database;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

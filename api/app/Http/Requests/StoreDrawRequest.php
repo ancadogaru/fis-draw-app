@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\SeedingType;
 use App\Domain\Draw\StartList;
-use App\Enums\DrawMode;
-use App\Enums\SeedingType;
 use App\Http\Requests\Concerns\RuleSetRules;
 use Illuminate\Foundation\Http\FormRequest;
 

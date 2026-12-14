@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services;
 
-use App\Enums\Verification;
+use App\Domain\Draw\Verification;
 use App\Services\DrawService;
 use App\Services\DrawVerifier;
 use App\Services\ManualDrawService;

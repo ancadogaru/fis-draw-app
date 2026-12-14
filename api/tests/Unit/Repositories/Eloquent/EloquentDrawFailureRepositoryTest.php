@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
-use App\Enums\FailureStage;
+use App\Domain\Draw\FailureStage;
 use App\Models\DrawFailure;
 use App\Repositories\Eloquent\EloquentDrawFailureRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;

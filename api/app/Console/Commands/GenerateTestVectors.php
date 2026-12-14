@@ -4,11 +4,11 @@ namespace App\Console\Commands;
 
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
+use App\Domain\Draw\GroupOrder;
 use App\Domain\Draw\RuleSet;
 use App\Domain\Draw\Seed;
 use App\Domain\Draw\StartList;
-use App\Enums\GroupOrder;
-use App\Enums\TiePolicy;
+use App\Domain\Draw\TiePolicy;
 use Illuminate\Console\Command;
 
 /**

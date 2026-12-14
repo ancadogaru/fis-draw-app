@@ -3,8 +3,8 @@
 namespace Tests\Unit\Console\Commands;
 
 use App\Console\Commands\CreateUser;
-use App\Enums\Role;
-use App\Enums\TokenAbility;
+use App\Domain\Access\Role;
+use App\Domain\Access\TokenAbility;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;

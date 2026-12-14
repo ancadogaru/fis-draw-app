@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use App\Enums\DrawMode;
-use App\Enums\DrawSource;
-use App\Enums\DrawStatus;
-use App\Enums\Verification;
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\DrawSource;
+use App\Domain\Draw\DrawStatus;
+use App\Domain\Draw\Verification;
 use App\Models\Concerns\Immutable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;

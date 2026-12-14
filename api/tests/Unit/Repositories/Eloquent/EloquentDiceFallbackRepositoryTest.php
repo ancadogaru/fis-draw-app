@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Repositories\Eloquent;
 
-use App\Enums\FailureStage;
+use App\Domain\Draw\FailureStage;
 use App\Repositories\Eloquent\EloquentDiceFallbackRepository;
 use App\Services\DrawService;
 use App\Services\Failures\FailureRecorder;

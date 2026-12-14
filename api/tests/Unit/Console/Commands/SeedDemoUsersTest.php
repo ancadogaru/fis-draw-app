@@ -3,7 +3,7 @@
 namespace Tests\Unit\Console\Commands;
 
 use App\Console\Commands\SeedDemoUsers;
-use App\Enums\Role;
+use App\Domain\Access\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;

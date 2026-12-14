@@ -3,12 +3,12 @@
 namespace Tests\Unit\Services;
 
 use App\Domain\Draw\DrawInputException;
+use App\Domain\Draw\DrawStatus;
+use App\Domain\Draw\FailureStage;
 use App\Domain\Draw\Seed;
+use App\Domain\Draw\Verification;
 use App\Domain\Randomness\BeaconRound;
 use App\Domain\Randomness\RandomnessBeacon;
-use App\Enums\DrawStatus;
-use App\Enums\FailureStage;
-use App\Enums\Verification;
 use App\Models\Draw;
 use App\Models\DrawFailure;
 use App\Models\User;

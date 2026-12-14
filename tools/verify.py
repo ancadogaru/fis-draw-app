@@ -18,7 +18,7 @@ import sys
 import urllib.request
 
 DOMAIN = b"FIS-DRAW-v2"
-# Mirrors App\Enums\SeedingType. Types found under "seeding" are kept even when
+# Mirrors App\Domain\Draw\SeedingType. Types found under "seeding" are kept even when
 # they are not listed here; values are points (2 decimals) unless the type is an integer type.
 SEEDING_FIELDS = ("fis_points", "wc_points", "wcsl_points", "rank")
 INTEGER_FIELDS = ("rank",)

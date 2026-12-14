@@ -2,16 +2,16 @@
 
 namespace App\Services;
 
+use App\Domain\Audit\AuditAction;
+use App\Domain\Draw\AcknowledgedVia;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawInputException;
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\DrawSource;
+use App\Domain\Draw\DrawStatus;
 use App\Domain\Draw\RuleSet;
 use App\Domain\Draw\StartList;
-use App\Enums\AcknowledgedVia;
-use App\Enums\AuditAction;
-use App\Enums\DrawMode;
-use App\Enums\DrawSource;
-use App\Enums\DrawStatus;
-use App\Enums\Verification;
+use App\Domain\Draw\Verification;
 use App\Models\Draw;
 use App\Models\User;
 use Illuminate\Support\Carbon;

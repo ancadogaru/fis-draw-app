@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use App\Enums\HealthState;
-use App\Enums\MonitorKey;
-use App\Enums\Severity;
+use App\Domain\Monitoring\HealthState;
+use App\Domain\Monitoring\MonitorKey;
+use App\Domain\Monitoring\Severity;
 use Illuminate\Database\Eloquent\Model;
 
 class Monitor extends Model

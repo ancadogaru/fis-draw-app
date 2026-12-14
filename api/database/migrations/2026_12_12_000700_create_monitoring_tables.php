@@ -1,8 +1,8 @@
 <?php
 
-use App\Enums\HealthState;
-use App\Enums\NotificationStatus;
-use App\Enums\Severity;
+use App\Domain\Monitoring\HealthState;
+use App\Domain\Monitoring\NotificationStatus;
+use App\Domain\Monitoring\Severity;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

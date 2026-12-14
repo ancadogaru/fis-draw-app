@@ -2,7 +2,7 @@
 
 namespace App\Repositories\Eloquent;
 
-use App\Enums\NotificationStatus;
+use App\Domain\Monitoring\NotificationStatus;
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;

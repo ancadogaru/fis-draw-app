@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\DrawStatus;
 use App\Domain\Randomness\Dice;
-use App\Enums\DrawMode;
-use App\Enums\DrawStatus;
 use App\Http\ApiFormat;
 use App\Http\Requests\StoreDiceDrawRequest;
 use App\Http\Requests\StoreDrawRequest;

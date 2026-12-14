@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\DrawMode;
-use App\Enums\FailureStage;
+use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\FailureStage;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 

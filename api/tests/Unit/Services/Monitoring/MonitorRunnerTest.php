@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Services\Monitoring;
 
-use App\Enums\HealthState;
-use App\Enums\MonitorKey;
-use App\Enums\NotificationKind;
+use App\Domain\Monitoring\HealthState;
+use App\Domain\Monitoring\MonitorKey;
+use App\Domain\Monitoring\NotificationKind;
 use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;

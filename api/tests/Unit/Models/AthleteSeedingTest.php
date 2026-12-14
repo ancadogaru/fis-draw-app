@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Enums\SeedingType;
+use App\Domain\Draw\SeedingType;
 use App\Models\Athlete;
 use App\Models\AthleteSeeding;
 use Illuminate\Database\QueryException;

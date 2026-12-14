@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services;
 
-use App\Enums\DrawMode;
+use App\Domain\Draw\DrawMode;
 use App\Services\DrawConflict;
 use App\Services\OfficialDrawGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;

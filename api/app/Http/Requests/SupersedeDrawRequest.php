@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\SupersedeReason;
+use App\Domain\Draw\SupersedeReason;
 
 /**
  * A redraw: admin only, with a reason. Allowed for a factual error (such as a

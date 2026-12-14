@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Enums\HealthState;
-use App\Enums\MonitorKey;
+use App\Domain\Monitoring\HealthState;
+use App\Domain\Monitoring\MonitorKey;
 use Database\Seeders\MonitorSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;

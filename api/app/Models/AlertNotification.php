@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
-use App\Enums\AlertChannel;
-use App\Enums\NotificationKind;
-use App\Enums\NotificationStatus;
+use App\Domain\Monitoring\AlertChannel;
+use App\Domain\Monitoring\NotificationKind;
+use App\Domain\Monitoring\NotificationStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 

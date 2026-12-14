@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Access\Role;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\Seed;
-use App\Enums\Role;
 use App\Models\Draw;
 use App\Models\DrawFailure;
 use App\Models\User;

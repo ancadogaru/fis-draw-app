@@ -2,11 +2,6 @@
 
 namespace App\Domain\Draw;
 
-use App\Enums\GroupOrder;
-use App\Enums\SeedingType;
-use App\Enums\SortOrder;
-use App\Enums\TiePolicy;
-
 /**
  * Turns a canonical start list, a resolved rule set and a seed into a start order.
  * Pure and deterministic: same inputs, same order, in PHP, TypeScript and Python.

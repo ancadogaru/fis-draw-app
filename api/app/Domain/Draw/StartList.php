@@ -2,12 +2,10 @@
 
 namespace App\Domain\Draw;
 
-use App\Enums\SeedingType;
-
 /**
  * Normalises athletes into the canonical snapshot that is hashed and drawn.
  *
- * Seeding values come from App\Enums\SeedingType. Points are decimal strings
+ * Seeding values come from App\Domain\Draw\SeedingType. Points are decimal strings
  * with two fractional digits ("12.30"); ranks are integers. Only values that are
  * present are kept, and an athlete without any has no "seeding" key, so adding
  * a seeding type never changes the hash of an existing start list.

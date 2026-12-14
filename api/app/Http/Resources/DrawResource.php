@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Draw\DrawStatus;
 use App\Domain\Draw\StartList;
-use App\Enums\DrawStatus;
 use App\Http\ApiFormat;
 use App\Models\Draw;
 use App\Services\DrawWriter;
