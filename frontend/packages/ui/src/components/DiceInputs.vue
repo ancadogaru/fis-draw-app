@@ -8,7 +8,7 @@ const second = defineModel<string>('second', { required: true })
 <template>
   <div class="row">
     <div><label for="dice-first">Rolls ({{ rolls }}, each 1 to {{ faces }})</label>
-      <input id="dice-first" v-model="first" :disabled="disabled" inputmode="numeric" autocomplete="off" class="mono" placeholder="e.g. 31625 41625 34126" /></div>
+      <input id="dice-first" v-model="first" :disabled="disabled" inputmode="numeric" autocomplete="off" class="mono" /></div>
     <div><label for="dice-second">Rolls again, typed by another person (to catch a typo)</label>
       <input id="dice-second" v-model="second" :disabled="disabled" inputmode="numeric" autocomplete="off" class="mono" /></div>
   </div>

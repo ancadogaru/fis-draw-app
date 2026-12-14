@@ -175,7 +175,7 @@ function submit() {
       <li>Available until {{ new Date(diceOffer.offer.expires_at).toLocaleTimeString() }}. After that, start a new draw.</li>
     </ol>
     <DiceInputs v-model:first="dice" v-model:second="diceAgain" :rolls="diceOffer.offer.dice_rolls" :faces="diceOffer.offer.dice_faces" />
-    <label>Reason</label><input v-model="diceReason" placeholder="e.g. drand unreachable at the team captains' meeting" />
+    <label>Reason</label><input v-model="diceReason" />
     <label>Witnesses (one per line)</label>
     <textarea v-model="witnesses" rows="3" placeholder="Jury member names" />
     <p><button :disabled="busy || !diceReady" @click="drawWithDice">Draw with these dice</button></p>

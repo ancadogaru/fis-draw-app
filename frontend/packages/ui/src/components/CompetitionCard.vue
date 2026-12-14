@@ -15,9 +15,9 @@ const ruleSet = defineModel<string | number>('ruleSet', { required: true })
     <fieldset :disabled="disabled">
       <div class="row">
         <div><label for="competition-name">Competition name</label>
-          <input id="competition-name" v-model="competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /></div>
+          <input id="competition-name" v-model="competition.name" /></div>
         <div><label for="competition-codex">FIS codex</label>
-          <input id="competition-codex" v-model="competition.codex" placeholder="e.g. 0042" /></div>
+          <input id="competition-codex" v-model="competition.codex" /></div>
       </div>
       <div class="row">
         <div><label for="draw-mode">Draw type</label>
