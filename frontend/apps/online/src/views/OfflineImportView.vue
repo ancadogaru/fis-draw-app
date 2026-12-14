@@ -66,7 +66,7 @@ async function submit() {
     <p v-if="localCheck === FileCheck.Changed" class="notice bad">The file was changed after export. It will be refused.</p>
     <p v-if="localCheck === FileCheck.Unreadable" class="notice bad">This is not a readable export file.</p>
     <p v-if="parsed" class="muted">
-      {{ parsed.competition?.name }} {{ parsed.competition?.codex }} {{ parsed.competition?.date }} ·
+      {{ parsed.competition?.name }} {{ parsed.competition?.codex }} ·
       {{ parsed.start_list?.length }} athletes · drawn at {{ parsed.laptop_draw_time }} (laptop clock)
     </p>
     <label>Scan of the signed protocol (optional)</label>

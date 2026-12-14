@@ -5,8 +5,8 @@
 export const Role = { Admin: 'admin', Official: 'official', Viewer: 'viewer' } as const
 export type Role = (typeof Role)[keyof typeof Role]
 
-export const DrawMode = { Official: 'official', Test: 'test' } as const
-export type DrawMode = (typeof DrawMode)[keyof typeof DrawMode]
+/** Shared with the offline backup. */
+export { DrawMode } from '@fis-draw/draw-core'
 
 export const DrawSource = { Automatic: 'automatic', Offline: 'offline', Manual: 'manual' } as const
 export type DrawSource = (typeof DrawSource)[keyof typeof DrawSource]

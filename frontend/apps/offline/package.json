@@ -13,7 +13,8 @@
   "dependencies": {
     "@fis-draw/draw-core": "workspace:*",
     "qrcode-generator": "^1.4.4",
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "@fis-draw/ui": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",

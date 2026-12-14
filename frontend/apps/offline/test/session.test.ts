@@ -16,10 +16,9 @@ function athletes(n: number) {
 
 function ready(): Session {
   const s = newSession()
-  s.competition = { name: 'Example GS', codex: '0042', place: 'Adelboden', date: '2027-01-09' }
+  s.competition = { name: 'Example GS', codex: '0042' }
   s.rule_set = RULE_SETS.find((r) => r.key === 'example-brief')!.ruleSet
   s.athletes = athletes(20)
-  s.operator = 'TD'
   return s
 }
 

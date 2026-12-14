@@ -41,7 +41,8 @@ describe('draw session store', () => {
   it('shows a refused pasted list instead of throwing', () => {
     const { store } = setup()
     expect(store.usePastedStartList('fis_code,name\n1,A')).toBe(false)
-    expect(store.error.value).toContain('Header must include nation.')
+    expect(store.listErrors.value).toContain('Header must include nation.')
+    expect(store.session.value.athletes).toEqual([])
   })
 
   it('warns when the browser keeps nothing', async () => {
@@ -53,14 +54,27 @@ describe('draw session store', () => {
     expect(store.loaded.value).toBe(true)
   })
 
-  it('starts over only after the confirmation word, archiving the draw', async () => {
+  it('New draw keeps the current draw in the browser and starts an empty one', async () => {
     const { store, repository } = setup()
     await store.init()
     store.session.value.competition.codex = '0042'
+    store.usePastedStartList(LIST)
+    store.lock()
+    store.enterDice('123456123456123', '123456123456123')
+    store.press()
     const archive = vi.spyOn(repository, 'archive')
-    expect(await store.startOver('nope')).toBe(false)
-    expect(await store.startOver(' new ')).toBe(true)
+    await store.newDraw()
     expect(archive).toHaveBeenCalledOnce()
-    expect(store.session.value.competition.codex).toBeUndefined()
+    expect(store.session.value.phase).toBe(Phase.Setup)
+    expect(store.session.value.competition).toEqual({ name: '', codex: '' })
+    expect(store.exported.value).toBeNull()
+  })
+
+  it('New draw on an empty page archives nothing', async () => {
+    const { store, repository } = setup()
+    await store.init()
+    const archive = vi.spyOn(repository, 'archive')
+    await store.newDraw()
+    expect(archive).not.toHaveBeenCalled()
   })
 })

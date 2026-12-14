@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import { StartOrderCard } from '@fis-draw/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { acknowledgeDraw, getDraw } from '../api/draws'
 import { ApiError } from '../api/http'
 import DrawEvidence from '../components/draw/DrawEvidence.vue'
 import DrawStatusNotices from '../components/draw/DrawStatusNotices.vue'
 import DrawVerification from '../components/draw/DrawVerification.vue'
-import StartOrderTable from '../components/StartOrderTable.vue'
 import { DrawMode, DrawStatus, VerificationLabel } from '../domain/enums'
 import { canDraw } from '../stores/auth'
 import type { Draw } from '../types/draw'
@@ -44,9 +44,6 @@ async function confirm() {
   }
 }
 
-// The page's CSP forbids inline handlers (onclick=...), so the button calls this.
-function printPage(): void { window.print() }
-
 const title = computed(() => d.value?.competition?.name ?? `Draw ${shortId(props.id)}`)
 </script>
 
@@ -62,17 +59,15 @@ const title = computed(() => d.value?.competition?.name ?? `Draw ${shortId(props
 
     <DrawStatusNotices :d="d" :may-confirm="mayConfirm" :confirming="confirming" @confirm="confirm" />
 
-    <section class="card">
-      <h2>Start order</h2>
-      <p class="muted">
-        <span v-for="g in d.groups" :key="g.group">Group {{ g.group }}: ranks {{ g.from_rank }}–{{ g.to_rank }}, {{ g.order }}<span v-if="g.extended"> (extended for a tie)</span>. </span>
-      </p>
-      <StartOrderTable :athletes="d.athletes" />
-      <p><button class="secondary no-print" @click="printPage">Print</button></p>
-    </section>
+    <StartOrderCard :athletes="d.athletes" :groups="d.groups" />
 
     <DrawVerification :d="d" />
 
     <DrawEvidence :d="d" />
+
+    <div class="sign">
+      <div>Technical Delegate ____________________</div>
+      <div>Witness ____________________</div>
+    </div>
   </template>
 </template>

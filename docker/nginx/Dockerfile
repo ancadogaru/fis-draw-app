@@ -4,13 +4,14 @@ WORKDIR /src
 RUN corepack enable
 COPY frontend/package.json frontend/pnpm-workspace.yaml frontend/pnpm-lock.yaml ./
 COPY frontend/packages/draw-core/package.json packages/draw-core/
+COPY frontend/packages/ui/package.json packages/ui/
 COPY frontend/apps/online/package.json apps/online/
 COPY frontend/apps/offline/package.json apps/offline/
 RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 COPY spec/ /spec/
 COPY api/database/fixtures/rule-sets/ /api/database/fixtures/rule-sets/
-RUN pnpm --filter @fis-draw/draw-core test && pnpm --filter @fis-draw/offline test \
+RUN pnpm --filter @fis-draw/draw-core test && pnpm --filter @fis-draw/ui test && pnpm --filter @fis-draw/offline test \
  && pnpm --filter @fis-draw/online build && pnpm --filter @fis-draw/offline build
 
 # Stage 2: nginx serves the SPA at /app/ and passes everything else to Laravel.

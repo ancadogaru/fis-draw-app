@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { draw, DrawInputError, isValidDice, normalizeDice, normalizeStartList, resolveRuleSet, startListWarnings, type ResolvedRuleSet } from '@fis-draw/draw-core'
+import { isValidDice, normalizeDice, parseStartList, preflight as dryRun, resolveRuleSet, startListWarnings, type AthleteInput, type ResolvedRuleSet } from '@fis-draw/draw-core'
+import { CompetitionCard, DiceInputs, DrawNotices, PressClock, StartButton, StartListCard, type RuleSetOption } from '@fis-draw/ui'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import PressClock from '../components/PressClock.vue'
 import { listAthletes, listRuleSets } from '../api/catalog'
 import { createDraw, createDrawWithDice, newIdempotencyKey } from '../api/draws'
 import { ApiError } from '../api/http'
 import { ApiPath } from '../api/paths'
-import { parseStartList } from '@fis-draw/draw-core'
 import { DrawMode } from '../domain/enums'
 import { RoutePath } from '../router/routes'
 import { forget, loadPending, remember, type PendingRequest } from '../storage/pendingRequests'
@@ -15,10 +14,8 @@ import type { RuleSetVersion } from '../types/catalog'
 import type { DiceFallbackOffer, NewDrawRequest } from '../types/draw'
 import { errorMessage } from '../utils/format'
 
-const CSV_TEMPLATE = 'fis_code;name;nation;birth_year;fis_points\n'
-/** The dry run uses a fixed seed: it only checks that the list can be drawn. */
-const DRY_RUN_SEED = '0'.repeat(64)
 const NO_RULE_SET = ''
+const DEFAULT_RULE_SET_LABEL = 'Default: groups 1-7, 8-15, rest (FIS points)'
 /** As the API requires (StoreDiceDrawRequest). */
 const MIN_WITNESSES = 1
 const MIN_REASON_LENGTH = 10
@@ -32,8 +29,7 @@ const competition = ref({ name: '', codex: '' })
 const pressedAt = ref<string | null>(null)
 const mode = ref<DrawMode>(DrawMode.Test)
 const ruleSets = ref<RuleSetVersion[]>([])
-const ruleSetId = ref<number | typeof NO_RULE_SET>(NO_RULE_SET)
-const csv = ref(CSV_TEMPLATE)
+const ruleSetId = ref<string | number>(NO_RULE_SET)
 const athletes = ref<Record<string, unknown>[]>([])
 const csvErrors = ref<string[]>([])
 const error = ref('')
@@ -62,29 +58,23 @@ async function loadExampleAthletes() {
   csvErrors.value = []
 }
 
-function useCsv() {
-  const parsed = parseStartList(csv.value)
+function useCsv(text: string) {
+  const parsed = parseStartList(text)
   csvErrors.value = parsed.errors
   if (!parsed.errors.length) athletes.value = parsed.athletes
 }
 
+const ruleSetOptions = computed<RuleSetOption[]>(() => [
+  { value: NO_RULE_SET, label: DEFAULT_RULE_SET_LABEL },
+  ...ruleSets.value.map((r) => ({ value: r.id, label: `${r.name} (v${r.version})` })),
+])
 const selectedRuleSet = computed(() => ruleSets.value.find((r) => r.id === ruleSetId.value))
 const resolved = computed<ResolvedRuleSet | null>(() => {
   try { return resolveRuleSet(selectedRuleSet.value?.definition as never) } catch { return null }
 })
 
 /** A dry run in the browser, with a fixed seed: catches an undrawable list (for example a refused tie) before sending. */
-const preflight = computed(() => {
-  if (!athletes.value.length || !resolved.value) return ''
-  try {
-    draw(normalizeStartList(athletes.value as never), resolved.value, DRY_RUN_SEED)
-    return ''
-  } catch (e) {
-    if (!(e instanceof DrawInputError)) return String(e)
-    const details = Object.values(e.errors).flat()
-    return details.length ? `${e.message} ${details.join(' ')}` : e.message
-  }
-})
+const preflight = computed(() => dryRun(athletes.value as unknown as AthleteInput[], resolved.value))
 
 /** Probable mistakes that do not block the draw (the API returns the same warnings). */
 const warnings = computed(() => startListWarnings(athletes.value as never))
@@ -95,7 +85,7 @@ function body(): NewDrawRequest {
     athletes: athletes.value,
     mode: mode.value,
     ...(Object.keys(c).length ? { competition: c } : {}),
-    ...(ruleSetId.value !== NO_RULE_SET ? { rule_set_id: ruleSetId.value } : {}),
+    ...(ruleSetId.value !== NO_RULE_SET ? { rule_set_id: Number(ruleSetId.value) } : {}),
   }
 }
 
@@ -169,48 +159,12 @@ function submit() {
       <button class="secondary" @click="forget(p.key); pending = loadPending()">Discard</button></p>
   </section>
 
-  <section class="card">
-    <h2>Competition</h2>
-    <div class="row">
-      <div><label>Competition name</label><input v-model="competition.name" placeholder="e.g. Men's Giant Slalom, FIS race" /></div>
-      <div><label>FIS codex</label><input v-model="competition.codex" placeholder="e.g. 0042" /></div>
-    </div>
-    <div class="row">
-      <div><label>Draw type</label>
-        <select v-model="mode"><option :value="DrawMode.Test">Test</option><option :value="DrawMode.Official">Official</option></select></div>
-      <div><label>Rule set</label>
-        <select v-model="ruleSetId">
-          <option :value="NO_RULE_SET">Default: groups 1-7, 8-15, rest (FIS points)</option>
-          <option v-for="r in ruleSets" :key="r.id" :value="r.id">{{ r.name }} (v{{ r.version }})</option>
-        </select></div>
-    </div>
-    <p v-if="resolved" class="muted">
-      Seeding by {{ resolved.seeding_field }} ({{ resolved.seeding_order }}), ties: {{ resolved.tie_policy }}.
-      Groups: <span v-for="g in resolved.groups" :key="g.from">{{ g.from }}–{{ g.to ?? 'end' }} {{ g.order }}; </span>
-    </p>
-  </section>
-
-  <section class="card">
-    <h2>Start list ({{ athletes.length }} athletes)</h2>
-    <p><button class="secondary" @click="loadExampleAthletes">Load the example athletes</button></p>
-    <label>Or paste from a spreadsheet (header line first)</label>
-    <textarea v-model="csv" rows="6" />
-    <p><button class="secondary" @click="useCsv">Use pasted list</button></p>
-    <p v-for="e in csvErrors" :key="e" class="notice bad">{{ e }}</p>
-    <table v-if="athletes.length">
-      <thead><tr><th>FIS code</th><th>Name</th><th>Nation</th><th>Born</th><th class="num">FIS points</th></tr></thead>
-      <tbody>
-        <tr v-for="a in athletes" :key="String(a.fis_code)">
-          <td>{{ a.fis_code }}</td><td>{{ a.name }}</td><td>{{ a.nation }}</td><td>{{ a.birth_year }}</td>
-          <td class="num">{{ a.fis_points ?? '–' }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
-
-  <p v-for="w in warnings" :key="w.fis_codes.join()" class="notice warn">{{ w.message }}</p>
-  <p v-if="preflight" class="notice bad">This list cannot be drawn with these rules: {{ preflight }}</p>
-  <p v-if="error" class="notice bad">{{ error }}</p>
+  <CompetitionCard v-model:competition="competition" v-model:mode="mode" v-model:rule-set="ruleSetId"
+    :rule-set-options="ruleSetOptions" :resolved="resolved" :disabled="busy" />
+  <StartListCard :athletes="athletes" :errors="csvErrors" :disabled="busy" @use="useCsv">
+    <template #actions><p><button class="secondary" @click="loadExampleAthletes">Load the example athletes</button></p></template>
+  </StartListCard>
+  <DrawNotices :warnings="warnings" :preflight="preflight" :error="error" />
   <section v-if="diceOffer" class="card notice warn">
     <h2>Draw with dice instead</h2>
     <p>The randomness beacon could not be reached, so nothing was drawn. You can draw the same start list with dice rolled in front of the jury.
@@ -220,19 +174,12 @@ function submit() {
       <li>Type each roll (1 to {{ diceOffer.offer.dice_faces }}) in the order rolled, twice; spaces are ignored. They can be entered once: there is no second try.</li>
       <li>Available until {{ new Date(diceOffer.offer.expires_at).toLocaleTimeString() }}. After that, start a new draw.</li>
     </ol>
-    <div class="row">
-      <div><label>Rolls ({{ diceOffer.offer.dice_rolls }}, each 1 to {{ diceOffer.offer.dice_faces }})</label>
-        <input v-model="dice" inputmode="numeric" autocomplete="off" /></div>
-      <div><label>Dice again (to catch a typo)</label>
-        <input v-model="diceAgain" inputmode="numeric" autocomplete="off" /></div>
-    </div>
+    <DiceInputs v-model:first="dice" v-model:second="diceAgain" :rolls="diceOffer.offer.dice_rolls" :faces="diceOffer.offer.dice_faces" />
     <label>Reason</label><input v-model="diceReason" placeholder="e.g. drand unreachable at the team captains' meeting" />
     <label>Witnesses (one per line)</label>
     <textarea v-model="witnesses" rows="3" placeholder="Jury member names" />
     <p><button :disabled="busy || !diceReady" @click="drawWithDice">Draw with these dice</button></p>
   </section>
-  <PressClock :server-time="null" :pressed-at="pressedAt" large />
-  <p class="start-row">
-    <button class="start" :disabled="busy || !athletes.length || !!preflight" @click="submit">START</button>
-  </p>
+  <PressClock :pressed-at="pressedAt" large />
+  <StartButton :disabled="busy || !athletes.length || !!preflight" @press="submit" />
 </template>

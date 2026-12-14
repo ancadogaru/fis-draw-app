@@ -1,11 +1,11 @@
-import type { OfflineExport } from '@fis-draw/draw-core'
+import { parseStartList, type AthleteInput, type OfflineExport } from '@fis-draw/draw-core'
 import { inject, ref, watch, type InjectionKey } from 'vue'
 import { defaultRuleSetKey, findRuleSet, RULE_SETS, type RuleSetChoice } from '../data/ruleSets'
-import { enterDice, isRestartConfirmed, lock, markFileSaved, press } from '../domain/ceremony'
+import { enterDice, lock, markFileSaved, press } from '../domain/ceremony'
+import { Phase } from '../domain/enums'
 import { isProtocolPhase, newSession, type Session } from '../domain/session'
 import { downloadJson } from '../io/browser'
 import { buildExport, exportFileName } from '../io/drawFile'
-import { importPastedStartList } from '../io/startListImport'
 import type { SessionRepository } from '../storage/sessionRepository'
 import { describeError } from '../utils/format'
 
@@ -27,6 +27,8 @@ export function createDrawSessionStore(
   const loaded = ref(false)
   const error = ref('')
   const exported = ref<OfflineExport | null>(null)
+  /** Why the pasted start list could not be read, one line per problem. */
+  const listErrors = ref<string[]>([])
   const ruleSetKey = ref(defaultRuleSetKey(ruleSets))
 
   /** Runs one step; a refusal is shown, never thrown. Returns whether the step went through. */
@@ -58,10 +60,16 @@ export function createDrawSessionStore(
   }, { deep: true })
 
   return {
-    session, loaded, error, exported, ruleSetKey, ruleSets,
+    session, loaded, error, exported, listErrors, ruleSetKey, ruleSets,
     init,
 
-    usePastedStartList: (text: string) => attempt(() => { session.value.athletes = importPastedStartList(text) }),
+    /** Reads the pasted list; why it could not be read goes to listErrors. Returns whether it was read. */
+    usePastedStartList(text: string): boolean {
+      const { athletes, errors } = parseStartList(text)
+      listErrors.value = errors
+      if (!errors.length) session.value.athletes = athletes as unknown as AthleteInput[]
+      return !errors.length
+    },
 
     lock: () => attempt(() => {
       session.value.rule_set = findRuleSet(ruleSetKey.value, ruleSets)?.ruleSet ?? null
@@ -82,13 +90,14 @@ export function createDrawSessionStore(
       exported.value = buildExport(session.value) // the log entry changes the hash: keep the file and the protocol the same
     },
 
-    /** Archives this draw and starts an empty one, once the confirmation word is typed. */
-    async startOver(confirmation: string): Promise<boolean> {
-      if (!isRestartConfirmed(confirmation)) return false
-      await repository.archive(session.value)
+    /** "New draw" in the header, as in the online app: this draw stays stored in the browser, and an empty one starts. */
+    async newDraw(): Promise<void> {
+      const s = session.value
+      if (s.phase !== Phase.Setup || s.athletes.length) await repository.archive(s)
       session.value = newSession()
       exported.value = null
-      return true
+      listErrors.value = []
+      error.value = ''
     },
   }
 }

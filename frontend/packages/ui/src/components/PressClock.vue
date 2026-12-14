@@ -3,10 +3,12 @@ import { CLOCK_TICK_MS, clockTime } from '@fis-draw/draw-core'
 import { computed, onUnmounted, ref } from 'vue'
 
 /**
- * A large live clock: time of day on the server's clock, with milliseconds. It stops at the press and then
- * shows the recorded press time. The time is evidence only: it is never part of the seed.
+ * A large live clock: time of day with milliseconds. It stops at the press and then shows the
+ * recorded press time. Online it follows the server's clock (serverTime); offline, the laptop's.
+ * The time is evidence only: it is never part of the seed.
  */
-const props = defineProps<{ serverTime: string | null; pressedAt: string | null; large?: boolean }>()
+const props = withDefaults(defineProps<{ pressedAt: string | null; serverTime?: string | null; clock?: string; large?: boolean }>(),
+  { serverTime: null, clock: '', large: false })
 
 const now = ref(Date.now())
 const timer = setInterval(() => (now.value = Date.now()), CLOCK_TICK_MS)
@@ -22,13 +24,13 @@ const shown = computed(() => {
   }
   return props.pressedAt ? new Date(props.pressedAt) : new Date(now.value + offset.value)
 })
-
 const text = computed(() => clockTime(shown.value))
+const suffix = computed(() => (props.clock ? ` (${props.clock})` : ''))
 </script>
 
 <template>
   <div :class="['press-clock', { stopped: !!pressedAt, large }]">
-    <div class="label">{{ pressedAt ? 'Button pressed at' : 'Time of day' }}</div>
+    <div class="label">{{ pressedAt ? 'Button pressed at' : 'Time of day' }}{{ suffix }}</div>
     <div class="time">{{ text }}</div>
     <div v-if="pressedAt" class="note">Recorded as evidence only. It is not part of the draw.</div>
   </div>

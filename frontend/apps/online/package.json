@@ -14,7 +14,8 @@
     "@fis-draw/draw-core": "workspace:*",
     "@noble/hashes": "^1.8.2",
     "vue": "^3.5.0",
-    "vue-router": "^4.5.0"
+    "vue-router": "^4.5.0",
+    "@fis-draw/ui": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",

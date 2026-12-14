@@ -1,0 +1,10 @@
+/** The parts both apps are built from, so the online app and the offline backup look and work the same. */
+export { default as AppHeader } from './components/AppHeader.vue'
+export { default as CompetitionCard } from './components/CompetitionCard.vue'
+export { default as DiceInputs } from './components/DiceInputs.vue'
+export { default as DrawNotices } from './components/DrawNotices.vue'
+export { default as PressClock } from './components/PressClock.vue'
+export { default as StartButton } from './components/StartButton.vue'
+export { default as StartListCard } from './components/StartListCard.vue'
+export { default as StartOrderCard } from './components/StartOrderCard.vue'
+export type { Competition, GroupRow, RuleSetOption, StartOrderRow } from './types'

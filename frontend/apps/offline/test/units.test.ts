@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { RULE_SETS, defaultRuleSetKey, findRuleSet } from '../src/data/ruleSets'
-import { isRestartConfirmed, markFileSaved, press, setOfficialTime } from '../src/domain/ceremony'
+import { markFileSaved, press } from '../src/domain/ceremony'
 import { Phase } from '../src/domain/enums'
 import { SessionError, newSession, type Session } from '../src/domain/session'
 import { buildExport, exportFileName, protocolCode } from '../src/io/drawFile'
@@ -28,7 +28,7 @@ async function ready(store: ReturnType<typeof drawnStore>['store']) {
 }
 
 describe('draw session store, the file and errors', () => {
-  it('builds the file when the official time is typed, and saving logs it', async () => {
+  it('builds the file at the press, and saving logs it', async () => {
     const { store } = drawnStore()
     await ready(store)
     const download = vi.fn()
@@ -36,12 +36,8 @@ describe('draw session store, the file and errors', () => {
     URL.revokeObjectURL = download
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
 
-    store.saveFile()
-    expect(click).not.toHaveBeenCalled() // nothing to save before the official time
-
-    expect(store.setOfficialTime('10:31:05', '')).toBe(true)
     const before = store.exported.value!
-    expect(before.time_difference_seconds).toBe(5)
+    expect(before.laptop_draw_time).toBe(new Date(2027, 0, 9, 10, 31, 0).toISOString())
     store.saveFile()
     expect(click).toHaveBeenCalledOnce()
     expect(download).toHaveBeenCalledWith('blob:x')
@@ -73,7 +69,7 @@ describe('draw session store, the file and errors', () => {
     const { store, repository } = drawnStore()
     await store.init()
     vi.spyOn(repository, 'save').mockRejectedValue(new Error('quota'))
-    store.session.value.operator = 'TD'
+    store.session.value.competition.name = 'GS'
     await nextTick()
     await Promise.resolve()
     expect(store.error.value).toBe(StorageMessage.AutosaveFailed)
@@ -82,7 +78,7 @@ describe('draw session store, the file and errors', () => {
   it('does not autosave before the saved session is read', async () => {
     const { store, repository } = drawnStore()
     const save = vi.spyOn(repository, 'save')
-    store.session.value.operator = 'typed early'
+    store.session.value.competition.name = 'typed early'
     await nextTick()
     expect(save).not.toHaveBeenCalled()
   })
@@ -112,17 +108,10 @@ describe('ceremony steps refused out of order', () => {
     expect(store.error.value).toBe('Lock the start list first.')
   })
 
-  it('official time and saving need the draw', () => {
-    expect(() => setOfficialTime(newSession(), new Date(), '10:00', null)).toThrow('Make the draw first.')
+  it('saving needs the draw', () => {
     expect(() => markFileSaved(newSession(), new Date(), 'h')).toThrow(SessionError)
   })
 
-  it('accepts the restart word in any case, with spaces', () => {
-    expect(isRestartConfirmed(' new ')).toBe(true)
-    expect(isRestartConfirmed('NEW')).toBe(true)
-    expect(isRestartConfirmed('news')).toBe(false)
-    expect(isRestartConfirmed('')).toBe(false)
-  })
 })
 
 describe('the draw file', () => {
@@ -130,22 +119,19 @@ describe('the draw file', () => {
     const { store } = drawnStore()
     await ready(store)
     store.session.value.competition = competition
-    store.session.value.operator = '  '
-    store.setOfficialTime('10:31:05', '')
-    return store.exported.value!
+    return buildExport(store.session.value)
   }
 
   it('names the file after the codex, without unsafe characters', async () => {
-    const e = await exported({ codex: '../00 42' })
-    expect(exportFileName(e)).toBe(`0042-${e.official_draw_time.slice(0, 10)}-${e.export_hash.slice(0, 8)}.fisdraw.json`)
+    const e = await exported({ name: '', codex: '../00 42' })
+    expect(exportFileName(e)).toBe(`0042-${e.laptop_draw_time.slice(0, 10)}-${e.export_hash.slice(0, 8)}.fisdraw.json`)
   })
 
   it('leaves an empty competition out, and names the file "draw"', async () => {
     const e = await exported({ name: '', codex: '' })
     expect(e.competition).toBeNull()
-    expect(e.operator).toBeNull()
     expect(exportFileName(e)).toMatch(/^draw-/)
-    expect(protocolCode(e).split('|')).toEqual(['fis-draw-offline/2', '', e.official_draw_time, e.seed, e.export_hash])
+    expect(protocolCode(e).split('|')).toEqual(['fis-draw-offline/2', '', e.laptop_draw_time, e.seed, e.export_hash])
   })
 
   it('cannot be built before the draw', () => {

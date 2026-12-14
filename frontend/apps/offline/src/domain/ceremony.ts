@@ -1,10 +1,8 @@
 import {
-  canonicalHash, computeSeed, DICE_FACES, DICE_ROLLS, diceRandomness, draw, isValidDice, normalizeDice, normalizeStartList, resolveRuleSet,
+  canonicalHash, computeSeed, DRY_RUN_SEED, DICE_FACES, DICE_ROLLS, diceRandomness, draw, isValidDice, normalizeDice, normalizeStartList, resolveRuleSet,
   startListHash, startListWarnings, type StartListWarning,
 } from '@fis-draw/draw-core'
-import {
-  DICE_ROUND, DRY_RUN_SEED, RESTART_CONFIRMATION_WORD,
-} from '../config/constants'
+import { DICE_ROUND } from '../config/constants'
 import { EventStep, Phase } from './enums'
 import { SessionError, isProtocolPhase, type Session } from './session'
 
@@ -78,7 +76,3 @@ export function markFileSaved(s: Session, now: Date, exportHash: string): void {
   log(s, now, EventStep.FileSaved, { export_hash: exportHash })
 }
 
-/** Whether the word typed to start over is the confirmation word. */
-export function isRestartConfirmed(word: string): boolean {
-  return word.trim().toUpperCase() === RESTART_CONFIRMATION_WORD
-}

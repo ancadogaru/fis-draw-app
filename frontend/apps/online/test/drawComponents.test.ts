@@ -1,28 +1,14 @@
 import { RouterLinkStub, flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import StartOrderTable from '../src/components/StartOrderTable.vue'
 import DrawEvidence from '../src/components/draw/DrawEvidence.vue'
 import DrawStatusNotices from '../src/components/draw/DrawStatusNotices.vue'
 import DrawVerification from '../src/components/draw/DrawVerification.vue'
-import type { DrawAthlete } from '../src/types/draw'
 import { QUICKNET_CHAIN, sampleDraw } from './support/fixtures'
 
 const verifyDraw = vi.fn()
 vi.mock('../src/api/draws', () => ({ verifyDraw: (id: string) => verifyDraw(id) }))
 
 const global = { stubs: { RouterLink: RouterLinkStub } }
-
-describe('StartOrderTable', () => {
-  it('lists athletes by start order and marks where a new group starts', () => {
-    const a = (start_order: number, group: number, rank: number | null): DrawAthlete =>
-      ({ fis_code: String(start_order), name: 'N' + start_order, nation: 'AUT', birth_year: 2000, start_order, group, position_in_group: 1, rank })
-    const w = mount(StartOrderTable, { props: { athletes: [a(3, 2, null), a(1, 1, 2), a(2, 1, 1)] } })
-    const rows = w.findAll('tbody tr')
-    expect(rows.map((r) => r.find('td').text())).toEqual(['1', '2', '3'])
-    expect(rows.map((r) => r.classes('group-start'))).toEqual([false, false, true])
-    expect(rows[2]!.findAll('td').at(-1)!.text()).toBe('–')
-  })
-})
 
 describe('DrawEvidence', () => {
   it('shows the drand round with a link to check it', () => {
@@ -45,8 +31,8 @@ describe('DrawEvidence', () => {
 
   it('explains the time of an offline and of a manual draw', () => {
     const offline = mount(DrawEvidence, { props: { d: sampleDraw({ overrides: { source: 'offline', details: { laptop_draw_time: '2026-12-13T10:00:02Z' } } }) } })
-    expect(offline.text()).toContain('Official time of the press')
-    expect(offline.text()).toContain('Typed by the TD. Laptop clock:')
+    expect(offline.text()).toContain('Time of the press')
+    expect(offline.text()).toContain('Laptop clock of the offline app. Not part of the seed.')
     const manual = mount(DrawEvidence, { props: { d: sampleDraw({ overrides: { source: 'manual' } }) } })
     expect(manual.text()).toContain('Entered by the TD.')
   })

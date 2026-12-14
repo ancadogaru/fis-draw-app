@@ -10,12 +10,6 @@ export const Phase = {
 } as const
 export type Phase = (typeof Phase)[keyof typeof Phase]
 
-export const DrawMode = {
-  Official: 'official',
-  Test: 'test',
-} as const
-export type DrawMode = (typeof DrawMode)[keyof typeof DrawMode]
-
 /** The steps written to the event log in the file. */
 export const EventStep = {
   Locked: 'locked',

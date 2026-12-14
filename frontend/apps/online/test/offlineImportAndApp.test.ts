@@ -20,8 +20,8 @@ beforeEach(() => {
 afterEach(() => signOut())
 
 const sealed = sealExport({
-  format: 'fis-draw-offline/2', operator: 'TD', competition: { name: 'Slalom', codex: '0042', date: '2026-12-20' },
-  start_list: [{ fis_code: '1' }, { fis_code: '2' }], official_draw_time: '2026-12-20T09:00:00+01:00',
+  format: 'fis-draw-offline/2', competition: { name: 'Slalom', codex: '0042' },
+  start_list: [{ fis_code: '1' }, { fis_code: '2' }], laptop_draw_time: '2026-12-20T08:00:00.000Z',
 } as unknown as Omit<OfflineExport, 'export_hash'>)
 
 /** jsdom's File has no text(), which every browser has: add it. */
@@ -52,7 +52,7 @@ describe('OfflineImportView', () => {
     const exportFile = jsonFile(JSON.stringify(sealed))
     await choose(exportInput!, exportFile)
     expect(w.find('.notice.ok').text()).toBe('The file is unchanged since export.')
-    expect(w.text()).toContain('Slalom 0042 2026-12-20 · 2 athletes · official time 2026-12-20T09:00:00+01:00')
+    expect(w.text()).toContain('Slalom 0042 · 2 athletes · drawn at 2026-12-20T08:00:00.000Z (laptop clock)')
     const scan = new File(['%PDF'], 'protocol.pdf', { type: 'application/pdf' })
     await choose(protocolInput!, scan)
     expect(w.text()).not.toContain('Admin only')

@@ -1,28 +1,27 @@
 <script setup lang="ts">
+import { AppHeader } from '@fis-draw/ui'
 import { onMounted, provide } from 'vue'
-import AppHeader from './components/AppHeader.vue'
-import { Phase } from './domain/enums'
+import { APP_VERSION } from './config/constants'
 import { isProtocolPhase } from './domain/session'
 import { browserSessionRepository } from './storage/sessionRepository'
 import { createDrawSessionStore, DRAW_SESSION } from './stores/drawSession'
-import CeremonyView from './views/CeremonyView.vue'
-import ProtocolView from './views/ProtocolView.vue'
-import SetupView from './views/SetupView.vue'
+import DrawView from './views/DrawView.vue'
+import NewDrawView from './views/NewDrawView.vue'
 
 const store = createDrawSessionStore(browserSessionRepository())
 provide(DRAW_SESSION, store)
-const { session: s, loaded, error } = store
+const { session: s, loaded } = store
 
 onMounted(store.init)
 </script>
 
 <template>
-  <AppHeader :phase="s.phase" />
-
+  <AppHeader title="FIS start order draw">
+    <button class="link" :class="{ active: !isProtocolPhase(s.phase) }" @click="store.newDraw">New draw</button>
+    <template #right><span class="muted">Offline backup v{{ APP_VERSION }} · works without internet · autosaved</span></template>
+  </AppHeader>
   <main v-if="loaded">
-    <p v-if="error" class="notice bad no-print">{{ error }}</p>
-    <SetupView v-if="s.phase === Phase.Setup" />
-    <CeremonyView v-if="s.phase === Phase.Locked" />
-    <ProtocolView v-if="isProtocolPhase(s.phase)" />
+    <DrawView v-if="isProtocolPhase(s.phase)" />
+    <NewDrawView v-else />
   </main>
 </template>

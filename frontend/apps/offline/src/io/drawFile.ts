@@ -29,8 +29,6 @@ export function buildExport(s: Session, appSha256: string | null = null): Offlin
     results: s.results!.map((r) => ({ fis_code: r.fis_code, start_order: r.start_order, group: r.group })),
     locked_at: s.locked_at,
     laptop_draw_time: s.laptop_draw_time!,
-    operator: s.operator.trim() || null,
-    witness: s.witness.trim() || null,
     event_log: s.event_log,
   })
 }

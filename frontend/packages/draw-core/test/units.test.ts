@@ -59,9 +59,9 @@ describe('resolveRuleSet and draw', () => {
 
 describe('offline export', () => {
   it('seals and detects any change', () => {
-    const sealed = sealExport({ format: 'fis-draw-offline/1', operator: 'TD' } as unknown as Omit<OfflineExport, 'export_hash'>)
+    const sealed = sealExport({ format: 'fis-draw-offline/2', dice: '123456123456123' } as unknown as Omit<OfflineExport, 'export_hash'>)
     expect(exportHashMatches(sealed)).toBe(true)
-    expect(exportHashMatches({ ...sealed, operator: 'Someone else' })).toBe(false)
+    expect(exportHashMatches({ ...sealed, dice: '654321654321654' })).toBe(false)
   })
 })
 

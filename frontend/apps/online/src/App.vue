@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AppHeader } from '@fis-draw/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { logout as revokeToken } from './api/auth'
 import { RoutePath } from './router/routes'
@@ -15,21 +16,21 @@ async function logout() {
 </script>
 
 <template>
-  <header v-if="!route.meta.bare" class="bar">
-    <strong>FIS start order draw</strong>
+  <AppHeader v-if="!route.meta.bare" title="FIS start order draw">
     <RouterLink :to="RoutePath.Draws">Draws</RouterLink>
     <template v-if="canDraw()">
       <RouterLink :to="RoutePath.NewDraw">New draw</RouterLink>
       <RouterLink :to="RoutePath.ImportOffline">Import offline draw</RouterLink>
     </template>
     <RouterLink v-if="isAdmin()" :to="RoutePath.Operations">Operations</RouterLink>
-    <span class="spacer" />
-    <template v-if="session.user">
-      <span>{{ session.user.name }} ({{ session.user.role }})</span>
-      <a href="#" @click.prevent="logout">Sign out</a>
+    <template #right>
+      <template v-if="session.user">
+        <span>{{ session.user.name }} ({{ session.user.role }})</span>
+        <a href="#" @click.prevent="logout">Sign out</a>
+      </template>
+      <RouterLink v-else :to="RoutePath.Login">Sign in</RouterLink>
     </template>
-    <RouterLink v-else :to="RoutePath.Login">Sign in</RouterLink>
-  </header>
+  </AppHeader>
   <main v-if="!route.meta.bare"><RouterView /></main>
   <RouterView v-else />
 </template>

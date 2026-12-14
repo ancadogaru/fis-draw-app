@@ -24,8 +24,6 @@ export interface OfflineExport {
   results: Pick<DrawResult, 'fis_code' | 'start_order' | 'group'>[]
   locked_at: string | null
   laptop_draw_time: string
-  operator: string | null
-  witness: string | null
   event_log: OfflineEvent[]
   export_hash: string
 }

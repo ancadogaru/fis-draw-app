@@ -22,5 +22,16 @@ describe('PressClock', () => {
     expect(w.find('.time').text()).toBe('10:00:06.420')
     expect(w.find('.label').text()).toBe('Button pressed at')
     expect(w.text()).toContain('not part of the draw')
+    w.unmount()
+  })
+
+  it('runs on the device clock without a server, and names the clock', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2027, 0, 9, 10, 0, 0, 0))
+    const w = mount(PressClock, { props: { pressedAt: null, clock: 'laptop clock', large: true } })
+    expect(w.find('.time').text()).toBe('10:00:00.000')
+    expect(w.find('.label').text()).toBe('Time of day (laptop clock)')
+    expect(w.classes()).toContain('large')
+    w.unmount()
   })
 })

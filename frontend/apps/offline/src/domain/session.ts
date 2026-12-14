@@ -1,9 +1,11 @@
 import type {
   AthleteInput, CanonicalAthlete, DrawResult, GroupSummary, OfflineEvent, ResolvedRuleSet,
 } from '@fis-draw/draw-core'
-import { DrawMode, Phase } from './enums'
+import { DrawMode } from '@fis-draw/draw-core'
+import { Phase } from './enums'
 
-export interface Competition { name?: string; codex?: string; place?: string; date?: string }
+/** The same fields as the online app's new draw. */
+export interface Competition { name: string; codex: string }
 
 /**
  * Everything the offline app knows, as plain JSON: autosaved after every step,
@@ -13,8 +15,6 @@ export interface Session {
   phase: Phase
   mode: DrawMode
   competition: Competition
-  operator: string
-  witness: string
   rule_set: ResolvedRuleSet | null
   athletes: AthleteInput[]
   // From the lock on:
@@ -36,7 +36,7 @@ export class SessionError extends Error {}
 
 export function newSession(): Session {
   return {
-    phase: Phase.Setup, mode: DrawMode.Official, competition: {}, operator: '', witness: '', rule_set: null, athletes: [],
+    phase: Phase.Setup, mode: DrawMode.Test, competition: { name: '', codex: '' }, rule_set: null, athletes: [],
     start_list: null, start_list_hash: null, rule_set_hash: null,
     locked_at: null, dice: null, seed: null, results: null, groups: null, laptop_draw_time: null,
     event_log: [],
