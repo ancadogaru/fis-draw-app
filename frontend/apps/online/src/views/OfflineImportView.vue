@@ -51,9 +51,9 @@ async function submit() {
 <template>
   <h1>Import an offline draw</h1>
   <p class="muted">
-    The server recomputes everything in the file and refuses it on any difference. If the competition has an online draw
-    that was never confirmed (the connection was lost), the offline draw becomes official and the online one stays on
-    record as superseded; support is told every time.
+    The server recomputes everything in the file and refuses it on any difference. If the competition already has an
+    official online draw, confirmed or not, only an admin can replace it, with a reason; the online draw stays on record
+    as superseded and support is told every time.
   </p>
   <p class="muted">
     No offline app on the venue laptop yet? <a href="/app/offline/fis-draw-offline.html" download>Download the offline backup</a>
@@ -70,9 +70,9 @@ async function submit() {
       {{ parsed.start_list?.length }} athletes · drawn at {{ parsed.laptop_draw_time }} (laptop clock)
     </p>
     <label>Scan of the signed protocol (optional)</label>
-    <input type="file" accept="application/pdf,image/*" @change="protocol = ($event.target as HTMLInputElement).files?.[0] ?? null" />
+    <input type="file" accept="application/pdf,image/jpeg,image/png" @change="protocol = ($event.target as HTMLInputElement).files?.[0] ?? null" />
     <template v-if="isAdmin()">
-      <label>Admin only: reason to replace an online draw the TD already confirmed</label>
+      <label>Admin only: reason to replace the competition's online draw</label>
       <input v-model="overrideReason" placeholder="Leave empty unless asked" />
     </template>
     <p v-if="error" class="notice bad">{{ error }}</p>

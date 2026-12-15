@@ -4,6 +4,9 @@ namespace App\Http\Requests;
 
 class StoreManualDrawRequest extends StoreDrawRequest
 {
+    /** A scan of the signed paper protocol: PDF or photo, at most 10 MB. Also used by the offline import. */
+    public const PROTOCOL_RULES = ['sometimes', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'];
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -14,7 +17,7 @@ class StoreManualDrawRequest extends StoreDrawRequest
             'drawn_at' => ['required', 'date'],
             'witnesses' => ['sometimes', 'array'],
             'witnesses.*' => ['string', 'max:200'],
-            'protocol' => ['sometimes', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:10240'],
+            'protocol' => self::PROTOCOL_RULES,
         ];
     }
 }

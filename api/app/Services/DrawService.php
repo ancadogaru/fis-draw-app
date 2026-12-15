@@ -126,7 +126,7 @@ class DrawService
                     'beacon' => $fallback->beacon,
                     'reason' => $reason,
                     'witnesses' => array_values($witnesses),
-                    'entered_by' => $user->email,
+                    'entered_by' => $user->name,
                 ],
             ],
         ], AuditAction::DrawCreatedWithDice, $context, null, function (Draw $draw) use ($fallback) {
@@ -225,7 +225,6 @@ class DrawService
                 'verification' => $verification,
                 'drawn_at' => $drawnAt,
                 'competition' => $input['competition'] ?? null,
-                'request_meta' => array_diff_key($raw, array_flip(['athletes', 'mode', 'competition', 'rule_set', 'rule_set_id', 'groups', 'reason', 'reason_code'])) ?: null,
                 'rule_set' => $prepared['rule_set'],
                 'rule_set_hash' => $prepared['rule_set_hash'],
                 'start_list_hash' => $prepared['start_list_hash'],

@@ -178,13 +178,15 @@ paths:
       summary: Import a draw made in the offline backup app
       description: |
         The server recomputes everything in the file and refuses it on any difference.
-        If the competition (codex and date) already has an official online draw the TD never confirmed,
-        the offline draw becomes official and supersedes it with the reason "connection_lost";
-        the replaced draw stays public, marked superseded, and support is alerted every time.
-        Replacing a confirmed online draw needs an admin and supersede_reason; otherwise 409.
+        If the competition (codex and date) already has an official online draw, confirmed or not,
+        only an admin with supersede_reason can replace it (otherwise 409, or 403 for a non-admin with a reason).
+        The reason is prefixed "[connection_lost]" when the online draw was never confirmed, "[admin_override]"
+        when it was. The replaced draw stays public, marked superseded, and support is alerted every time.
+        Uploads: export must be the .json file (at most 2 MB), protocol a PDF, JPEG or PNG (at most 10 MB).
+        Draw endpoints allow 10 requests a minute per account; more get 429.
       security: [{ bearerAuth: [] }]
       parameters:
-        - { name: supersede_reason, in: query, required: false, schema: { type: string, minLength: 10 }, description: 'Admin only: why a confirmed online draw is replaced' }
+        - { name: supersede_reason, in: query, required: false, schema: { type: string, minLength: 10 }, description: 'Admin only: why the online draw is replaced' }
       requestBody:
         required: true
         content:
@@ -195,8 +197,8 @@ paths:
               type: object
               required: [export]
               properties:
-                export: { type: string, format: binary, description: The .fisdraw.json file }
-                protocol: { type: string, format: binary, description: Scan of the signed printed protocol }
+                export: { type: string, format: binary, description: 'The .fisdraw.json file (.json, at most 2 MB)' }
+                protocol: { type: string, format: binary, description: 'Scan of the signed printed protocol (PDF, JPEG or PNG, at most 10 MB)' }
       responses:
         '201': { description: The stored offline draw, content: { application/json: { schema: { $ref: '#/components/schemas/Draw' } } } }
         '403': { $ref: '#/components/responses/Error' }

@@ -68,11 +68,12 @@ roll an ordinary six-sided die 15 times (typed twice), press START once,
 then print the start order and save the `.fisdraw.json` file for Import offline draw. New draw in the header
 keeps the last draw stored in the browser and starts an empty one, as online.
 
-If the connection is lost before the confirmation and the TD runs the offline backup, importing it
-makes the offline draw official and supersedes the unconfirmed online draw ("connection_lost"). The
-replaced draw stays public, marked superseded, and support gets an alert every time, so a claimed
-lost connection cannot quietly hide an unwelcome result. Replacing a draw the TD already confirmed
-needs an admin and `supersede_reason`. Who confirmed and when is in the audit trail.
+If the connection is lost before the confirmation and the TD runs the offline backup, an admin
+imports it with `supersede_reason`; the offline draw becomes official and supersedes the online draw
+("[connection_lost]" if it was never confirmed, "[admin_override]" if it was). Without an admin and a
+reason the import is refused, so an official cannot see the online result and swap in an offline draw
+of their own. The replaced draw stays public, marked superseded, and support gets an alert every time.
+Who confirmed and when is in the audit trail.
 
 ## Tests
 

@@ -85,7 +85,7 @@ class ManualDrawService
                 'method' => $input['method'],
                 'witnesses' => $input['witnesses'] ?? [],
                 'protocol_file' => $protocolPath,
-                'entered_by' => $user->email,
+                'entered_by' => $user->name,
             ],
         ], DrawWriter::resultRows($results, $athletes, $raw['athletes']), $user, AuditAction::DrawManualRecorded,
             fn (Draw $draw) => $this->acknowledger->recordAtCreation($draw, $user, AcknowledgedVia::ManualEntry));
