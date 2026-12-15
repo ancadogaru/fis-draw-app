@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Access\UserCanAdminister;
 use App\Repositories\AuditEventRepository;
 use App\Repositories\DrawFailureRepository;
 use App\Repositories\MonitoringRepository;
@@ -22,7 +23,10 @@ class OperationsController extends Controller
         AuditEventRepository $events,
         DrawFailureRepository $failures,
         MonitoringRepository $monitoring,
+        UserCanAdminister $userCanAdminister,
     ): JsonResponse {
+        $userCanAdminister();
+
         $spool = FailureRecorder::spoolPath();
 
         return response()->json([

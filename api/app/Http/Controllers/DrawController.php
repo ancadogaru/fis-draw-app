@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Access\UserCanDraw;
 use App\Domain\Draw\DrawMode;
 use App\Domain\Draw\DrawStatus;
 use App\Domain\Randomness\Dice;
@@ -103,13 +104,17 @@ class DrawController extends Controller
     }
 
     /** The TD confirms the draw reached their screen. Until then it is not public. */
-    public function acknowledge(Request $request, string $id, DrawAcknowledger $acknowledger): DrawResource
+    public function acknowledge(Request $request, string $id, DrawAcknowledger $acknowledger, UserCanDraw $userCanDraw): DrawResource
     {
+        $userCanDraw();
+
         return new DrawResource($acknowledger->acknowledge($this->visibleDraw($request, $id), $request->user()));
     }
 
-    public function importOffline(Request $request, OfflineImportService $service): JsonResponse
+    public function importOffline(Request $request, OfflineImportService $service, UserCanDraw $userCanDraw): JsonResponse
     {
+        $userCanDraw();
+
         $export = $request->hasFile('export')
             ? json_decode($request->file('export')->get(), true)
             : $request->json()->all();
