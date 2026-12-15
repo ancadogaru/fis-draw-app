@@ -2,13 +2,22 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\Access\UserCanAdminister;
 use App\Http\Requests\Concerns\RuleSetRules;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Publishing a rule set (admin only, see routes/api.php). Publishing a change creates a new version. */
+/** Publishing a rule set (admin only). Publishing a change creates a new version. */
 class StoreRuleSetRequest extends FormRequest
 {
     use RuleSetRules;
+
+    /** Resolved from the container before validation, so a non-admin gets 403, not 422. */
+    public function authorize(UserCanAdminister $userCanAdminister): bool
+    {
+        $userCanAdminister();
+
+        return true;
+    }
 
     /** @return array<string, mixed> */
     public function rules(): array

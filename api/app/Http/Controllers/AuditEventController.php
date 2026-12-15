@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Access\UserCanAdminister;
 use App\Http\ApiFormat;
 use App\Models\AuditEvent;
 use App\Repositories\AuditEventRepository;
@@ -12,8 +13,10 @@ use Illuminate\Support\Carbon;
 /** Admin: the audit trail, newest first, page by page, optionally for one actor. */
 class AuditEventController extends Controller
 {
-    public function index(Request $request, AuditEventRepository $repository): JsonResponse
+    public function index(Request $request, AuditEventRepository $repository, UserCanAdminister $userCanAdminister): JsonResponse
     {
+        $userCanAdminister();
+
         $request->validate([
             'actor' => ['sometimes', 'string', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
@@ -36,8 +39,10 @@ class AuditEventController extends Controller
     }
 
     /** Everyone who appears in the trail, for the filter; events with no actor are "system". */
-    public function actors(Request $request, AuditEventRepository $repository): JsonResponse
+    public function actors(Request $request, AuditEventRepository $repository, UserCanAdminister $userCanAdminister): JsonResponse
     {
+        $userCanAdminister();
+
 
         return response()->json([
             'data' => $repository->actors(),
