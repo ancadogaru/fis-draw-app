@@ -31,21 +31,28 @@ class DrawApiTest extends TestCase
     {
         Sanctum::actingAs($this->official());
         $athletes = $this->athletes(20);
-        $athletes[0]['team'] = 'extra field is echoed back';
+        $athletes[0]['team'] = 'unknown fields are not published';
+        $athletes[0]['seeding'] = ['verified_by_fis' => true];
 
-        $res = $this->postJson('/draws', ['athletes' => $athletes, 'note' => 'kept'])->assertCreated();
+        $res = $this->postJson('/draws', ['athletes' => $athletes, 'note' => 'dropped', 'id' => 'not-the-id'])->assertCreated();
 
         $res->assertHeader('Location')
             ->assertJsonPath('mode', 'official')
             ->assertJsonPath('source', 'automatic')
             ->assertJsonPath('verification', 'reproducible')
-            ->assertJsonPath('note', 'kept')
+            ->assertJsonMissingPath('note')
             ->assertJsonCount(20, 'athletes')
             ->assertJsonCount(3, 'groups');
         $this->assertSame(range(1, 20), array_column($res->json('athletes'), 'start_order'));
         $echoed = $res->collect('athletes')->firstWhere('fis_code', '6540001');
-        $this->assertSame('extra field is echoed back', $echoed['team']);
+        $this->assertArrayNotHasKey('team', $echoed);
+        $this->assertSame([], $echoed['seeding']);
         $this->assertSame(1, $echoed['group']);
+        $this->assertNotSame('not-the-id', $res->json('id'));
+        // Nor later, to anyone.
+        $shown = $this->getJson('/draws/'.$res->json('id'))->assertOk()->assertJsonMissingPath('note');
+        $this->assertStringNotContainsString('unknown fields', $shown->getContent());
+        $this->assertStringNotContainsString('verified_by_fis', $shown->getContent());
     }
 
     public function test_get_returns_exactly_what_post_returned(): void

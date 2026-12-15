@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Domain\Draw\DrawStatus;
+use App\Domain\Draw\SeedingType;
 use App\Domain\Draw\StartList;
 use App\Http\ApiFormat;
 use App\Models\Draw;
@@ -15,17 +16,23 @@ class DrawResource extends JsonResource
 {
     public static $wrap = null;
 
+    /** The athlete fields a request may carry (besides the seeding types at the top level). */
+    private const ATHLETE_FIELDS = ['fis_code', 'name', 'birth_year', 'nation', 'seeding'];
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
-        $athletes = $this->results->map(fn ($result) => array_merge($result->input, [
+        // Only the athlete fields the API knows: anything else a client sent is never published.
+        $known = array_flip([...self::ATHLETE_FIELDS, ...SeedingType::values()]);
+        $athletes = $this->results->map(fn ($result) => array_merge(self::knownFields($result->input, $known), [
             'start_order' => $result->start_order,
             'group' => $result->group_index,
             'position_in_group' => $result->position_in_group,
             'rank' => $result->seeded ? $result->rank : null,
         ]))->values();
 
-        return array_merge($this->request_meta ?? [], [
+        // request_meta (unknown top-level fields of older draws) is deliberately not published.
+        return [
             'id' => $this->id,
             'mode' => $this->mode,
             'source' => $this->source,
@@ -40,7 +47,10 @@ class DrawResource extends JsonResource
             'groups' => $this->groups,
             'athletes' => $athletes,
             'warnings' => StartList::warnings($this->results->map(fn ($result) => [
-                'fis_code' => $result->fis_code, 'name' => $result->name, 'birth_year' => $result->birth_year, 'nation' => $result->nation,
+                'fis_code' => $result->fis_code,
+                'name' => $result->name,
+                'birth_year' => $result->birth_year,
+                'nation' => $result->nation,
             ])),
             'evidence' => [
                 'algorithm' => $this->algorithm,
@@ -68,7 +78,22 @@ class DrawResource extends JsonResource
             'superseded_by' => $this->status === DrawStatus::Superseded ? $this->supersededBy?->id : null,
             'supersedes_draw_id' => $this->supersedes_draw_id,
             'supersede_reason' => $this->supersede_reason,
-        ]);
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input  the athlete as the client sent it
+     * @param  array<string, int>  $known
+     * @return array<string, mixed>
+     */
+    private static function knownFields(array $input, array $known): array
+    {
+        $athlete = array_intersect_key($input, $known);
+        if (is_array($athlete['seeding'] ?? null)) {
+            $athlete['seeding'] = array_intersect_key($athlete['seeding'], array_flip(SeedingType::values()));
+        }
+
+        return $athlete;
     }
 
     /**

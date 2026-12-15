@@ -175,9 +175,11 @@ and the full start order, and refuses the file with every reason on any differen
 kept under `storage/app/offline-exports`. The laptop time is recorded as `drawn_at` only; it is
 not trusted for anything.
 
-If the competition already has an official online draw that was **never confirmed**, the import
-supersedes it with the reason `connection_lost`. Replacing a **confirmed** draw needs an admin
-and a reason. Every replacement emails and texts all alert recipients, with no deduplication, so
+If the competition already has an official online draw, **confirmed or not**, only an admin with a
+reason can replace it; the reason is prefixed `[connection_lost]` (never confirmed) or
+`[admin_override]` (confirmed). Otherwise an official could see the online result, leave it
+unconfirmed and import an offline draw with dice of their choosing. The upload must be the `.json`
+export (at most 2 MB), and the protocol scan a PDF, JPEG or PNG. Every replacement emails and texts all alert recipients, with no deduplication, so
 a claimed lost connection cannot quietly hide an unwelcome result. The confirm and the import
 lock the same row, so only one of them wins.
 
@@ -205,6 +207,12 @@ Users sign in with email and password (`POST /auth/token`, 10 tries a minute) an
 Sanctum token. Roles: `official` (draw, import, confirm own draws), `admin` (also supersede,
 publish rule sets, Operations, audit trail), `viewer` (read). Confirmed official draws are public
 without a token; test draws never are. Published rule sets are read-only: a change is a new version.
+
+Each account can start 10 draws a minute (online, dice, offline import, manual, supersede; 429
+beyond), because an online draw holds a PHP worker while it waits for the drand round. Public draws
+carry only the fields the API knows: unknown request fields, top-level or per athlete, are dropped,
+and officials appear by name, never by email. Production nginx sends HSTS; `/docs` has its own
+Content-Security-Policy and loads Swagger UI pinned with Subresource Integrity.
 
 ## CI checks
 

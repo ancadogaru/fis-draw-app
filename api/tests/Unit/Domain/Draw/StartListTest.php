@@ -32,8 +32,14 @@ class StartListTest extends TestCase
 
     public function test_seeding_can_be_nested_and_a_flat_field_wins(): void
     {
-        $out = StartList::normalize([['fis_code' => '1', 'name' => 'A', 'nation' => 'SUI', 'birth_year' => 2000,
-            'fis_points' => 5, 'seeding' => ['fis_points' => 9, 'wcsl_points' => 120]]]);
+        $out = StartList::normalize([[
+            'fis_code' => '1',
+            'name' => 'A',
+            'nation' => 'SUI',
+            'birth_year' => 2000,
+            'fis_points' => 5,
+            'seeding' => ['fis_points' => 9, 'wcsl_points' => 120],
+        ]]);
         $this->assertSame(['fis_points' => '5.00', 'wcsl_points' => '120.00'], $out[0]['seeding']);
     }
 

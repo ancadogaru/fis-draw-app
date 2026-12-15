@@ -93,8 +93,12 @@ class MonitorRunner
             } elseif ($lockedMonitor->consecutive_failures >= $lockedMonitor->failure_threshold) {
                 $lockedMonitor->state = HealthState::Failing;
                 $incident = $this->monitoring->createIncident([
-                    'monitor_id' => $lockedMonitor->id, 'open_flag' => true, 'severity' => $lockedMonitor->severity,
-                    'opened_at' => now(), 'last_error' => $error, 'check_failures' => $lockedMonitor->consecutive_failures,
+                    'monitor_id' => $lockedMonitor->id,
+                    'open_flag' => true,
+                    'severity' => $lockedMonitor->severity,
+                    'opened_at' => now(),
+                    'last_error' => $error,
+                    'check_failures' => $lockedMonitor->consecutive_failures,
                 ]);
                 $this->queue($incident, NotificationKind::Opened);
             }
@@ -119,7 +123,10 @@ class MonitorRunner
             foreach ($recipient->channels as $channel) {
                 // The unique index makes a duplicate impossible, even if two workers race.
                 $this->monitoring->queueNotification([
-                    'incident_id' => $incident->id, 'recipient_id' => $recipient->id, 'channel' => $channel, 'kind' => $kind,
+                    'incident_id' => $incident->id,
+                    'recipient_id' => $recipient->id,
+                    'channel' => $channel,
+                    'kind' => $kind,
                 ]);
             }
         }

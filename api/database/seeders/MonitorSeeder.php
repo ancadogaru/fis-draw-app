@@ -22,7 +22,9 @@ class MonitorSeeder extends Seeder
 
         // Local demo recipient: mail goes to Mailpit, SMS to the log.
         AlertRecipient::firstOrCreate(['email' => 'oncall@example.test'], [
-            'name' => 'On-call (local demo)', 'phone' => '+41790000000', 'channels' => AlertChannel::cases(),
+            'name' => 'On-call (local demo)',
+            'phone' => '+41790000000',
+            'channels' => AlertChannel::cases(),
         ]);
     }
 }

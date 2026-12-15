@@ -23,9 +23,12 @@ class EloquentRuleSetRepositoryTest extends TestCase
     private function create(string $key, int $version): int
     {
         return $this->ruleSets->create([
-            'key' => $key, 'version' => $version, 'name' => "$key v$version",
+            'key' => $key,
+            'version' => $version,
+            'name' => "$key v$version",
             'definition' => ['seeding_field' => 'fis_points', 'tie_policy' => 'fis', 'groups' => [['size' => 15]]],
-            'is_example' => false, 'published_at' => now(),
+            'is_example' => false,
+            'published_at' => now(),
         ])->id;
     }
 

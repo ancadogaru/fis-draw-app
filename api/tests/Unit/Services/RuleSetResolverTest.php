@@ -17,7 +17,9 @@ class RuleSetResolverTest extends TestCase
     private function stored(): RuleSetVersion
     {
         return RuleSetVersion::create(['key' => 'k', 'version' => 2, 'name' => 'Stored', 'published_at' => now(), 'definition' => [
-            'seeding_field' => 'wcsl_points', 'tie_policy' => 'draw_tie', 'groups' => [['from' => 1, 'to' => 4], ['from' => 5, 'to' => null]],
+            'seeding_field' => 'wcsl_points',
+            'tie_policy' => 'draw_tie',
+            'groups' => [['from' => 1, 'to' => 4], ['from' => 5, 'to' => null]],
         ]]);
     }
 
