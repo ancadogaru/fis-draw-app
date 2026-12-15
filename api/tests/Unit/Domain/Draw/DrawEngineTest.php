@@ -446,9 +446,9 @@ class DrawEngineTest extends TestCase
         $from = 1;
         $groupCount = mt_rand(1, 4);
         for ($group = 1; $group < $groupCount; $group++) {
-            $to = $from + mt_rand(0, max(1, intdiv($size, 3)));
-            $groups[] = ['from' => $from, 'to' => $to, 'order' => $orders[mt_rand(0, 2)]];
-            $from = $to + 1;
+            $lastRank = $from + mt_rand(0, max(1, intdiv($size, 3)));
+            $groups[] = ['from' => $from, 'to' => $lastRank, 'order' => $orders[mt_rand(0, 2)]];
+            $from = $lastRank + 1;
         }
         $groups[] = ['from' => $from, 'to' => null, 'order' => $orders[mt_rand(0, 2)]];
 
