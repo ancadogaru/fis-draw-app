@@ -13,7 +13,6 @@ use App\Http\Requests\StoreManualDrawRequest;
 use App\Http\Requests\SupersedeDrawRequest;
 use App\Http\Resources\DrawResource;
 use App\Models\Draw;
-use App\Repositories\DrawRepository;
 use App\Services\DrawAcknowledger;
 use App\Services\DrawConflict;
 use App\Services\DrawOverviewService;
@@ -32,8 +31,6 @@ class DrawController extends Controller
     private const IDEMPOTENCY_KEY_MAX = 100;
 
     private const MIN_REASON_LENGTH = SupersedeDrawRequest::MIN_REASON_LENGTH;
-
-    public function __construct(private readonly DrawRepository $draws) {}
 
     public function index(Request $request, DrawOverviewService $overview): JsonResponse
     {
@@ -64,22 +61,22 @@ class DrawController extends Controller
         ));
     }
 
-    public function show(Request $request, string $id): DrawResource
+    public function show(Request $request, string $id, DrawOverviewService $overview): DrawResource
     {
-        return new DrawResource($this->visibleDraw($request, $id));
+        return new DrawResource($this->visibleDraw($request, $id, $overview));
     }
 
-    public function verify(Request $request, string $id, DrawVerifier $verifier): JsonResponse
+    public function verify(Request $request, string $id, DrawVerifier $verifier, DrawOverviewService $overview): JsonResponse
     {
-        $draw = $this->visibleDraw($request, $id);
+        $draw = $this->visibleDraw($request, $id, $overview);
 
         return response()->json(['id' => $draw->id] + $verifier->verify($draw));
     }
 
     /** Redraw: a new draw with the corrected start list, linked to the old one by a public reason. */
-    public function supersede(SupersedeDrawRequest $request, string $id, DrawService $draws): JsonResponse
+    public function supersede(SupersedeDrawRequest $request, string $id, DrawService $draws, DrawOverviewService $overview): JsonResponse
     {
-        $old = $this->visibleDraw($request, $id);
+        $old = $this->visibleDraw($request, $id, $overview);
         if ($old->status !== DrawStatus::Completed) {
             throw new DrawConflict('Only a completed draw can be superseded.');
         }
@@ -94,11 +91,11 @@ class DrawController extends Controller
     }
 
     /** The TD confirms the draw reached their screen. Until then it is not public. */
-    public function acknowledge(Request $request, string $id, DrawAcknowledger $acknowledger, UserCanDraw $userCanDraw): DrawResource
+    public function acknowledge(Request $request, string $id, DrawAcknowledger $acknowledger, DrawOverviewService $overview, UserCanDraw $userCanDraw): DrawResource
     {
         $userCanDraw();
 
-        return new DrawResource($acknowledger->acknowledge($this->visibleDraw($request, $id), $request->user()));
+        return new DrawResource($acknowledger->acknowledge($this->visibleDraw($request, $id, $overview), $request->user()));
     }
 
     public function importOffline(Request $request, OfflineImportService $service, UserCanDraw $userCanDraw): JsonResponse
@@ -127,14 +124,11 @@ class DrawController extends Controller
         return $this->created($service->record($request->safe()->except('protocol'), $request->except('protocol'), $request->user(), $protocol));
     }
 
-    private function visibleDraw(Request $request, string $id): Draw
+    private function visibleDraw(Request $request, string $id, DrawOverviewService $overview): Draw
     {
-        $draw = $this->draws->find($id);
-        // Test draws and draws the TD has not confirmed yet are not public:
-        // other callers get the same 404 as an unknown ID.
-        abort_if(! $draw || (! $draw->isPublic() && ! $request->user('sanctum')?->canDraw()), Response::HTTP_NOT_FOUND, 'Draw not found.');
+        $canSeeTests = (bool) $request->user('sanctum')?->canDraw();
 
-        return $draw;
+        return $overview->visible($id, $canSeeTests);
     }
 
     private function idempotencyKey(Request $request): ?string
