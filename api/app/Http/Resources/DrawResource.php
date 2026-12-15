@@ -40,7 +40,10 @@ class DrawResource extends JsonResource
             'groups' => $this->groups,
             'athletes' => $athletes,
             'warnings' => StartList::warnings($this->results->map(fn ($result) => [
-                'fis_code' => $result->fis_code, 'name' => $result->name, 'birth_year' => $result->birth_year, 'nation' => $result->nation,
+                'fis_code' => $result->fis_code,
+                'name' => $result->name,
+                'birth_year' => $result->birth_year,
+                'nation' => $result->nation,
             ])),
             'evidence' => [
                 'algorithm' => $this->algorithm,

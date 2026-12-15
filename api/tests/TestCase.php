@@ -71,11 +71,18 @@ abstract class TestCase extends BaseTestCase
         $drawn = (new DrawEngine)->draw($start, $rules, $seed);
 
         $export = [
-            'format' => 'fis-draw-offline/2', 'app_version' => '1.0.0', 'app_sha256' => str_repeat('a', 64),
-            'mode' => 'official', 'competition' => $competition,
-            'start_list' => $start, 'rule_set' => $rules, 'start_list_hash' => $slh, 'rule_set_hash' => $rsh,
+            'format' => 'fis-draw-offline/2',
+            'app_version' => '1.0.0',
+            'app_sha256' => str_repeat('a', 64),
+            'mode' => 'official',
+            'competition' => $competition,
+            'start_list' => $start,
+            'rule_set' => $rules,
+            'start_list_hash' => $slh,
+            'rule_set_hash' => $rsh,
             'dice' => $dice,
-            'seed' => $seed, 'algorithm' => DrawEngine::ALGORITHM,
+            'seed' => $seed,
+            'algorithm' => DrawEngine::ALGORITHM,
             'results' => array_map(fn ($result) => ['fis_code' => $result['fis_code'], 'start_order' => $result['start_order'], 'group' => $result['group']], $drawn['results']),
             'locked_at' => '2027-01-09T09:00:02.120+01:00',
             'laptop_draw_time' => '2027-01-09T10:05:46.311+01:00',

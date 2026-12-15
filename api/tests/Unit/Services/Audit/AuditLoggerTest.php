@@ -34,8 +34,16 @@ class AuditLoggerTest extends TestCase
 
     public function test_hash_row_depends_on_the_previous_hash_and_every_field(): void
     {
-        $row = ['occurred_at' => '2026-12-12 10:00:00.000000', 'actor_id' => null, 'actor_label' => 'a', 'action' => 'x',
-            'subject_type' => null, 'subject_id' => null, 'details' => ['p' => 1.5], 'request_id' => null];
+        $row = [
+            'occurred_at' => '2026-12-12 10:00:00.000000',
+            'actor_id' => null,
+            'actor_label' => 'a',
+            'action' => 'x',
+            'subject_type' => null,
+            'subject_id' => null,
+            'details' => ['p' => 1.5],
+            'request_id' => null,
+        ];
         $hash = AuditLogger::hashRow('0', $row);
 
         $this->assertNotSame($hash, AuditLogger::hashRow('1', $row));

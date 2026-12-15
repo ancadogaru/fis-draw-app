@@ -23,8 +23,11 @@ class EloquentAuditEventRepositoryTest extends TestCase
     private function append(?string $actor, string $hash): void
     {
         $this->events->append([
-            'occurred_at' => now()->format('Y-m-d H:i:s.u'), 'actor_label' => $actor, 'action' => 'test.event',
-            'prev_hash' => str_repeat('0', 64), 'row_hash' => $hash,
+            'occurred_at' => now()->format('Y-m-d H:i:s.u'),
+            'actor_label' => $actor,
+            'action' => 'test.event',
+            'prev_hash' => str_repeat('0', 64),
+            'row_hash' => $hash,
         ]);
     }
 
