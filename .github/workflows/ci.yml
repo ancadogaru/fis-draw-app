@@ -81,6 +81,38 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - name: Tests (PHPUnit, includes the uniformity tests and OpenAPI conformance)
         run: vendor/bin/phpunit
+        env:
+          VERIFIER_EXPORT_DIR: ${{ runner.temp }}/verifier-draws
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      # tests/Feature/VerifierExportTest.php made these draws through the API: the Python
+      # verifier must recompute every one of them exactly, or the two implementations disagree.
+      - name: Independent verifier on draws the API made
+        working-directory: .
+        run: |
+          shopt -s nullglob
+          draws=("$RUNNER_TEMP"/verifier-draws/*.json)
+          (( ${#draws[@]} > 0 )) || { echo "No exported draws found"; exit 1; }
+          for draw in "${draws[@]}"; do
+            echo "== $(basename "$draw")"
+            python3 tools/verify.py "$draw"
+          done
+
+  docker:
+    name: Docker smoke test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and start (docker compose up)
+        run: docker compose up -d --build
+      - name: Sign in, POST a draw, GET it back, verify it
+        run: bash scripts/ci/docker-smoke-test.sh http://localhost:8080
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Stop and remove everything
+        if: always()
+        run: docker compose down -v
 
   frontend:
     name: Frontend tests and lint

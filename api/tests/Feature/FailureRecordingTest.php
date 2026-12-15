@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Domain\Draw\FailureStage;
 use App\Models\Draw;
 use App\Models\DrawFailure;
-use App\Services\Failures\FailureRecorder;
+use App\Services\Failures\FailureSpool;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -20,7 +20,7 @@ class FailureRecordingTest extends TestCase
     {
         parent::setUp();
         $this->fakeDrand();
-        @unlink(FailureRecorder::spoolPath());
+        @unlink(FailureSpool::path());
     }
 
     public function test_a_database_failure_before_commit_gives_503_a_failure_record_and_no_draw(): void

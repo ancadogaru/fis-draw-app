@@ -6,6 +6,7 @@ use App\Domain\Audit\AuditAction;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\DrawResultRows;
 use App\Domain\Draw\DrawSource;
 use App\Domain\Draw\DrawStatus;
 use App\Domain\Draw\FailureStage;
@@ -237,7 +238,7 @@ class DrawService
                 'seed' => $seed,
                 'algorithm' => DrawEngine::ALGORITHM,
                 'created_by' => $user->id,
-            ], DrawWriter::resultRows($drawn['results'], $prepared['athletes'], $raw['athletes']), $user, $action, $inTransaction);
+            ], DrawResultRows::from($drawn['results'], $prepared['athletes'], $raw['athletes']), $user, $action, $inTransaction);
         } catch (DrawConflict $exception) {
             throw $exception;
         } catch (Throwable $exception) {

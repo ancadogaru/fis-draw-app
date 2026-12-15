@@ -6,6 +6,7 @@ use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\DrawSource;
 use App\Domain\Draw\Seed;
+use App\Domain\Draw\SignedBundle;
 use App\Domain\Draw\StartList;
 use App\Domain\Randomness\BeaconRound;
 use App\Domain\Randomness\Dice;
@@ -28,7 +29,7 @@ class DrawVerifier
 
         $checks['start_list_hash'] = CanonicalJson::hash($start) === $draw->start_list_hash;
         $checks['rule_set_hash'] = CanonicalJson::hash($draw->rule_set) === $draw->rule_set_hash;
-        $bundle = DrawWriter::signedBundle($draw->getAttributes() + ['created_at' => $draw->created_at], $draw->results->pluck('fis_code')->all());
+        $bundle = SignedBundle::of($draw->getAttributes() + ['created_at' => $draw->created_at], $draw->results->pluck('fis_code')->all());
         $checks['signature'] = $draw->signature !== null && $this->signer->verify($bundle, $draw->signature);
 
         if ($draw->source === DrawSource::Manual) {

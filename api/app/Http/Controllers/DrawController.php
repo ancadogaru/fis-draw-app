@@ -6,8 +6,8 @@ use App\Domain\Access\UserCanDraw;
 use App\Domain\Draw\DrawMode;
 use App\Domain\Draw\DrawStatus;
 use App\Domain\Randomness\Dice;
-use App\Http\ApiFormat;
 use App\Http\Requests\ImportOfflineDrawRequest;
+use App\Http\Requests\ListDrawsRequest;
 use App\Http\Requests\StoreDiceDrawRequest;
 use App\Http\Requests\StoreDrawRequest;
 use App\Http\Requests\StoreManualDrawRequest;
@@ -31,13 +31,11 @@ class DrawController extends Controller
 
     private const IDEMPOTENCY_KEY_MAX = 100;
 
-    public function index(Request $request, DrawOverviewService $overview): JsonResponse
+    public function index(ListDrawsRequest $request, DrawOverviewService $overview): JsonResponse
     {
-        $filters = $request->only('mode', 'source', 'status', 'codex');
         $canSeeTests = (bool) $request->user('sanctum')?->canDraw();
-        $perPage = ApiFormat::perPage($request);
 
-        $draws = $overview->list($filters, $canSeeTests, $perPage);
+        $draws = $overview->list($request->filters(), $canSeeTests, $request->perPage());
 
         return response()->json($draws);
     }

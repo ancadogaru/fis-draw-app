@@ -6,7 +6,7 @@ use App\Repositories\AuditEventRepository;
 use App\Repositories\DrawFailureRepository;
 use App\Repositories\MonitoringRepository;
 use App\Services\Audit\AuditLogger;
-use App\Services\Failures\FailureRecorder;
+use App\Services\Failures\FailureSpool;
 
 /** Read side of what went wrong: incidents, draw failures, the spool and the audit chain. */
 class OperationsOverviewService
@@ -24,7 +24,7 @@ class OperationsOverviewService
     /** @return array<string, mixed> */
     public function overview(): array
     {
-        $spool = FailureRecorder::spoolPath();
+        $spool = FailureSpool::path();
 
         return [
             'incidents' => $this->monitoring->latestIncidents(self::LATEST),

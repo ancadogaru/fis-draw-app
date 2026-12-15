@@ -11,7 +11,10 @@ Requires Docker (Docker Desktop on Windows or macOS).
 docker compose up
 ```
 
-The app image is built on every start (cached after the first time), so code changes are picked up.
+This is for local development only. Compose builds the app image from your checkout on each
+`docker compose up` (cached after the first build), so your code changes are picked up. The servers
+do not use Docker: each deploy builds a release once in GitHub Actions and installs it on the server
+(see [DEPLOYMENT.md](DEPLOYMENT.md), section 2).
 
 - API: http://localhost:8080 (`POST /draws`, `GET /draws/{id}`)
 - OpenAPI: http://localhost:8080/openapi.yaml, browsable at http://localhost:8080/docs
@@ -138,6 +141,7 @@ orderings of a group of 4, and a check that the same test fails on a known-biase
 | `docker/`, `docker-compose.yml` | nginx, PHP-FPM app, MySQL |
 | `tools/verify.py` | Independent verifier in Python: recomputes a draw from its evidence |
 | `docs/TECHNICAL.md` | Technical guide: architecture, randomness, verification, audit, signing, offline import, monitoring, CI |
+| `docs/TD-guide.md` | Race-day draw procedure for the Technical Delegate (for officials, no technical knowledge needed) |
 
 ## Example data
 

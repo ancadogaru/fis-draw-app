@@ -8,6 +8,7 @@ use App\Domain\Monitoring\MonitorKey;
 use App\Domain\Randomness\BeaconUnavailable;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
+use App\Services\Failures\FailureSpool;
 use App\Services\Monitoring\HealthChecks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -21,7 +22,7 @@ class HealthChecksTest extends TestCase
 
     protected function tearDown(): void
     {
-        @unlink(FailureRecorder::spoolPath());
+        @unlink(FailureSpool::path());
         parent::tearDown();
     }
 
@@ -62,8 +63,8 @@ class HealthChecksTest extends TestCase
 
     public function test_a_non_empty_spool_fails(): void
     {
-        @mkdir(dirname(FailureRecorder::spoolPath()), 0o775, true);
-        file_put_contents(FailureRecorder::spoolPath(), "{}\n");
+        @mkdir(dirname(FailureSpool::path()), 0o775, true);
+        file_put_contents(FailureSpool::path(), "{}\n");
         $this->expectException(RuntimeException::class);
         app(HealthChecks::class)->run(MonitorKey::Spool);
     }

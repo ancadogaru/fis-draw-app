@@ -7,6 +7,7 @@ use App\Domain\Draw\AcknowledgedVia;
 use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\DrawResultRows;
 use App\Domain\Draw\DrawSource;
 use App\Domain\Draw\DrawStatus;
 use App\Domain\Draw\RuleSet;
@@ -87,7 +88,7 @@ class ManualDrawService
                 'protocol_file' => $protocolPath,
                 'entered_by' => $user->name,
             ],
-        ], DrawWriter::resultRows($results, $athletes, $raw['athletes']), $user, AuditAction::DrawManualRecorded,
+        ], DrawResultRows::from($results, $athletes, $raw['athletes']), $user, AuditAction::DrawManualRecorded,
             fn (Draw $draw) => $this->acknowledger->recordAtCreation($draw, $user, AcknowledgedVia::ManualEntry));
     }
 }

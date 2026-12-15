@@ -38,6 +38,8 @@ class OpenApiConformanceTest extends TestCase
         $this->assertMatchesSpec('/draws/{id}', 'get', $this->getJson('/draws/'.$created->json('id'))->assertOk());
         $this->assertMatchesSpec('/draws/{id}', 'get', $this->getJson('/draws/01JZZZZZZZZZZZZZZZZZZZZZZZ')->assertNotFound());
         $this->assertMatchesSpec('/draws', 'post', $this->postJson('/draws', ['athletes' => []])->assertUnprocessable());
+        $this->assertMatchesSpec('/draws', 'get', $this->getJson('/draws?per_page=5')->assertOk());
+        $this->assertMatchesSpec('/draws', 'get', $this->getJson('/draws?mode=practice')->assertUnprocessable());
     }
 
     public function test_verify_matches_the_spec(): void

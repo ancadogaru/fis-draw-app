@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Services\Signing;
 
-use App\Services\Signing\Signer;
+use App\Services\Signing\PemFileSigner;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(Signer::class)]
-class SignerTest extends TestCase
+#[CoversClass(PemFileSigner::class)]
+class PemFileSignerTest extends TestCase
 {
     private string $dir;
 
@@ -24,7 +24,7 @@ class SignerTest extends TestCase
 
     public function test_generates_a_key_on_first_use_with_owner_only_permissions(): void
     {
-        $signer = new Signer($this->dir.'/key.pem');
+        $signer = new PemFileSigner($this->dir.'/key.pem');
         $signer->sign(['a' => 1]);
         $this->assertFileExists($this->dir.'/key.pem');
         $this->assertSame('0600', substr(sprintf('%o', fileperms($this->dir.'/key.pem')), -4));
@@ -32,7 +32,7 @@ class SignerTest extends TestCase
 
     public function test_a_signature_verifies_and_breaks_on_any_change(): void
     {
-        $signer = new Signer($this->dir.'/key.pem');
+        $signer = new PemFileSigner($this->dir.'/key.pem');
         $sig = $signer->sign(['id' => 'x', 'start_order' => ['1', '2']]);
 
         $this->assertTrue($signer->verify(['start_order' => ['1', '2'], 'id' => 'x'], $sig['signature'])); // key order does not matter
@@ -41,9 +41,9 @@ class SignerTest extends TestCase
 
     public function test_key_id_is_stable_and_shared_by_instances_on_the_same_file(): void
     {
-        $firstSigner = new Signer($this->dir.'/key.pem');
+        $firstSigner = new PemFileSigner($this->dir.'/key.pem');
         $sig = $firstSigner->sign(['a' => 1]);
-        $secondSigner = new Signer($this->dir.'/key.pem');
+        $secondSigner = new PemFileSigner($this->dir.'/key.pem');
 
         $this->assertSame($sig['key_id'], $secondSigner->keyId());
         $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $secondSigner->keyId());

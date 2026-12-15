@@ -9,7 +9,7 @@ use App\Models\AlertNotification;
 use App\Models\AlertRecipient;
 use App\Models\Incident;
 use App\Models\Monitor;
-use App\Services\Failures\FailureRecorder;
+use App\Services\Failures\FailureSpool;
 use App\Services\Monitoring\AlertSender;
 use App\Services\Monitoring\MonitorRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,7 +62,7 @@ class MonitorRunnerTest extends TestCase
         $monitor = Monitor::create(['key' => MonitorKey::Spool, 'name' => 'Spool empty', 'failure_threshold' => 1]);
         AlertRecipient::create(['name' => 'On call', 'email' => 'oncall@example.test', 'channels' => ['email']]);
         $runner = app(MonitorRunner::class);
-        file_put_contents(FailureRecorder::spoolPath(), "{}\n");
+        file_put_contents(FailureSpool::path(), "{}\n");
 
         $runner->runOne($monitor);
         $this->travel(31)->minutes();
@@ -70,7 +70,7 @@ class MonitorRunnerTest extends TestCase
         $runner->runOne($monitor);
 
         $this->assertSame(1, AlertNotification::where('kind', NotificationKind::Reminder)->count());
-        unlink(FailureRecorder::spoolPath());
+        unlink(FailureSpool::path());
     }
 
     public function test_run_all_runs_every_monitor_and_reports_its_state(): void
