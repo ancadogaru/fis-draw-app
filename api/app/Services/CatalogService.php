@@ -20,7 +20,7 @@ class CatalogService
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return Collection<int, array<string, float|int|string|null>>
+     * @return Collection<int, non-empty-array<string, float|int|string|null>>
      */
     public function athletes(array $filters, ?string $discipline): Collection
     {
