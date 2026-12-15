@@ -7,6 +7,7 @@ use App\Domain\Draw\StartList;
 use App\Models\Athlete;
 use App\Repositories\AthleteRepository;
 use App\Repositories\RuleSetRepository;
+use Illuminate\Support\Collection;
 
 /** Read side of the reference data a draw is built from: athletes, seeding types, rule sets. */
 class CatalogService
@@ -18,7 +19,7 @@ class CatalogService
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>>
      */
     public function athletes(array $filters, ?string $discipline)
     {
