@@ -87,20 +87,30 @@ class AcknowledgementTest extends TestCase
         $this->postJson("/draws/$id/acknowledge")->assertUnauthorized();
     }
 
-    public function test_an_offline_import_replaces_an_unconfirmed_online_draw_and_alerts_support(): void
+    public function test_an_unconfirmed_online_draw_is_replaced_only_by_an_admin_with_a_reason_and_alerts_support(): void
     {
         Event::fake([MessageSent::class]);
         $this->seed(MonitorSeeder::class); // the on-call recipient
         $online = $this->onlineDraw();
+        $export = $this->buildOfflineExport($this->competition);
+        $reason = 'Connection lost before the TD saw the draw (jury decision 2).';
 
-        $offline = $this->postJson('/draws/offline', $this->buildOfflineExport($this->competition))->assertCreated()
+        // The official who drew cannot swap the online result for an offline one, with or without a reason.
+        $this->postJson('/draws/offline', $export)->assertStatus(409);
+        $this->postJson('/draws/offline?supersede_reason='.urlencode($reason), $export)->assertForbidden();
+        $this->assertSame(DrawStatus::Completed, Draw::findOrFail($online)->status);
+        Event::assertNotDispatched(MessageSent::class);
+
+        Sanctum::actingAs(User::factory()->create(['role' => Role::Admin]));
+        $this->postJson('/draws/offline', $export)->assertStatus(409);
+        $offline = $this->postJson('/draws/offline?supersede_reason='.urlencode($reason), $export)->assertCreated()
             ->assertJsonPath('acknowledged', true)
             ->assertJsonPath('supersedes_draw_id', $online)
             ->json('id');
 
         $old = Draw::findOrFail($online);
         $this->assertSame(DrawStatus::Superseded, $old->status);
-        $this->assertSame(OfflineImportService::CONNECTION_LOST, Draw::findOrFail($offline)->supersede_reason);
+        $this->assertSame(OfflineImportService::CONNECTION_LOST.' '.$reason, Draw::findOrFail($offline)->supersede_reason);
         $this->assertDatabaseHas('audit_events', ['action' => 'draw.offline_imported', 'subject_id' => $offline]);
         Event::assertDispatched(MessageSent::class, fn ($event) => str_contains($event->message->getSubject(), 'Online draw replaced by an offline draw'));
 
@@ -119,10 +129,13 @@ class AcknowledgementTest extends TestCase
         Event::fake([MessageSent::class]);
         $this->seed(MonitorSeeder::class);
 
+        $admin = User::factory()->create(['role' => Role::Admin]);
         foreach (['0042', '0043'] as $codex) {
             $competition = ['codex' => $codex] + $this->competition;
+            Sanctum::actingAs($this->delegate);
             $this->postJson('/draws', ['athletes' => $this->athletes(10), 'competition' => $competition])->assertCreated();
-            $this->postJson('/draws/offline', $this->buildOfflineExport($competition))->assertCreated();
+            Sanctum::actingAs($admin);
+            $this->postJson('/draws/offline?supersede_reason='.urlencode('Connection lost at the venue.'), $this->buildOfflineExport($competition))->assertCreated();
         }
         Event::assertDispatchedTimes(MessageSent::class, 2);
     }
