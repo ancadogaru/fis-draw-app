@@ -8,6 +8,7 @@ use App\Models\Draw;
 use App\Repositories\DrawRepository;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class EloquentDrawRepository implements DrawRepository
@@ -20,6 +21,11 @@ class EloquentDrawRepository implements DrawRepository
     public function findForUpdate(string $id): Draw
     {
         return Draw::lockForUpdate()->findOrFail($id);
+    }
+
+    public function findMany(array $ids): Collection
+    {
+        return Draw::whereKey($ids)->get()->keyBy('id');
     }
 
     public function isAcknowledged(string $id): bool

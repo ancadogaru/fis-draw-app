@@ -1,7 +1,7 @@
 import {
-  canonicalHash, computeSeed, diceRandomness, draw as runDraw, sha256Hex, startListHash,
+  canonicalHash, computeSeed, diceRandomness, draw as runDraw, startListHash,
 } from '@fis-draw/draw-core'
-import { hexToBytes } from '@noble/hashes/utils'
+import { beaconOf } from './beacons'
 import { RandomnessSource, Verification } from './enums'
 import type { Draw } from '../types/draw'
 
@@ -20,8 +20,9 @@ export function verifyInBrowser(draw: Draw): Check[] {
   const checks: Check[] = []
   checks.push({ label: 'Start list hash', ok: startListHash(evidence.start_list) === evidence.start_list_hash })
   checks.push({ label: 'Rule set hash', ok: canonicalHash(draw.rule_set) === evidence.rule_set_hash })
-  if (evidence.external.source === RandomnessSource.Drand && evidence.external.signature) {
-    checks.push({ label: 'drand randomness = SHA-256(signature)', ok: sha256Hex(hexToBytes(evidence.external.signature)) === evidence.external.randomness })
+  const beacon = beaconOf(evidence.external)
+  if (beacon && evidence.external.proof) {
+    checks.push({ label: beacon.proofLabel, ok: beacon.proofMatches(evidence.external) })
   }
   if (evidence.external.source === RandomnessSource.Dice && typeof draw.details?.dice === 'string') {
     checks.push({ label: 'Randomness comes from the dice', ok: diceRandomness(draw.details.dice) === evidence.external.randomness })

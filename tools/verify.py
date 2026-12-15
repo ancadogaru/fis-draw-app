@@ -263,6 +263,21 @@ def check_vector(vector):
     return errors
 
 
+# --- randomness beacons ------------------------------------------------------
+# How each beacon's published round proves its own value, by evidence.external.source.
+# Mirrors the verify() of each App\Domain\Randomness\RandomnessBeacon. A new beacon adds
+# one entry here; a source without one (dice, manual) is checked by other means.
+
+def drand_proof_ok(randomness, proof):
+    """drand: the randomness is SHA-256 of the round's BLS signature."""
+    return sha256_hex(bytes.fromhex(proof)) == randomness
+
+
+BEACON_PROOF_CHECKS = {
+    "drand": drand_proof_ok,
+}
+
+
 def check_draw(draw_data):
     evidence = draw_data["evidence"]
     errors = []
@@ -272,9 +287,10 @@ def check_draw(draw_data):
     if sha256_hex(canonical(draw_data["rule_set"])) != evidence["rule_set_hash"]:
         errors.append("rule_set_hash does not match the published rule set")
     external = evidence["external"]
-    if external["source"] == "drand" and external.get("signature"):
-        if sha256_hex(bytes.fromhex(external["signature"])) != external["randomness"]:
-            errors.append("drand randomness is not SHA-256(signature)")
+    proof = external.get("proof", external.get("signature"))  # "signature": draws saved before the rename
+    check_proof = BEACON_PROOF_CHECKS.get(external["source"])
+    if check_proof and proof and not check_proof(external["randomness"], proof):
+        errors.append(f"{external['source']} randomness does not match the round's proof")
     dice = (draw_data.get("details") or {}).get("dice")
     if external["source"] == "dice" and dice and dice_randomness(dice) != external["randomness"]:
         errors.append("dice randomness does not match the dice on record")
@@ -313,7 +329,8 @@ def main():
 
     errors = check_draw(draw_data)
     if draw_data.get("verification") == "reproducible":
-        print("Note: one-shot draw. The randomness is the first drand round published after the request, so nobody knew it in advance.")
+        source = draw_data["evidence"]["external"]["source"]
+        print(f"Note: one-shot draw. The randomness is the first {source} round published after the request, so nobody knew it in advance.")
     elif draw_data.get("verification") == "witnessed_dice":
         fallback = (draw_data.get("details") or {}).get("randomness_fallback") or {}
         print(f"Note: the randomness beacon was unreachable; witnessed dice ({', '.join(fallback.get('witnesses', []))}) were used instead.")

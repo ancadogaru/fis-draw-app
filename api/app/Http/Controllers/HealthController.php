@@ -15,7 +15,7 @@ class HealthController extends Controller
         return response()->json(['status' => HealthState::Ok]);
     }
 
-    /** Everything a draw needs is reachable. Used by the load balancer and the external uptime monitor. */
+    /** Everything a draw needs is reachable. Used by the deploy health check and the external uptime monitor. */
     public function ready(ReadinessService $readiness): JsonResponse
     {
         $result = $readiness->check();

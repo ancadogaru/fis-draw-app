@@ -8,8 +8,10 @@ immutably, with the evidence anyone needs to recompute it.
 Requires Docker (Docker Desktop on Windows or macOS).
 
 ```sh
-docker compose up --build
+docker compose up
 ```
+
+The app image is built on every start (cached after the first time), so code changes are picked up.
 
 - API: http://localhost:8080 (`POST /draws`, `GET /draws/{id}`)
 - OpenAPI: http://localhost:8080/openapi.yaml, browsable at http://localhost:8080/docs
@@ -139,8 +141,19 @@ orderings of a group of 4, and a check that the same test fails on a known-biase
 
 ## Example data
 
-`api/database/fixtures/fis-athletes.json` holds 40 example athletes in the shape of the FIS
-public API (FIS code, name, nation, birth year, FIS points); the names are fictional. It is
-imported on first start (`php artisan fis:import`). `php artisan fis:import --api` reads from
-the FIS API instead; that path follows the published field names but has not yet been run
-against the live API.
+`api/database/fixtures/fis-athletes.json` holds 40 example athletes (FIS code, name, nation,
+birth year, FIS points); the names are fictional. It is imported on first start
+(`php artisan fis:import`).
+
+Real athletes come from the public FIS API (https://api.fis-ski.com/documentation/public).
+It has no athlete search without a login, but it publishes every FIS points list as a ZIP
+data feed that needs no token. `fis:import --api` downloads the list valid today and imports
+the best athletes of one discipline and gender, with their FIS points:
+
+```sh
+docker compose exec app php artisan fis:import --api --discipline=GS --gender=M --limit=60
+# --sector=AL (alpine) by default; --date=2026-12-01 for the list valid on another day
+```
+
+The FIS terms do not allow redistributing this data, so it is not committed; the fixture
+stays fictional. The API allows 10 requests a minute, and an import is one.

@@ -29,7 +29,7 @@ return [
     'audit_anchor_disk' => env('AUDIT_ANCHOR_DISK', 'local'),
 
     'fis_api' => [
+        // The public data feeds need no token (fis:import --api).
         'base_url' => env('FIS_API_URL', 'https://api.fis-ski.com'),
-        'token' => env('FIS_API_TOKEN'),
     ],
 ];

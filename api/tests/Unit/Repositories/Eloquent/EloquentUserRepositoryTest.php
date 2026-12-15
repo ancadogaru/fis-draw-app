@@ -29,6 +29,16 @@ class EloquentUserRepositoryTest extends TestCase
         $this->assertNull($this->users->findByEmail('nobody@example.test'));
     }
 
+    public function test_find_many_keys_users_by_id_and_skips_unknown_ids(): void
+    {
+        $user = User::factory()->create(['name' => 'Demo Admin']);
+
+        $found = $this->users->findMany([(string) $user->id, $user->id + 1]);
+
+        $this->assertSame([$user->id], $found->keys()->all());
+        $this->assertSame('Demo Admin', $found[$user->id]->name);
+    }
+
     public function test_save_by_email_creates_then_updates(): void
     {
         $this->users->saveByEmail('a@example.test', ['name' => 'A', 'password' => 'x', 'role' => Role::Official]);

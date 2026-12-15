@@ -4,12 +4,18 @@ namespace App\Repositories\Eloquent;
 
 use App\Models\User;
 use App\Repositories\UserRepository;
+use Illuminate\Support\Collection;
 
 class EloquentUserRepository implements UserRepository
 {
     public function findByEmail(string $email): ?User
     {
         return User::where('email', $email)->first();
+    }
+
+    public function findMany(array $ids): Collection
+    {
+        return User::whereKey($ids)->get()->keyBy('id');
     }
 
     /** @param  array<string, mixed>  $attributes */

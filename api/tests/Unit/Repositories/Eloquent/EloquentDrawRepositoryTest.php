@@ -46,6 +46,16 @@ class EloquentDrawRepositoryTest extends TestCase
         $this->assertNull($this->draws->find('nope'));
     }
 
+    public function test_find_many_keys_draws_by_id_and_skips_unknown_ids(): void
+    {
+        $first = $this->draw();
+        $second = $this->draw();
+
+        $found = $this->draws->findMany([$first->id, $second->id, 'unknown']);
+
+        $this->assertEqualsCanonicalizing([$first->id, $second->id], $found->keys()->all());
+    }
+
     public function test_find_by_idempotency_key_is_per_user(): void
     {
         $draw = $this->draw([], 'key-1');

@@ -233,7 +233,7 @@ class DrawService
                 'external_chain' => $round->chain,
                 'external_round' => $round->round,
                 'external_randomness' => $round->randomness,
-                'external_signature' => $round->proof,
+                'external_proof' => $round->proof,
                 'seed' => $seed,
                 'algorithm' => DrawEngine::ALGORITHM,
                 'created_by' => $user->id,

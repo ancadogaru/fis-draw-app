@@ -9,6 +9,12 @@ interface RuleSetRepository
 {
     public function find(int $id): ?RuleSetVersion;
 
+    /**
+     * @param  list<int|string>  $ids
+     * @return Collection<int, RuleSetVersion> keyed by id; unknown ids are left out
+     */
+    public function findMany(array $ids): Collection;
+
     /** The newest version of a key, locked until the transaction ends. */
     public function latestVersionForUpdate(string $key): ?RuleSetVersion;
 

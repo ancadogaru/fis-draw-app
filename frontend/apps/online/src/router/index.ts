@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { canDraw, isAdmin, session } from '../stores/auth'
+import { reloadOnStaleBuild } from './reloadOnStaleBuild'
 import { NEXT_QUERY, RoutePath } from './routes'
 
 declare module 'vue-router' {
@@ -33,3 +34,5 @@ router.beforeEach((target) => {
     return session.token ? RoutePath.Draws : { path: RoutePath.Login, query: { [NEXT_QUERY]: target.fullPath } }
   }
 })
+
+reloadOnStaleBuild(router)

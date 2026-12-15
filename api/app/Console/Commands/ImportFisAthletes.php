@@ -4,26 +4,35 @@ namespace App\Console\Commands;
 
 use App\Domain\Draw\SeedingType;
 use App\Repositories\AthleteRepository;
+use App\Services\FisApi\FisPointsList;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use UnexpectedValueException;
 
 /**
  * Imports athletes into the reference table, from the committed fixture file
- * (default, works offline) or from the public FIS API.
+ * (default, works offline) or from the public FIS API (--api).
  *
- * The --api path follows the field names of the FIS public API documentation
- * (https://api.fis-ski.com/documentation/public), but it has not been run against
- * the live API from the build environment; see README "Example data".
+ * The public API (https://api.fis-ski.com/documentation/public) has no athlete search
+ * without a login; it publishes each FIS points list as a ZIP data feed, which needs no
+ * token. --api downloads the list valid on --date and imports the best --limit athletes
+ * of one discipline and gender. The API allows 10 requests a minute; this is one.
  */
 class ImportFisAthletes extends Command
 {
-    private const API_TIMEOUT_SECONDS = 15;
+    private const API_TIMEOUT_SECONDS = 30;
+
+    private const POINTS_LIST_PATH = '/data-feeds/fis-points-lists/normal/%s/download';
 
     protected $signature = 'fis:import
         {--file= : JSON file to import (default: database/fixtures/fis-athletes.json)}
-        {--api : Fetch from the FIS API instead of the fixture}
-        {--sector=AL} {--gender=M} {--limit=60}
+        {--api : Fetch the FIS points list from the public FIS API instead of the fixture}
+        {--sector=AL : FIS sector code, for example AL (alpine)}
+        {--discipline=GS : Discipline whose points are imported, for example GS or SL}
+        {--gender=M : M or W}
+        {--limit=60 : The best this many athletes}
+        {--date= : The points list valid on this date, Y-m-d (default: today)}
         {--list= : Name of the points list (default: from the file, or "FIS API <date>")}
         {--valid-from= : Date the list is valid from (default: today)}';
 
@@ -40,7 +49,7 @@ class ImportFisAthletes extends Command
         }
 
         $source = $this->option('api') ? 'fis-api' : 'fixture';
-        $listName = $this->option('list') ?: ($this->listMeta['list_name'] ?? 'FIS API '.now()->toDateString());
+        $listName = $this->option('list') ?: ($this->listMeta['list_name'] ?? 'FIS points list '.now()->toDateString());
         $validFrom = $this->option('valid-from') ?: ($this->listMeta['valid_from'] ?? now()->toDateString());
         $discipline = $this->listMeta['discipline'] ?? null;
 
@@ -92,31 +101,36 @@ class ImportFisAthletes extends Command
         return $data['athletes'] ?? $data;
     }
 
-    /** @return array<string, mixed> */
+    /** @return list<array<string, mixed>>|null */
     private function fromApi(): ?array
     {
-        $config = config('draw.fis_api');
-        $response = Http::baseUrl($config['base_url'])->timeout(self::API_TIMEOUT_SECONDS)->acceptJson()
-            ->when($config['token'], fn ($request) => $request->withToken($config['token']))
-            ->get('/athletes', [
-                'sectorcode' => $this->option('sector'),
-                'gendercode' => $this->option('gender'),
-                'limit' => $this->option('limit'),
-            ]);
+        $sector = strtoupper((string) $this->option('sector'));
+        $response = Http::baseUrl(config('draw.fis_api.base_url'))->timeout(self::API_TIMEOUT_SECONDS)
+            ->get(sprintf(self::POINTS_LIST_PATH, rawurlencode($sector)), ['effectiveDate' => $this->option('date') ?: now()->toDateString()]);
         if (! $response->successful()) {
             $this->error("FIS API returned HTTP {$response->status()}. Use the fixture: php artisan fis:import");
 
             return null;
         }
 
-        return collect((array) ($response->json('data') ?? $response->json()))->map(fn ($athlete) => [
-            'fis_code' => $athlete['fiscode'] ?? $athlete['fis_code'],
-            'name' => trim(($athlete['firstname'] ?? '').' '.($athlete['lastname'] ?? $athlete['name'] ?? '')),
-            'birth_year' => $athlete['birthyear'] ?? $athlete['birth_year'] ?? substr((string) ($athlete['birthdate'] ?? ''), 0, 4),
-            'nation' => $athlete['nationcode'] ?? $athlete['nation'],
-            'gender' => $athlete['gendercode'] ?? null,
-            'sector' => $athlete['sectorcode'] ?? $this->option('sector'),
-            'fis_points' => $athlete['fispoints'] ?? $athlete['fis_points'] ?? null,
-        ])->all();
+        try {
+            $pointsList = FisPointsList::fromArchive($response->body());
+        } catch (UnexpectedValueException $exception) {
+            $this->error('The FIS API did not return a readable points list: '.$exception->getMessage());
+
+            return null;
+        }
+
+        $this->listMeta = array_filter([
+            'list_name' => $pointsList->name(),
+            'valid_from' => $pointsList->validFrom(),
+            'discipline' => strtoupper((string) $this->option('discipline')),
+        ]);
+
+        return $pointsList->athletes(
+            strtoupper((string) $this->option('discipline')),
+            strtoupper((string) $this->option('gender')),
+            (int) $this->option('limit'),
+        );
     }
 }

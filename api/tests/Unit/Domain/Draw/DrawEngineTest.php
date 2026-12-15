@@ -112,6 +112,56 @@ class DrawEngineTest extends TestCase
         $this->assertSame([5, 4, 3, 2, 1, 6, 7, 8], array_column($result['results'], 'rank'));
     }
 
+    // --- uniformity through the whole engine -------------------------------
+
+    /** Draws through the engine (ranking, groups, shuffle) for the uniformity test. */
+    private const ENGINE_UNIFORMITY_DRAWS = 14_000;
+
+    /** Pearson chi-square 0.999 quantiles, by degrees of freedom. */
+    private const CHI_SQUARE_999 = [
+        16 => 39.25,
+        36 => 67.99,
+        49 => 85.35,
+    ];
+
+    /**
+     * RandomStreamTest proves the shuffle is uniform; this proves the engine keeps it so:
+     * 20 seeded athletes, the default groups 1-7, 8-15, 16-20, many seeds. In each group,
+     * each athlete takes each position equally often, and nobody ever leaves their group.
+     */
+    public function test_positions_within_each_group_are_uniform_through_the_engine(): void
+    {
+        $athletes = StartList::normalize($this->athletes(20));
+        $rules = RuleSet::resolve(null, null);
+        $groups = [
+            1 => range(1, 7),
+            2 => range(8, 15),
+            3 => range(16, 20),
+        ];
+        $counts = [];
+
+        for ($index = 0; $index < self::ENGINE_UNIFORMITY_DRAWS; $index++) {
+            $result = (new DrawEngine)->draw($athletes, $rules, hash('sha256', "engine-uniformity-$index"));
+            foreach ($result['results'] as $row) {
+                $this->assertContains($row['rank'], $groups[$row['group']], 'an athlete left their draw group');
+                $counts[$row['group']][$row['rank']][$row['position_in_group']] = ($counts[$row['group']][$row['rank']][$row['position_in_group']] ?? 0) + 1;
+            }
+        }
+
+        foreach (array_keys($groups) as $group) {
+            $size = count($groups[$group]);
+            $expected = self::ENGINE_UNIFORMITY_DRAWS / $size;
+            $chi2 = 0.0;
+            foreach ($groups[$group] as $rank) {
+                foreach (range(1, $size) as $position) {
+                    $chi2 += (($counts[$group][$rank][$position] ?? 0) - $expected) ** 2 / $expected;
+                }
+            }
+            $degreesOfFreedom = ($size - 1) ** 2;
+            $this->assertLessThan(self::CHI_SQUARE_999[$degreesOfFreedom], $chi2, "group $group: chi-square $chi2 with $degreesOfFreedom degrees of freedom");
+        }
+    }
+
     // --- ties -------------------------------------------------------------
 
     /**
