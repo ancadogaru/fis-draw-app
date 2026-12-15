@@ -56,12 +56,13 @@ class DrawResource extends JsonResource
                 'algorithm' => $this->algorithm,
                 'start_list_hash' => $this->start_list_hash,
                 'rule_set_hash' => $this->rule_set_hash,
+                // The outside randomness, in terms every beacon has (BeaconRound); dice have no chain or proof.
                 'external' => [
                     'source' => $this->external_source,
-                    'chain_hash' => $this->external_chain,
+                    'chain' => $this->external_chain,
                     'round' => $this->external_round,
                     'randomness' => $this->external_randomness,
-                    'signature' => $this->external_signature,
+                    'proof' => $this->external_proof,
                 ],
                 'seed' => $this->seed,
                 'signature' => [

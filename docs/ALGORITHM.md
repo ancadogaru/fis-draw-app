@@ -75,6 +75,11 @@ seed = SHA-256( "FIS-DRAW-v2"                        11 ASCII bytes
 - The beacon sits behind an interface (`App\Domain\Randomness\RandomnessBeacon`); drand is the one
   in use (`RANDOMNESS_BEACON=drand`). Each draw stores the beacon's name in `external.source`, and is
   always checked by that beacon, so changing the beacon later does not affect existing draws.
+- The evidence names only what every beacon has (`App\Domain\Randomness\BeaconRound`):
+  `external.source` (which beacon), `chain` (which chain or network of it), `round`, `randomness`
+  (the 32 bytes that go into the seed) and `proof` (the beacon's own evidence; for drand the BLS
+  signature, with `randomness = SHA-256(proof)`). The seed uses only `randomness` and `round`, so a
+  new beacon needs no new algorithm version.
 - No timestamp is part of the seed. The press time is recorded, never mixed in.
 
 ## 4. Random stream

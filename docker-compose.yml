@@ -42,6 +42,7 @@ services:
   init:
     build: { context: ., dockerfile: docker/app/Dockerfile }
     image: fis-draw-app:local
+    pull_policy: build # always built here; the app and scheduler use this image
     environment: *app-env
     command: ["sh", "-c", "php artisan migrate --force && php artisan db:seed --force && php artisan users:seed-demo && php artisan rule-sets:load-fixtures && php artisan fis:import"]
     volumes: [app-storage:/var/www/html/storage]
@@ -51,6 +52,7 @@ services:
 
   app:
     image: fis-draw-app:local
+    pull_policy: never # built by the init service, never on a registry
     restart: unless-stopped
     environment: *app-env
     read_only: true
@@ -62,6 +64,7 @@ services:
   # Scheduler (same image): monitors every 30 s, failure spool replay, audit anchors.
   scheduler:
     image: fis-draw-app:local
+    pull_policy: never # built by the init service, never on a registry
     restart: unless-stopped
     environment: *app-env
     command: ["php", "artisan", "schedule:work"]

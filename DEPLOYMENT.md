@@ -144,9 +144,15 @@ are equivalent).
 | Signal | Threshold | Alert |
 | --- | --- | --- |
 | `GET /health/ready` from Frankfurt, Zurich and London | 2 consecutive failures | SMS + email |
-| Synthetic test draw (`POST /draws` with `"mode":"test"`) | 1 failure; every 5 min, every 1 min from 06:00 on race days | SMS + email |
+| Synthetic test draw (`POST /draws` with `"mode":"test"`, the token below) | 1 failure; every 5 min, every 1 min from 06:00 on race days | SMS + email |
 | TLS certificate expiry | under 21 days | email |
 | Nightly snapshot and dump (heartbeat pinged by the backup job) | missing for 26 h | email |
+
+The synthetic draw signs in as its own user, created once per environment with
+`php artisan user:create uptime-monitor@fis-draw.local --role=official --token-hours=2160`.
+The printed token (90 days) goes into the Better Stack check as an `Authorization: Bearer`
+header; a calendar reminder renews it after 80 days. Test draws are never public, and at one a
+minute they stay well under the limit of 10 draws a minute per account.
 
 **Inside (is it working correctly):** Better Stack Logs (its agent on the server ships the
 nginx and Laravel logs, CPU, memory and disk) plus the app's own monitors.
@@ -196,5 +202,14 @@ six-sided die 15 times in front of the officials, one press; a large clock shows
 timestamp, the dice, the seed and a QR code, and saves a `.fisdraw.json` file. Back online,
 `POST /draws/offline` recomputes the whole draw from that file and refuses it on any difference.
 
-The full step-by-step procedure for the TD is in "Race-day draw procedure for the Technical
-Delegate".
+**Race-day procedure for the TD, in short:**
+
+1. Day before: compare the SHA-256 of `fis-draw-offline.html` on the laptop and the USB stick with
+   the published one; check the TD's login works.
+2. T−60 min: sign in at the venue and run a test draw (`mode: test`) with the real start list.
+3. T−15 min: decide. Online works: stay online. Not usable: switch to the offline backup, and do not
+   go back online for this draw.
+4. Draw time: press START once. Online, confirm on screen that the draw arrived (acknowledge);
+   offline, print the start order and save the `.fisdraw.json` file.
+5. Within 24 h of an offline or manual draw: upload it with Import offline draw (an admin with a
+   reason, if an online draw was already made).

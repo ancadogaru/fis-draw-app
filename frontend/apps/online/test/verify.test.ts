@@ -21,7 +21,7 @@ function sampleDraw(): Draw {
     athletes: drawn.results.map((result) => ({ ...start.find((athlete) => athlete.fis_code === result.fis_code)!, start_order: result.start_order, group: result.group, position_in_group: result.position_in_group, rank: result.rank })),
     evidence: {
       algorithm: 'fisher-yates-sha256-v1', start_list_hash: slh, rule_set_hash: rsh,
-      external: { source: 'drand', chain_hash: null, round: 42, randomness, signature }, seed, start_list: start,
+      external: { source: 'drand', chain: null, round: 42, randomness, proof: signature }, seed, start_list: start,
       signature: { algorithm: '', key_id: '', value: '', signed: {} },
     },
   } as unknown as Draw

@@ -106,7 +106,13 @@ already has a completed official draw in the same FIS season (1 July to 30 June)
   labelled `witnessed_dice` and links the failure. Re-sending the same dice after a lost answer
   returns the stored draw.
 - The beacon is swappable (`RANDOMNESS_BEACON`); each draw stores the beacon's name and is always
-  verified by that beacon.
+  verified by that beacon. The stored evidence uses generic names (`external_source`, `external_chain`,
+  `external_round`, `external_randomness`, `external_proof`; in the API `evidence.external.source`,
+  `chain`, `round`, `randomness`, `proof`). To add a beacon: implement `RandomnessBeacon` (round
+  timing, fetch, and `verify()` of a round's proof), register it in `RandomnessBeacons::fromConfig()`,
+  add its proof check to `BEACON_PROOF_CHECKS` in `tools/verify.py` and an entry to `BEACONS` in
+  `frontend/apps/online/src/domain/beacons.ts`, then set `RANDOMNESS_BEACON`. Nothing else changes:
+  not the seed, the database, the API or older draws.
 
 ## Verification
 

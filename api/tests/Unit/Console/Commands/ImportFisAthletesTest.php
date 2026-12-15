@@ -6,6 +6,7 @@ use App\Console\Commands\ImportFisAthletes;
 use App\Models\Athlete;
 use App\Models\AthleteSeeding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Tests\TestCase;
 
@@ -50,5 +51,33 @@ class ImportFisAthletesTest extends TestCase
     public function test_a_missing_file_fails(): void
     {
         $this->artisan('fis:import', ['--file' => '/nonexistent.json'])->assertFailed();
+    }
+
+    public function test_api_imports_the_public_points_list_feed(): void
+    {
+        $archive = (string) file_get_contents(base_path('tests/fixtures/fis-points-list-AL.zip'));
+        Http::fake(['api.fis-ski.com/data-feeds/fis-points-lists/normal/AL/download*' => Http::response($archive, 200, ['Content-Type' => 'application/zip'])]);
+
+        $this->artisan('fis:import', [
+            '--api' => true,
+            '--discipline' => 'GS',
+            '--gender' => 'M',
+            '--date' => '2026-12-01',
+        ])->assertSuccessful();
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'effectiveDate=2026-12-01'));
+        $this->assertSame(['6540002', '6540003'], Athlete::orderBy('fis_code')->pluck('fis_code')->all());
+        $athlete = Athlete::with('seedings')->where('fis_code', '6540003')->firstOrFail();
+        $this->assertSame('DEMO Carl', $athlete->name);
+        $this->assertSame(['fis_points' => 3.2], $athlete->currentSeeding('GS'));
+        $this->assertSame('22nd FIS points list 2026/27', AthleteSeeding::firstOrFail()->list_name);
+    }
+
+    public function test_api_fails_cleanly_when_the_feed_is_refused(): void
+    {
+        Http::fake(['api.fis-ski.com/*' => Http::response(['message' => 'Unauthenticated.'], 401)]);
+
+        $this->artisan('fis:import', ['--api' => true])->assertFailed();
+        $this->assertSame(0, Athlete::count());
     }
 }

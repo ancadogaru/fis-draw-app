@@ -51,8 +51,8 @@ export function sampleDraw(opts: { source?: 'drand' | 'dice'; overrides?: Partia
     evidence: {
       algorithm: 'fisher-yates-sha256-v1', start_list_hash: slh, rule_set_hash: rsh,
       external: isDice
-        ? { source: 'dice', chain_hash: null, round: null, randomness, signature: null }
-        : { source: 'drand', chain_hash: QUICKNET_CHAIN, round, randomness, signature },
+        ? { source: 'dice', chain: null, round: null, randomness, proof: null }
+        : { source: 'drand', chain: QUICKNET_CHAIN, round, randomness, proof: signature },
       seed, start_list: start,
       signature: { algorithm: 'ecdsa-p256-sha256', key_id: 'k1', value: 'sig', signed: {} },
     },

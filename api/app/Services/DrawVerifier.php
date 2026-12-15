@@ -38,7 +38,7 @@ class DrawVerifier
         // A beacon round is checked by the beacon that produced it, whichever beacon is configured now.
         if ($this->beacons->has((string) $draw->external_source)) {
             $checks['beacon_randomness'] = $this->beacons->get($draw->external_source)->verify(new BeaconRound(
-                $draw->external_source, $draw->external_chain, (int) $draw->external_round, (string) $draw->external_randomness, $draw->external_signature,
+                $draw->external_source, $draw->external_chain, (int) $draw->external_round, (string) $draw->external_randomness, $draw->external_proof,
             ));
         }
         // Dice (offline draws, and online draws after a beacon failure) are checked against the rolls on record.

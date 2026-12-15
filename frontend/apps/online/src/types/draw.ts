@@ -19,7 +19,8 @@ export interface DrawEvidence {
   algorithm: string
   start_list_hash: string
   rule_set_hash: string
-  external: { source: RandomnessSource; chain_hash: string | null; round: number | null; randomness: string | null; signature: string | null }
+  /** The outside randomness, in terms every beacon has. source: a beacon's name (drand today), dice, or none. */
+  external: { source: RandomnessSource | string; chain: string | null; round: number | null; randomness: string | null; proof: string | null }
   seed: string | null
   signature: { algorithm: string; key_id: string; value: string; signed: Record<string, unknown> }
   start_list: CanonicalAthlete[]

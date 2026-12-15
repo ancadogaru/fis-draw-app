@@ -82,7 +82,7 @@ class DrawServiceTest extends TestCase
         $draw = $this->create(['athletes' => $this->athletes(6)]);
 
         $this->assertSame(['other-beacon', 'net-1', 77, str_repeat('5', 64), 'proof'],
-            [$draw->external_source, $draw->external_chain, $draw->external_round, $draw->external_randomness, $draw->external_signature]);
+            [$draw->external_source, $draw->external_chain, $draw->external_round, $draw->external_randomness, $draw->external_proof]);
         $this->assertSame(Seed::compute($draw->start_list_hash, $draw->rule_set_hash, str_repeat('5', 64), 77), $draw->seed);
     }
 

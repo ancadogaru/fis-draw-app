@@ -3,7 +3,7 @@ import { QUICKNET, drandRoundInfo } from '../src/domain/drand'
 import { errorMessage, localDateTime, shortId, stamp } from '../src/utils/format'
 
 describe('drandRoundInfo', () => {
-  const external = { source: 'drand' as const, chain_hash: QUICKNET.chain, round: 1, randomness: 'r', signature: 's' }
+  const external = { source: 'drand' as const, chain: QUICKNET.chain, round: 1, randomness: 'r', proof: 's' }
 
   it('gives the publication time of a quicknet round and a link to check it', () => {
     expect(drandRoundInfo(external)).toEqual({
@@ -15,7 +15,7 @@ describe('drandRoundInfo', () => {
   })
 
   it('leaves the time out for another chain', () => {
-    expect(drandRoundInfo({ ...external, chain_hash: 'ab', round: 5 })).toEqual({ round: 5, publishedAt: null, url: 'https://api.drand.sh/ab/public/5' })
+    expect(drandRoundInfo({ ...external, chain: 'ab', round: 5 })).toEqual({ round: 5, publishedAt: null, url: 'https://api.drand.sh/ab/public/5' })
   })
 
   it('is null for dice, a missing round or no evidence', () => {

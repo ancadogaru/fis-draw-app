@@ -213,6 +213,9 @@ class DrawApiTest extends TestCase
         $draw = $this->makeDraw();
         foreach ([
             fn () => DB::table('draws')->where('id', $draw->id)->update(['seed' => str_repeat('0', 64)]),
+            fn () => DB::table('draws')->where('id', $draw->id)->update(['external_source' => 'other-beacon']),
+            fn () => DB::table('draws')->where('id', $draw->id)->update(['external_chain' => 'other-chain']),
+            fn () => DB::table('draws')->where('id', $draw->id)->update(['external_proof' => 'ab']),
             fn () => DB::table('draws')->where('id', $draw->id)->delete(),
             fn () => DB::table('draw_results')->where('draw_id', $draw->id)->update(['start_order' => 99]),
             fn () => DB::table('draw_results')->where('draw_id', $draw->id)->delete(),

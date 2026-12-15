@@ -579,12 +579,18 @@ components:
             signed: { type: object }
         external:
           type: object
+          description: |
+            The randomness from outside the server, in terms every randomness beacon has, so
+            the beacon can be replaced without changing this shape. Each draw names the source
+            that made it and is always verified with that source.
+          required: [source, chain, round, randomness, proof]
+          additionalProperties: false
           properties:
-            source: { type: string, enum: [drand, dice, none] }
-            chain_hash: { type: [string, 'null'] }
-            round: { type: [integer, 'null'] }
-            randomness: { type: [string, 'null'] }
-            signature: { type: [string, 'null'] }
+            source: { type: string, description: 'The beacon that published the round (drand today), dice, or none for a manual draw', example: drand }
+            chain: { type: [string, 'null'], description: "Which chain or network of that beacon (drand: the chain hash); null for dice" }
+            round: { type: [integer, 'null'], description: The beacon's round number; 0 for dice }
+            randomness: { type: [string, 'null'], pattern: '^[0-9a-f]{64}$', description: The 32-byte value that goes into the seed }
+            proof: { type: [string, 'null'], description: "The beacon's own evidence for the value (drand: the BLS signature, and randomness = SHA-256(proof)); null for dice" }
         start_list:
           type: array
           description: 'The canonical start list that start_list_hash covers, sorted by FIS code'
