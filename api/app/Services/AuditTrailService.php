@@ -24,6 +24,7 @@ class AuditTrailService
     }
 
     /** Everyone who appears in the trail, for the filter; events with no actor are "system". */
+    /** @return list<array{actor: string, events: int}> */
     public function actors(): array
     {
         return $this->events->actors();

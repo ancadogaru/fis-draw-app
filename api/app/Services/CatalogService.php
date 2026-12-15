@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Domain\Draw\SeedingType;
 use App\Domain\Draw\StartList;
 use App\Models\Athlete;
+use App\Models\RuleSetVersion;
 use App\Repositories\AthleteRepository;
 use App\Repositories\RuleSetRepository;
 use Illuminate\Support\Collection;
@@ -19,17 +20,21 @@ class CatalogService
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, float|int|string|null>>
      */
-    public function athletes(array $filters, ?string $discipline)
+    public function athletes(array $filters, ?string $discipline): Collection
     {
         return $this->athletes->search($filters, StartList::MAX_ATHLETES)
-            ->map(fn (Athlete $athlete) => $athlete->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $athlete->currentSeeding($discipline))
+            ->map(fn (Athlete $athlete): array => $athlete->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $athlete->currentSeeding($discipline))
             ->sortBy(fn ($athlete) => [isset($athlete['fis_points']) ? 0 : 1, $athlete['fis_points'] ?? 0])
             ->values();
     }
 
-    /** The seeding types the API accepts, from App\Domain\Draw\SeedingType. */
+    /**
+     * The seeding types the API accepts, from App\Domain\Draw\SeedingType.
+     *
+     * @return list<array<string, mixed>>
+     */
     public function seedingTypes(): array
     {
         return array_map(fn (SeedingType $type) => [
@@ -40,7 +45,8 @@ class CatalogService
         ], SeedingType::cases());
     }
 
-    public function ruleSets()
+    /** @return Collection<int, RuleSetVersion> */
+    public function ruleSets(): Collection
     {
         return $this->ruleSets->all();
     }
