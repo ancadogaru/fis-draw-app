@@ -2,12 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Draw\SeedingType;
-use App\Domain\Draw\StartList;
 use App\Http\Requests\StoreRuleSetRequest;
-use App\Models\Athlete;
-use App\Repositories\AthleteRepository;
-use App\Repositories\RuleSetRepository;
+use App\Services\CatalogService;
 use App\Services\RuleSets\RuleSetPublisher;
 use App\Services\Signing\Signer;
 use Illuminate\Http\JsonResponse;
@@ -25,28 +21,19 @@ class MetaController extends Controller
         ]);
     }
 
-    public function athletes(Request $request, AthleteRepository $repository): JsonResponse
+    public function athletes(Request $request, CatalogService $catalog): JsonResponse
     {
-        $discipline = $request->query('discipline');
-        $athletes = $repository->search($request->only('sector', 'gender'), StartList::MAX_ATHLETES)
-            ->map(fn (Athlete $athlete) => $athlete->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $athlete->currentSeeding($discipline))
-            ->sortBy(fn ($athlete) => [isset($athlete['fis_points']) ? 0 : 1, $athlete['fis_points'] ?? 0])
-            ->values();
-
-        return response()->json(['data' => $athletes]);
+        return response()->json(['data' => $catalog->athletes($request->only('sector', 'gender'), $request->query('discipline'))]);
     }
 
-    /** The seeding types the API accepts, from App\Domain\Draw\SeedingType. */
-    public function seedingTypes(): JsonResponse
+    public function seedingTypes(CatalogService $catalog): JsonResponse
     {
-        return response()->json(['data' => array_map(fn (SeedingType $type) => [
-            'key' => $type->value, 'label' => $type->label(), 'default_order' => $type->defaultOrder()->value, 'integer' => $type->isInteger(),
-        ], SeedingType::cases())]);
+        return response()->json(['data' => $catalog->seedingTypes()]);
     }
 
-    public function ruleSets(RuleSetRepository $ruleSets): JsonResponse
+    public function ruleSets(CatalogService $catalog): JsonResponse
     {
-        return response()->json(['data' => $ruleSets->all()]);
+        return response()->json(['data' => $catalog->ruleSets()]);
     }
 
     /** Publishing a change creates a new version; published versions never change. */

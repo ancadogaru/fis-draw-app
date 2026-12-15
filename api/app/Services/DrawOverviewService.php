@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Http\ApiFormat;
 use App\Models\Draw;
 use App\Repositories\DrawRepository;
+use Symfony\Component\HttpFoundation\Response;
 
 /** Read side of draws: the public list, shaped for the API. */
 class DrawOverviewService
@@ -23,6 +24,18 @@ class DrawOverviewService
             'data' => collect($draws->items())->map(fn (Draw $draw) => $this->row($draw)),
             'meta' => ApiFormat::pageMeta($draws),
         ];
+    }
+
+    /**
+     * A draw anyone may see. Test draws and draws the TD has not confirmed yet are not public:
+     * other callers get the same 404 as an unknown ID.
+     */
+    public function visible(string $id, bool $canSeeTests): Draw
+    {
+        $draw = $this->draws->find($id);
+        abort_if(! $draw || (! $draw->isPublic() && ! $canSeeTests), Response::HTTP_NOT_FOUND, 'Draw not found.');
+
+        return $draw;
     }
 
     /** @return array<string, mixed> */
