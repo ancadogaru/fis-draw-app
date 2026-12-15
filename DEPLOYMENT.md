@@ -202,7 +202,8 @@ six-sided die 15 times in front of the officials, one press; a large clock shows
 timestamp, the dice, the seed and a QR code, and saves a `.fisdraw.json` file. Back online,
 `POST /draws/offline` recomputes the whole draw from that file and refuses it on any difference.
 
-**Race-day procedure for the TD, in short:**
+**Race-day procedure for the TD, in short** (the full procedure for officials is
+[docs/TD-guide.md](docs/TD-guide.md)):
 
 1. Day before: compare the SHA-256 of `fis-draw-offline.html` on the laptop and the USB stick with
    the published one; check the TD's login works.
