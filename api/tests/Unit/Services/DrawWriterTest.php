@@ -13,9 +13,18 @@ class DrawWriterTest extends TestCase
     /** @return array<string, mixed> */
     private function attributes(): array
     {
-        return ['id' => 'd1', 'mode' => 'official', 'source' => 'automatic', 'verification' => 'reproducible',
-            'created_at' => '2026-12-12 15:00:00.123456+02:00', 'algorithm' => 'fisher-yates-sha256-v1',
-            'start_list_hash' => 'a', 'rule_set_hash' => 'b', 'external_source' => 'drand', 'external_round' => '42'];
+        return [
+            'id' => 'd1',
+            'mode' => 'official',
+            'source' => 'automatic',
+            'verification' => 'reproducible',
+            'created_at' => '2026-12-12 15:00:00.123456+02:00',
+            'algorithm' => 'fisher-yates-sha256-v1',
+            'start_list_hash' => 'a',
+            'rule_set_hash' => 'b',
+            'external_source' => 'drand',
+            'external_round' => '42',
+        ];
     }
 
     public function test_signed_bundle_has_utc_microsecond_times_and_null_defaults(): void

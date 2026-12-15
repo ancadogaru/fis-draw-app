@@ -42,12 +42,17 @@ class DrawOverviewService
     private function row(Draw $draw): array
     {
         return [
-            'id' => $draw->id, 'mode' => $draw->mode, 'source' => $draw->source, 'status' => $draw->status,
+            'id' => $draw->id,
+            'mode' => $draw->mode,
+            'source' => $draw->source,
+            'status' => $draw->status,
             'acknowledged' => $draw->acknowledged,
-            'verification' => $draw->verification, 'competition' => $draw->competition,
+            'verification' => $draw->verification,
+            'competition' => $draw->competition,
             'created_at' => ApiFormat::timestamp($draw->created_at),
             'drawn_at' => ApiFormat::timestamp($draw->drawn_at),
-            'athletes' => $draw->results_count, 'supersedes_draw_id' => $draw->supersedes_draw_id,
+            'athletes' => $draw->results_count,
+            'supersedes_draw_id' => $draw->supersedes_draw_id,
         ];
     }
 }

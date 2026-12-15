@@ -32,7 +32,10 @@ class CatalogService
     public function seedingTypes(): array
     {
         return array_map(fn (SeedingType $type) => [
-            'key' => $type->value, 'label' => $type->label(), 'default_order' => $type->defaultOrder()->value, 'integer' => $type->isInteger(),
+            'key' => $type->value,
+            'label' => $type->label(),
+            'default_order' => $type->defaultOrder()->value,
+            'integer' => $type->isInteger(),
         ], SeedingType::cases());
     }
 

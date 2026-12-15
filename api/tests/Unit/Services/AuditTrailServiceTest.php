@@ -15,8 +15,12 @@ class AuditTrailServiceTest extends TestCase
     public function test_lists_rows_for_one_actor_with_page_meta(): void
     {
         $event = (new AuditEvent)->forceFill([
-            'id' => 7, 'occurred_at' => '2026-12-01 10:00:00', 'action' => 'draw.created', 'actor_label' => 'official@example.test',
-            'subject_type' => 'draw', 'subject_id' => 'A',
+            'id' => 7,
+            'occurred_at' => '2026-12-01 10:00:00',
+            'action' => 'draw.created',
+            'actor_label' => 'official@example.test',
+            'subject_type' => 'draw',
+            'subject_id' => 'A',
         ]);
         $repository = $this->createMock(AuditEventRepository::class);
         $repository->expects($this->once())->method('paginate')->with('official@example.test', 25)

@@ -112,8 +112,10 @@ class SupersedeAndImportTest extends TestCase
         Sanctum::actingAs($this->official());
         $athletes = array_map(fn ($athlete, $index) => $athlete + ['start_order' => 5 - $index], $this->athletes(5), range(0, 4));
         $draw = $this->postJson('/draws/manual', [
-            'athletes' => $athletes, 'method' => 'Numbered tokens drawn from a bag by two witnesses',
-            'drawn_at' => '2027-01-09T09:10:00+01:00', 'witnesses' => ['A. Witness'],
+            'athletes' => $athletes,
+            'method' => 'Numbered tokens drawn from a bag by two witnesses',
+            'drawn_at' => '2027-01-09T09:10:00+01:00',
+            'witnesses' => ['A. Witness'],
         ])->assertCreated()->json();
 
         $this->assertSame('manual', $draw['verification']);
