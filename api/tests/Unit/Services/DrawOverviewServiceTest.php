@@ -15,8 +15,8 @@ class DrawOverviewServiceTest extends TestCase
     private function draw(string $id): Draw
     {
         return (new Draw)->forceFill([
-            'id' => $id, 'mode' => 'official', 'source' => 'online', 'status' => 'valid', 'acknowledged' => false,
-            'verification' => 'verified', 'competition' => ['name' => 'Example GS'],
+            'id' => $id, 'mode' => 'official', 'source' => 'automatic', 'status' => 'completed', 'acknowledged' => false,
+            'verification' => 'reproducible', 'competition' => ['name' => 'Example GS'],
             'created_at' => '2026-12-01 10:00:00', 'drawn_at' => '2026-12-01 10:00:00',
             'results_count' => 5, 'supersedes_draw_id' => null,
         ]);
