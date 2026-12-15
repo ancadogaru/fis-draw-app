@@ -76,7 +76,7 @@ This is the normal way. You press START once. The system waits a few seconds for
    - Your screen shows the start order a few seconds later. The public sees it only after you confirm (step 4).
 3. **Do not press again.** If the screen freezes, wait 30 seconds and reload the page. If the answer never arrived, the New draw page shows **Unfinished request** with a **Resend** button. Resending returns the stored draw, never a second one. 
 4. **Right after the press: confirm.** Press **I have this start order on my screen: confirm** first. The system has already saved the draw; confirming makes it official and public. If you lose the connection before you can confirm, use the backup laptop (see [Problems and disputes](#problems-and-disputes)).
-5. **Within 5 min of the press: print and sign.**You and one witness sign it.
+5. **Within 5 min of the press: print and sign.** You and one witness sign it.
 
 ## If the public random number is not available: dice online
 
