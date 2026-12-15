@@ -1,13 +1,13 @@
 name: CI
 
 # All tests and linters. Runs on every pull request, and is called by every deploy
-# pipeline (deploy.yml for dev and staging, deploy-production.yml) before anything is
+# pipeline (deploy.yml for develop and staging, deploy-production.yml) before anything is
 # deployed: a failing job here, PHPStan and PHP CS Fixer included, stops the deploy.
-# The job names below are the required status checks for master (see
-# .github/rulesets/master.json).
+# The job names below are the required status checks for main (see
+# .github/rulesets/main.json).
 on:
   pull_request:
-    branches: [main, dev, staging, master]
+    branches: [develop, staging, main]
   workflow_call:
 
 concurrency:

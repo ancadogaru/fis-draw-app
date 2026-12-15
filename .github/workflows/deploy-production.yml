@@ -1,6 +1,6 @@
 name: Deploy production
 
-# Manual only: Actions > Deploy production > Run workflow, on master. Nothing triggers it
+# Manual only: Actions > Deploy production > Run workflow, on main. Nothing triggers it
 # automatically. It runs every test and linter again, then waits for the reviewers of the
 # GitHub Environment "production" to approve before anything touches the server.
 on:
@@ -25,13 +25,13 @@ jobs:
     name: Check branch and confirmation
     runs-on: ubuntu-24.04
     steps:
-      - name: Only master, only when confirmed
+      - name: Only main, only when confirmed
         env:
           CONFIRM: ${{ inputs.confirm }}
           REF: ${{ github.ref }}
           REASON: ${{ inputs.reason }}
         run: |
-          [ "$REF" = "refs/heads/master" ] || { echo "Production deploys run from master only (got $REF)."; exit 1; }
+          [ "$REF" = "refs/heads/main" ] || { echo "Production deploys run from main only (got $REF)."; exit 1; }
           [ "$CONFIRM" = "production" ] || { echo "Type 'production' to confirm."; exit 1; }
           echo "Deploying ${GITHUB_SHA} to production by ${GITHUB_ACTOR}: $REASON" >> "$GITHUB_STEP_SUMMARY"
 
