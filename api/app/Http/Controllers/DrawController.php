@@ -7,6 +7,7 @@ use App\Domain\Draw\DrawMode;
 use App\Domain\Draw\DrawStatus;
 use App\Domain\Randomness\Dice;
 use App\Http\ApiFormat;
+use App\Http\Requests\ImportOfflineDrawRequest;
 use App\Http\Requests\StoreDiceDrawRequest;
 use App\Http\Requests\StoreDrawRequest;
 use App\Http\Requests\StoreManualDrawRequest;
@@ -29,11 +30,6 @@ class DrawController extends Controller
     private const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 
     private const IDEMPOTENCY_KEY_MAX = 100;
-
-    /** The largest .fisdraw.json accepted, in KB: far above a full start list with its event log. */
-    private const EXPORT_MAX_KB = 2048;
-
-    private const MIN_REASON_LENGTH = SupersedeDrawRequest::MIN_REASON_LENGTH;
 
     public function index(Request $request, DrawOverviewService $overview): JsonResponse
     {
@@ -101,26 +97,11 @@ class DrawController extends Controller
         return new DrawResource($acknowledger->acknowledge($this->visibleDraw($request, $id, $overview), $request->user()));
     }
 
-    public function importOffline(Request $request, OfflineImportService $service, UserCanDraw $userCanDraw): JsonResponse
+    public function importOffline(ImportOfflineDrawRequest $request, OfflineImportService $service): JsonResponse
     {
-        $userCanDraw();
-
-        // Only what the offline app produces: its .fisdraw.json file, and a scan of the signed protocol.
-        $request->validate([
-            'export' => ['sometimes', 'file', 'extensions:json', 'mimetypes:application/json,text/plain', 'max:'.self::EXPORT_MAX_KB],
-            'protocol' => StoreManualDrawRequest::PROTOCOL_RULES,
-        ]);
-        $export = $request->hasFile('export')
-            ? json_decode($request->file('export')->get(), true)
-            : $request->json()->all();
-        abort_unless(is_array($export), Response::HTTP_UNPROCESSABLE_ENTITY, 'The export file is not valid JSON.');
+        $export = $request->export();
+        $override = $request->supersedeReason();
         $protocol = $request->hasFile('protocol') ? $request->file('protocol')->store('protocols') : null;
-
-        // Only to replace the competition's official online draw, confirmed or not; admin only.
-        $override = $request->query('supersede_reason') ?? $request->input('supersede_reason');
-        abort_if($override !== null && mb_strlen(trim((string) $override)) < self::MIN_REASON_LENGTH, Response::HTTP_UNPROCESSABLE_ENTITY,
-            'supersede_reason needs at least '.self::MIN_REASON_LENGTH.' characters.');
-        unset($export['supersede_reason']);
 
         return $this->created($service->import($export, $request->user(), $protocol, $override));
     }
