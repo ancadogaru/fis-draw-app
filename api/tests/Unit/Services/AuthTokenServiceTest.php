@@ -40,8 +40,8 @@ class AuthTokenServiceTest extends TestCase
             try {
                 $this->service()->issue($email, $password, null);
                 $this->fail('Expected the credentials to be refused.');
-            } catch (ValidationException $e) {
-                $this->assertArrayHasKey('email', $e->errors());
+            } catch (ValidationException $refusal) {
+                $this->assertArrayHasKey('email', $refusal->errors());
             }
         }
     }
