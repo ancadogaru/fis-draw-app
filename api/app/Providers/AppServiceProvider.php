@@ -17,16 +17,17 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** The rate limiter on every endpoint that starts a draw, and its limit per account. */
+    public const DRAWS_RATE_LIMITER = 'draws';
+
+    public const DRAWS_PER_MINUTE = 10;
+
     /**
      * Storage is reached only through these interfaces. Moving off MySQL or
      * Eloquent means new implementations here; services and controllers stay as they are.
      *
      * @var array<string, mixed>
      */
-    public const DRAWS_RATE_LIMITER = 'draws';
-
-    public const DRAWS_PER_MINUTE = 10;
-
     public array $singletons = [
         Repositories\Database::class => Eloquent\EloquentDatabase::class,
         Repositories\DrawRepository::class => Eloquent\EloquentDrawRepository::class,
@@ -54,6 +55,6 @@ class AppServiceProvider extends ServiceProvider
         // Each draw holds a PHP worker while it waits for the beacon round, so one account
         // cannot start more than this many draws (of any kind) a minute.
         RateLimiter::for(self::DRAWS_RATE_LIMITER, fn (Request $request) => Limit::perMinute(self::DRAWS_PER_MINUTE)
-            ->by('user:'.($request->user()?->id ?? $request->ip())));
+            ->by('user:'.($request->user()->id ?? $request->ip())));
     }
 }

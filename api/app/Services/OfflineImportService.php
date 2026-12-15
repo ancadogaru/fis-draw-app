@@ -107,7 +107,7 @@ class OfflineImportService
                 'imported_by' => $user->name,
                 'imported_at' => now()->toIso8601ZuluString(),
             ],
-        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, AuditAction::DrawOfflineImported, function (Draw $draw) use ($replaces, $overrideReason, $user) {
+        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, AuditAction::DrawOfflineImported, function (Draw $draw) use ($replaces, $user) {
             // The writer holds the lock on the replaced draw here. The admin approved replacing
             // an unconfirmed draw; a confirmation that slipped in before it means they look again.
             if ($replaces && ! $replaces->acknowledged && $this->draws->isAcknowledged($replaces->id)) {
