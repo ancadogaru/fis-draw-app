@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\Draw;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 interface DrawRepository
 {
@@ -13,6 +14,14 @@ interface DrawRepository
 
     /** Locks the row until the surrounding transaction ends. */
     public function findForUpdate(string $id): Draw;
+
+    /**
+     * Several draws at once, without their results.
+     *
+     * @param  list<string>  $ids
+     * @return Collection<string, Draw> keyed by id; unknown ids are left out
+     */
+    public function findMany(array $ids): Collection;
 
     public function isAcknowledged(string $id): bool;
 

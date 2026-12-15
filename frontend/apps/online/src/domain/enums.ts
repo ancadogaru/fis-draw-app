@@ -24,6 +24,16 @@ export const VerificationLabel: Record<Verification, string> = {
   [Verification.Manual]: 'manual, not verifiable',
 }
 
+/** What an audit event is about. */
+export const AuditSubject = { Draw: 'draw', User: 'user', RuleSet: 'rule_set' } as const
+export type AuditSubject = (typeof AuditSubject)[keyof typeof AuditSubject]
+
+export const AuditSubjectLabel: Record<AuditSubject, string> = {
+  [AuditSubject.Draw]: 'Draw',
+  [AuditSubject.User]: 'User',
+  [AuditSubject.RuleSet]: 'Rule set',
+}
+
 export const RandomnessSource = { Drand: 'drand', Dice: 'dice' } as const
 export type RandomnessSource = (typeof RandomnessSource)[keyof typeof RandomnessSource]
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { listAuditActors, listAuditEvents } from '../api/operations'
+import { AuditSubject, AuditSubjectLabel } from '../domain/enums'
+import { RoutePath } from '../router/routes'
 import type { Paginated } from '../types/common'
 import type { AuditActor, AuditEvent } from '../types/operations'
 import { errorMessage, localDateTime } from '../utils/format'
@@ -28,6 +30,9 @@ function goToPage(pageNumber: number) {
   load()
 }
 
+/** The readable name when the API knows one, else the raw id. */
+const subjectName = (event: AuditEvent): string => event.subject_label ?? event.subject_id ?? ''
+
 watch(actor, () => { page.value = FIRST_PAGE; load() })
 
 onMounted(async () => {
@@ -50,7 +55,14 @@ onMounted(async () => {
     <thead><tr><th>When</th><th>Action</th><th>Who</th><th>Subject</th></tr></thead>
     <tbody>
       <tr v-for="event in result.data" :key="event.id">
-        <td>{{ localDateTime(event.occurred_at) }}</td><td>{{ event.action }}</td><td>{{ event.actor_label ?? 'system' }}</td><td class="hash">{{ event.subject_id }}</td>
+        <td>{{ localDateTime(event.occurred_at) }}</td><td>{{ event.action }}</td><td>{{ event.actor_label ?? 'system' }}</td>
+        <td data-test="subject">
+          <template v-if="event.subject_type">
+            <span class="muted subject-type">{{ AuditSubjectLabel[event.subject_type] ?? event.subject_type }}</span>
+            <RouterLink v-if="event.subject_type === AuditSubject.Draw && event.subject_id" :to="RoutePath.draw(event.subject_id)" :title="event.subject_id">{{ subjectName(event) }}</RouterLink>
+            <span v-else :title="event.subject_id ?? undefined">{{ subjectName(event) }}</span>
+          </template>
+        </td>
       </tr>
       <tr v-if="!result.data.length"><td colspan="4" class="muted">No events.</td></tr>
     </tbody>
@@ -67,4 +79,5 @@ onMounted(async () => {
 .audit-filter select { margin-left: 0.5rem; width: auto; }
 .pager { align-items: center; justify-content: center; gap: 1rem; margin-top: 0.75rem; }
 .pager button { flex: 0 0 auto; }
+.subject-type { margin-right: 0.4rem; }
 </style>

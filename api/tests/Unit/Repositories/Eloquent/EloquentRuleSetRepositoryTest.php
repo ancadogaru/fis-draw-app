@@ -39,6 +39,16 @@ class EloquentRuleSetRepositoryTest extends TestCase
         $this->assertNull($this->ruleSets->find($id + 1));
     }
 
+    public function test_find_many_keys_versions_by_id_and_skips_unknown_ids(): void
+    {
+        $id = $this->create('gs', 1);
+
+        $found = $this->ruleSets->findMany([(string) $id, $id + 1]);
+
+        $this->assertSame([$id], $found->keys()->all());
+        $this->assertSame('gs v1', $found[$id]->name);
+    }
+
     public function test_latest_version_for_update_returns_the_highest_version_of_the_key(): void
     {
         $this->create('gs', 1);

@@ -1,4 +1,15 @@
-export interface AuditEvent { id: number; occurred_at: string; action: string; actor_label: string | null; subject_id: string | null }
+import type { AuditSubject } from '../domain/enums'
+
+export interface AuditEvent {
+  id: number
+  occurred_at: string
+  action: string
+  actor_label: string | null
+  subject_type: AuditSubject | null
+  subject_id: string | null
+  /** The competition and codex of a draw, a user's name, a rule set's name and version; null when unknown. */
+  subject_label: string | null
+}
 export interface AuditActor { actor: string; events: number }
 
 /** GET /operations */

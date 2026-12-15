@@ -324,6 +324,7 @@ paths:
                         actor_label: { type: [string, 'null'] }
                         subject_type: { type: [string, 'null'] }
                         subject_id: { type: [string, 'null'] }
+                        subject_label: { type: [string, 'null'], description: 'Readable name of the subject (the competition and codex of a draw, the name of a user, the name and version of a rule set); null when unknown' }
                   meta:
                     type: object
                     required: [page, last_page, per_page, total]

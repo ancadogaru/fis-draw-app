@@ -13,6 +13,11 @@ class EloquentRuleSetRepository implements RuleSetRepository
         return RuleSetVersion::find($id);
     }
 
+    public function findMany(array $ids): Collection
+    {
+        return RuleSetVersion::whereKey($ids)->get()->keyBy('id');
+    }
+
     public function latestVersionForUpdate(string $key): ?RuleSetVersion
     {
         return RuleSetVersion::where('key', $key)->orderByDesc('version')->lockForUpdate()->first();
