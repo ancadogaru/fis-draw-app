@@ -8,7 +8,12 @@ use App\Domain\Randomness\RandomnessBeacons;
 use App\Models\User;
 use App\Repositories;
 use App\Repositories\Eloquent;
+use App\Services\DrawWriter;
+use App\Services\Failures\FailureRecorder;
+use App\Services\Failures\SpoolingFailureRecorder;
+use App\Services\Signing\PemFileSigner;
 use App\Services\Signing\Signer;
+use App\Services\TransactionalDrawWriter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,13 +43,17 @@ class AppServiceProvider extends ServiceProvider
         Repositories\UserRepository::class => Eloquent\EloquentUserRepository::class,
         Repositories\AthleteRepository::class => Eloquent\EloquentAthleteRepository::class,
         Repositories\DiceFallbackRepository::class => Eloquent\EloquentDiceFallbackRepository::class,
+
+        // Writing draws and recording failures go through interfaces too, like the Signer in register().
+        DrawWriter::class => TransactionalDrawWriter::class,
+        FailureRecorder::class => SpoolingFailureRecorder::class,
     ];
 
     public function register(): void
     {
         $this->app->singleton(RandomnessBeacons::class, fn () => RandomnessBeacons::fromConfig());
         $this->app->bind(RandomnessBeacon::class, fn ($app) => $app->make(RandomnessBeacons::class)->configured());
-        $this->app->singleton(Signer::class, fn () => Signer::fromConfig());
+        $this->app->singleton(Signer::class, fn () => PemFileSigner::fromConfig());
     }
 
     public function boot(): void

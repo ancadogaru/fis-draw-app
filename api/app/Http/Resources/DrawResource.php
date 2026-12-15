@@ -4,10 +4,10 @@ namespace App\Http\Resources;
 
 use App\Domain\Draw\DrawStatus;
 use App\Domain\Draw\SeedingType;
+use App\Domain\Draw\SignedBundle;
 use App\Domain\Draw\StartList;
 use App\Http\ApiFormat;
 use App\Models\Draw;
-use App\Services\DrawWriter;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -69,7 +69,7 @@ class DrawResource extends JsonResource
                     'algorithm' => 'ECDSA-P256-SHA256',
                     'key_id' => $this->signing_key_id,
                     'value' => $this->signature,
-                    'signed' => DrawWriter::signedBundle($this->resource->getAttributes() + ['created_at' => $this->created_at], $this->results->pluck('fis_code')->all()),
+                    'signed' => SignedBundle::of($this->resource->getAttributes() + ['created_at' => $this->created_at], $this->results->pluck('fis_code')->all()),
                 ],
                 'start_list' => $this->results->sortBy('fis_code')->map(fn ($result) => StartList::fromStored(
                     $result->fis_code, $result->name, $result->nation, (int) $result->birth_year, $result->seeding

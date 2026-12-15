@@ -8,6 +8,7 @@ use App\Domain\Draw\CanonicalJson;
 use App\Domain\Draw\DrawEngine;
 use App\Domain\Draw\DrawInputException;
 use App\Domain\Draw\DrawMode;
+use App\Domain\Draw\DrawResultRows;
 use App\Domain\Draw\DrawSource;
 use App\Domain\Draw\DrawStatus;
 use App\Domain\Draw\Seed;
@@ -107,7 +108,7 @@ class OfflineImportService
                 'imported_by' => $user->name,
                 'imported_at' => now()->toIso8601ZuluString(),
             ],
-        ], DrawWriter::resultRows($drawn['results'], $athletes, $athletes), $user, AuditAction::DrawOfflineImported, function (Draw $draw) use ($replaces, $user) {
+        ], DrawResultRows::from($drawn['results'], $athletes, $athletes), $user, AuditAction::DrawOfflineImported, function (Draw $draw) use ($replaces, $user) {
             // The writer holds the lock on the replaced draw here. The admin approved replacing
             // an unconfirmed draw; a confirmation that slipped in before it means they look again.
             if ($replaces && ! $replaces->acknowledged && $this->draws->isAcknowledged($replaces->id)) {

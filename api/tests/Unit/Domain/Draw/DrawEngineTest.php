@@ -119,9 +119,11 @@ class DrawEngineTest extends TestCase
 
     /** Pearson chi-square 0.999 quantiles, by degrees of freedom. */
     private const CHI_SQUARE_999 = [
+        1 => 10.83,
         16 => 39.25,
         36 => 67.99,
         49 => 85.35,
+        59 => 98.32,
     ];
 
     /**
@@ -356,6 +358,241 @@ class DrawEngineTest extends TestCase
     {
         $this->expectExceptionObject(new DrawInputException($message));
         (new DrawEngine)->draw(StartList::normalize($this->athletes(10)), $break(RuleSet::resolve(null, null)), self::SEED);
+    }
+
+    // --- properties over random start lists --------------------------------
+
+    /** Random start lists checked by the property test; PHP's RNG is seeded, so every run checks the same ones. */
+    private const PROPERTY_CASES = 300;
+
+    /** Sizes that sit on or next to the default group boundaries, besides random ones. */
+    private const EDGE_SIZES = [1, 2, 7, 8, 15, 16, 100];
+
+    /**
+     * Whatever the start list (size, seeding, ties, unseeded athletes) and the groups:
+     * every athlete starts exactly once, start orders run 1..n, every group starts after
+     * the one before it, ranks follow the FIS points, and the order depends on the seed
+     * only, never on the order the athletes were sent in.
+     */
+    public function test_invariants_hold_for_random_start_lists_and_groups(): void
+    {
+        mt_srand(20261215);
+        $refusedBoundaryTies = 0;
+
+        for ($case = 0; $case < self::PROPERTY_CASES; $case++) {
+            $size = self::EDGE_SIZES[$case] ?? mt_rand(1, 120);
+            $athletes = $this->randomAthletes($size);
+            $policies = TiePolicy::cases();
+            $rules = RuleSet::resolve(['tie_policy' => $policies[mt_rand(0, count($policies) - 1)]->value], $this->randomGroups($size));
+            $seed = hash('sha256', "property-$case");
+
+            try {
+                $drawn = (new DrawEngine)->draw(StartList::normalize($athletes), $rules, $seed);
+            } catch (DrawInputException) {
+                $this->assertSame(TiePolicy::Reject->value, $rules['tie_policy'], "case $case: only the reject policy may refuse a start list");
+                $refusedBoundaryTies++;
+
+                continue;
+            }
+            $results = $drawn['results'];
+
+            $this->assertEqualsCanonicalizing(array_column($athletes, 'fis_code'), array_column($results, 'fis_code'), "case $case: every athlete exactly once");
+            $this->assertSame(range(1, $size), array_column($results, 'start_order'), "case $case: start orders 1..n without gaps");
+            $this->assertGroupsStartInOrder($results, $case);
+            $this->assertRanksFollowFisPoints($results, $athletes, $case);
+
+            $shuffled = $athletes;
+            shuffle($shuffled);
+            $this->assertSame($drawn, (new DrawEngine)->draw(StartList::normalize($shuffled), $rules, $seed), "case $case: input order changed the draw");
+        }
+
+        $this->assertLessThan(self::PROPERTY_CASES / 4, $refusedBoundaryTies, 'too few start lists were drawn to prove anything');
+    }
+
+    /**
+     * Athletes with FIS points from a small range, so ties are common; about one in
+     * eight has no points (unseeded).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function randomAthletes(int $size): array
+    {
+        $athletes = [];
+        foreach (range(1, $size) as $index) {
+            $athlete = [
+                'fis_code' => (string) (6600000 + $index),
+                'name' => "R$index",
+                'birth_year' => 1995 + $index % 10,
+                'nation' => 'SUI',
+            ];
+            if (mt_rand(1, 8) !== 1) {
+                $athlete['fis_points'] = mt_rand(0, max(3, intdiv($size, 2))) * 1.5;
+            }
+            $athletes[] = $athlete;
+        }
+
+        return $athletes;
+    }
+
+    /**
+     * One to four contiguous groups from rank 1, the last one open-ended, each in a random order.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function randomGroups(int $size): array
+    {
+        $orders = ['random', 'by_seeding', 'reverse_seeding'];
+        $groups = [];
+        $from = 1;
+        $groupCount = mt_rand(1, 4);
+        for ($group = 1; $group < $groupCount; $group++) {
+            $to = $from + mt_rand(0, max(1, intdiv($size, 3)));
+            $groups[] = ['from' => $from, 'to' => $to, 'order' => $orders[mt_rand(0, 2)]];
+            $from = $to + 1;
+        }
+        $groups[] = ['from' => $from, 'to' => null, 'order' => $orders[mt_rand(0, 2)]];
+
+        return $groups;
+    }
+
+    /** @param  list<array<string, mixed>>  $results */
+    private function assertGroupsStartInOrder(array $results, int $case): void
+    {
+        $positionInGroup = [];
+        foreach ($results as $index => $row) {
+            if ($index > 0) {
+                $this->assertGreaterThanOrEqual($results[$index - 1]['group'], $row['group'], "case $case: a group started before the one in front of it finished");
+            }
+            $positionInGroup[$row['group']][] = $row['position_in_group'];
+        }
+        foreach ($positionInGroup as $group => $positions) {
+            $this->assertSame(range(1, count($positions)), $positions, "case $case: positions in group $group");
+        }
+    }
+
+    /**
+     * Groups take ranks in blocks (every rank in a group is better than every rank in the
+     * next), a better rank never has more FIS points, and unseeded athletes rank last.
+     *
+     * @param  list<array<string, mixed>>  $results
+     * @param  list<array<string, mixed>>  $athletes
+     */
+    private function assertRanksFollowFisPoints(array $results, array $athletes, int $case): void
+    {
+        $points = array_column($athletes, 'fis_points', 'fis_code');
+        $byRank = $results;
+        usort($byRank, fn ($result1, $result2) => $result1['rank'] <=> $result2['rank']);
+
+        $this->assertSame(range(1, count($results)), array_column($byRank, 'rank'), "case $case: ranks 1..n");
+        foreach ($byRank as $index => $row) {
+            $this->assertSame(isset($points[$row['fis_code']]), $row['seeded'], "case $case: seeded means having FIS points");
+            if ($index === 0) {
+                continue;
+            }
+            $previous = $byRank[$index - 1];
+            $this->assertGreaterThanOrEqual($previous['group'], $row['group'], "case $case: rank {$row['rank']} is in an earlier group than rank {$previous['rank']}");
+            if ($row['seeded']) {
+                $this->assertTrue($previous['seeded'], "case $case: an unseeded athlete ranks before a seeded one");
+                $this->assertGreaterThanOrEqual($points[$previous['fis_code']], $points[$row['fis_code']], "case $case: rank {$row['rank']} has fewer FIS points than rank {$previous['rank']}");
+            }
+        }
+    }
+
+    // --- uniformity per group size -----------------------------------------
+
+    /** Draws for the per-size uniformity test: 1,000 per cell in the group of 8. */
+    private const GROUP_SIZE_DRAWS = 8_000;
+
+    /** Draws for the large unseeded group: about 50 per cell for each athlete followed. */
+    private const LARGE_GROUP_DRAWS = 3_000;
+
+    private const LARGE_GROUP_SIZE = 60;
+
+    /**
+     * Groups of 1, 2 and 8 in one start list (groups 1-1, 2-3, 4-11, rest): the group of 1
+     * always starts first, and in the groups of 2 and 8 each athlete takes each position
+     * equally often.
+     */
+    public function test_positions_are_uniform_in_groups_of_one_two_and_eight(): void
+    {
+        $athletes = StartList::normalize($this->athletes(14));
+        $rules = RuleSet::resolve(null, [
+            ['from' => 1, 'to' => 1],
+            ['from' => 2, 'to' => 3],
+            ['from' => 4, 'to' => 11],
+            ['from' => 12, 'to' => null],
+        ]);
+        $counts = [];
+
+        for ($index = 0; $index < self::GROUP_SIZE_DRAWS; $index++) {
+            $results = (new DrawEngine)->draw($athletes, $rules, hash('sha256', "group-size-$index"))['results'];
+            $this->assertSame(1, $results[0]['rank'], 'the group of 1 is always its one athlete, first');
+            foreach ($results as $row) {
+                $counts[$row['group']][$row['rank']][$row['position_in_group']] = ($counts[$row['group']][$row['rank']][$row['position_in_group']] ?? 0) + 1;
+            }
+        }
+
+        $this->assertSame([1 => [1 => self::GROUP_SIZE_DRAWS]], $counts[1]);
+        $this->assertUniformPositions($counts[2], range(2, 3), self::GROUP_SIZE_DRAWS, 'group of 2');
+        $this->assertUniformPositions($counts[3], range(4, 11), self::GROUP_SIZE_DRAWS, 'group of 8');
+    }
+
+    /**
+     * 60 athletes without FIS points all go to the last group. Following the first, a
+     * middle and the last athlete (by FIS code), each lands on each of the 60 positions
+     * equally often.
+     */
+    public function test_positions_are_uniform_in_a_large_unseeded_group(): void
+    {
+        $athletes = array_map(function (array $athlete) {
+            unset($athlete['fis_points']);
+
+            return $athlete;
+        }, $this->athletes(self::LARGE_GROUP_SIZE));
+        $athletes = StartList::normalize($athletes);
+        $rules = RuleSet::resolve(null, null);
+        $followed = [6540001, 6540030, 6540060];
+        $counts = [];
+
+        for ($index = 0; $index < self::LARGE_GROUP_DRAWS; $index++) {
+            foreach ((new DrawEngine)->draw($athletes, $rules, hash('sha256', "large-group-$index"))['results'] as $row) {
+                $this->assertFalse($row['seeded']);
+                if (in_array((int) $row['fis_code'], $followed, true)) {
+                    $counts[$row['fis_code']][$row['position_in_group']] = ($counts[$row['fis_code']][$row['position_in_group']] ?? 0) + 1;
+                }
+            }
+        }
+
+        $expected = self::LARGE_GROUP_DRAWS / self::LARGE_GROUP_SIZE;
+        foreach ($counts as $fisCode => $positions) {
+            $chi2 = 0.0;
+            foreach (range(1, self::LARGE_GROUP_SIZE) as $position) {
+                $chi2 += (($positions[$position] ?? 0) - $expected) ** 2 / $expected;
+            }
+            $this->assertLessThan(self::CHI_SQUARE_999[59], $chi2, "athlete $fisCode: chi-square $chi2 with 59 degrees of freedom");
+        }
+    }
+
+    /**
+     * @param  array<int, array<int, int>>  $counts  rank => position => times
+     * @param  list<int>  $ranks  the ranks in the group
+     */
+    private function assertUniformPositions(array $counts, array $ranks, int $draws, string $label): void
+    {
+        $size = count($ranks);
+        $expected = $draws / $size;
+        $chi2 = 0.0;
+        foreach ($ranks as $rank) {
+            foreach (range(1, $size) as $position) {
+                $chi2 += (($counts[$rank][$position] ?? 0) - $expected) ** 2 / $expected;
+            }
+        }
+        // Each draw puts exactly one athlete on each position, so the n x n cells are not
+        // independent: the plain sum is (n/(n-1)) times a chi-square with (n-1)^2 degrees of
+        // freedom. Scaled back, a group of 2 is tested as fairly as a group of 8.
+        $chi2 *= ($size - 1) / $size;
+        $degreesOfFreedom = ($size - 1) ** 2;
+        $this->assertLessThan(self::CHI_SQUARE_999[$degreesOfFreedom], $chi2, "$label: chi-square $chi2 with $degreesOfFreedom degrees of freedom");
     }
 
     /** @return list<array<string, mixed>> */

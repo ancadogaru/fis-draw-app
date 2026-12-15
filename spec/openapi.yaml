@@ -84,6 +84,53 @@ paths:
                       expires_at: { type: string, format: date-time }
                       dice_rolls: { type: integer, example: 15 }
                       dice_faces: { type: integer, example: 6 }
+    get:
+      summary: List draws, newest first, page by page
+      operationId: listDraws
+      security: [{}, { bearerAuth: [] }]
+      description: Public. Test draws and draws the TD has not confirmed yet are listed only with an official's token.
+      parameters:
+        - { name: mode, in: query, schema: { type: string, enum: [official, test] } }
+        - { name: source, in: query, schema: { type: string, enum: [automatic, offline, manual] } }
+        - { name: status, in: query, schema: { type: string, enum: [completed, superseded] } }
+        - { name: codex, in: query, schema: { type: string, maxLength: 16 }, description: 'Only draws of the competition with this FIS codex' }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: One page of draws
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, mode, source, status, acknowledged, verification, created_at, athletes]
+                      properties:
+                        id: { type: string }
+                        mode: { type: string, enum: [official, test] }
+                        source: { type: string, enum: [automatic, offline, manual] }
+                        status: { type: string, enum: [completed, superseded] }
+                        acknowledged: { type: boolean }
+                        verification: { type: string }
+                        competition: { type: [object, 'null'] }
+                        created_at: { type: string, format: date-time }
+                        drawn_at: { type: [string, 'null'], format: date-time }
+                        athletes: { type: integer, description: Number of athletes drawn }
+                        supersedes_draw_id: { type: [string, 'null'] }
+                  meta:
+                    type: object
+                    required: [page, last_page, per_page, total]
+                    properties:
+                      page: { type: integer }
+                      last_page: { type: integer }
+                      per_page: { type: integer }
+                      total: { type: integer }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /draws/dice:
     post:
       summary: Draw with witnessed dice after the randomness beacon was unreachable

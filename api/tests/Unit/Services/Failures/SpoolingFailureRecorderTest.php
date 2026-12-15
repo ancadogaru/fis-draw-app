@@ -6,20 +6,27 @@ use App\Domain\Draw\DrawMode;
 use App\Domain\Draw\FailureStage;
 use App\Models\DrawFailure;
 use App\Services\Failures\FailureRecorder;
+use App\Services\Failures\FailureSpool;
+use App\Services\Failures\SpoolingFailureRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use RuntimeException;
 use Tests\TestCase;
 
-#[CoversClass(FailureRecorder::class)]
-class FailureRecorderTest extends TestCase
+#[CoversClass(SpoolingFailureRecorder::class)]
+class SpoolingFailureRecorderTest extends TestCase
 {
     use RefreshDatabase;
 
     protected function tearDown(): void
     {
-        @unlink(FailureRecorder::spoolPath());
+        @unlink(FailureSpool::path());
         parent::tearDown();
+    }
+
+    public function test_is_the_bound_failure_recorder(): void
+    {
+        $this->assertInstanceOf(SpoolingFailureRecorder::class, app(FailureRecorder::class));
     }
 
     public function test_records_a_failure_row_with_its_context(): void
@@ -36,7 +43,7 @@ class FailureRecorderTest extends TestCase
 
     public function test_replaying_an_empty_or_missing_spool_does_nothing(): void
     {
-        @unlink(FailureRecorder::spoolPath());
+        @unlink(FailureSpool::path());
         $this->assertSame(0, app(FailureRecorder::class)->replaySpool());
     }
 
@@ -49,8 +56,8 @@ class FailureRecorderTest extends TestCase
 
         $id = $recorder->record(FailureStage::Persist, new RuntimeException('database gone'), ['mode' => DrawMode::Official]);
 
-        $this->assertFileExists(FailureRecorder::spoolPath());
-        $this->assertStringContainsString($id, file_get_contents(FailureRecorder::spoolPath()));
+        $this->assertFileExists(FailureSpool::path());
+        $this->assertStringContainsString($id, file_get_contents(FailureSpool::path()));
 
         config(['database.connections.mysql.port' => $port]);
         app('db')->purge('mysql');
@@ -59,6 +66,6 @@ class FailureRecorderTest extends TestCase
         $this->artisan('failures:replay')->assertSuccessful();
         $this->assertTrue(DrawFailure::findOrFail($id)->replayed_from_spool);
         clearstatcache();
-        $this->assertSame(0, filesize(FailureRecorder::spoolPath()));
+        $this->assertSame(0, filesize(FailureSpool::path()));
     }
 }

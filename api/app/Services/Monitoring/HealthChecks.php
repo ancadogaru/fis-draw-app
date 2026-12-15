@@ -7,7 +7,7 @@ use App\Domain\Randomness\RandomnessBeacon;
 use App\Repositories\Database;
 use App\Repositories\DrawFailureRepository;
 use App\Services\Audit\AuditLogger;
-use App\Services\Failures\FailureRecorder;
+use App\Services\Failures\FailureSpool;
 use RuntimeException;
 
 /** The in-app checks: what only the application itself can know. Each throws on failure. */
@@ -51,7 +51,7 @@ class HealthChecks
 
     private function spool(): void
     {
-        $path = FailureRecorder::spoolPath();
+        $path = FailureSpool::path();
         if (is_file($path) && filesize($path) > 0) {
             throw new RuntimeException('The failure spool holds records that are not in the database yet.');
         }
