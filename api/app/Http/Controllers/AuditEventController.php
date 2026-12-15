@@ -43,7 +43,6 @@ class AuditEventController extends Controller
     {
         $userCanAdminister();
 
-
         return response()->json([
             'data' => $repository->actors(),
         ]);
