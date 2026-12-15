@@ -34,11 +34,13 @@ class DrawController extends Controller
 
     public function index(Request $request, DrawOverviewService $overview): JsonResponse
     {
-        return response()->json($overview->list(
-            $request->only('mode', 'source', 'status', 'codex'),
-            canSeeTests: (bool) $request->user('sanctum')?->canDraw(),
-            perPage: ApiFormat::perPage($request),
-        ));
+        $filters = $request->only('mode', 'source', 'status', 'codex');
+        $canSeeTests = (bool) $request->user('sanctum')?->canDraw();
+        $perPage = ApiFormat::perPage($request);
+
+        $draws = $overview->list($filters, $canSeeTests, $perPage);
+
+        return response()->json($draws);
     }
 
     public function store(StoreDrawRequest $request, DrawService $service): JsonResponse
