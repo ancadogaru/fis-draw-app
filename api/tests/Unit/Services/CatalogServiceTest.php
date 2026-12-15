@@ -29,8 +29,9 @@ class CatalogServiceTest extends TestCase
         $athletes->expects($this->once())->method('search')->with(['sector' => 'AL'], $this->anything())
             ->willReturn(new Collection([$this->athlete('NONE', null), $this->athlete('SLOW', 40.0), $this->athlete('FAST', 1.5)]));
 
-        $codes = (new CatalogService($athletes, $this->createMock(RuleSetRepository::class)))
-            ->athletes(['sector' => 'AL'], 'GS')->pluck('fis_code')->all();
+        $ranked = (new CatalogService($athletes, $this->createMock(RuleSetRepository::class)))
+            ->athletes(['sector' => 'AL'], 'GS');
+        $codes = array_column($ranked, 'fis_code');
 
         $this->assertSame(['FAST', 'SLOW', 'NONE'], $codes);
     }

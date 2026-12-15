@@ -20,14 +20,15 @@ class CatalogService
 
     /**
      * @param  array<string, mixed>  $filters
-     * @return Collection<int, non-empty-array<string, float|int|string|null>>
+     * @return list<array<string, mixed>>
      */
-    public function athletes(array $filters, ?string $discipline): Collection
+    public function athletes(array $filters, ?string $discipline): array
     {
         return $this->athletes->search($filters, StartList::MAX_ATHLETES)
             ->map(fn (Athlete $athlete): array => $athlete->only('fis_code', 'name', 'birth_year', 'nation', 'gender', 'sector') + $athlete->currentSeeding($discipline))
             ->sortBy(fn ($athlete) => [isset($athlete['fis_points']) ? 0 : 1, $athlete['fis_points'] ?? 0])
-            ->values();
+            ->values()
+            ->all();
     }
 
     /**
