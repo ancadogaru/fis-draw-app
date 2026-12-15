@@ -18,8 +18,11 @@ class HealthController extends Controller
     /** Everything a draw needs is reachable. Used by the load balancer and the external uptime monitor. */
     public function ready(ReadinessService $readiness): JsonResponse
     {
-        ['healthy' => $healthy, 'checks' => $checks] = $readiness->check();
+        $result = $readiness->check();
 
-        return response()->json(['status' => HealthState::of($healthy), 'checks' => $checks], $healthy ? Response::HTTP_OK : Response::HTTP_SERVICE_UNAVAILABLE);
+        $healthy = $result['healthy'];
+        $status = $healthy ? Response::HTTP_OK : Response::HTTP_SERVICE_UNAVAILABLE;
+
+        return response()->json(['status' => HealthState::of($healthy), 'checks' => $result['checks']], $status);
     }
 }

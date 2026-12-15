@@ -19,7 +19,11 @@ class AuthController extends Controller
             'device_name' => ['sometimes', 'string', 'max:100'],
         ]);
 
-        return response()->json($auth->issue($data['email'], $data['password'], $data['device_name'] ?? null), Response::HTTP_CREATED);
+        $deviceName = $data['device_name'] ?? null;
+
+        $issued = $auth->issue($data['email'], $data['password'], $deviceName);
+
+        return response()->json($issued, Response::HTTP_CREATED);
     }
 
     public function logout(Request $request, AuthTokenService $auth): JsonResponse

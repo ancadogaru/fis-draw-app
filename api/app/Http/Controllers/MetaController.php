@@ -23,17 +23,26 @@ class MetaController extends Controller
 
     public function athletes(Request $request, CatalogService $catalog): JsonResponse
     {
-        return response()->json(['data' => $catalog->athletes($request->only('sector', 'gender'), $request->query('discipline'))]);
+        $filters = $request->only('sector', 'gender');
+        $discipline = $request->query('discipline');
+
+        $athletes = $catalog->athletes($filters, $discipline);
+
+        return response()->json(['data' => $athletes]);
     }
 
     public function seedingTypes(CatalogService $catalog): JsonResponse
     {
-        return response()->json(['data' => $catalog->seedingTypes()]);
+        $seedingTypes = $catalog->seedingTypes();
+
+        return response()->json(['data' => $seedingTypes]);
     }
 
     public function ruleSets(CatalogService $catalog): JsonResponse
     {
-        return response()->json(['data' => $catalog->ruleSets()]);
+        $ruleSets = $catalog->ruleSets();
+
+        return response()->json(['data' => $ruleSets]);
     }
 
     /** Publishing a change creates a new version; published versions never change. */

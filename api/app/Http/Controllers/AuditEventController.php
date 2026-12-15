@@ -21,13 +21,20 @@ class AuditEventController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:'.ApiFormat::MAX_PER_PAGE],
         ]);
 
-        return response()->json($trail->list($request->query('actor'), ApiFormat::perPage($request)));
+        $actor = $request->query('actor');
+        $perPage = ApiFormat::perPage($request);
+
+        $events = $trail->list($actor, $perPage);
+
+        return response()->json($events);
     }
 
     public function actors(AuditTrailService $trail, UserCanAdminister $userCanAdminister): JsonResponse
     {
         $userCanAdminister();
 
-        return response()->json(['data' => $trail->actors()]);
+        $actors = $trail->actors();
+
+        return response()->json(['data' => $actors]);
     }
 }

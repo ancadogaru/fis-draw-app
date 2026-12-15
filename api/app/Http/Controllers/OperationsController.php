@@ -13,6 +13,8 @@ class OperationsController extends Controller
     {
         $userCanAdminister();
 
-        return response()->json($operations->overview());
+        $overview = $operations->overview();
+
+        return response()->json($overview);
     }
 }

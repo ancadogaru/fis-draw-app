@@ -126,7 +126,9 @@ class DrawController extends Controller
 
     private function visibleDraw(Request $request, string $id, DrawOverviewService $overview): Draw
     {
-        return $overview->visible($id, canSeeTests: (bool) $request->user('sanctum')?->canDraw());
+        $canSeeTests = (bool) $request->user('sanctum')?->canDraw();
+
+        return $overview->visible($id, $canSeeTests);
     }
 
     private function idempotencyKey(Request $request): ?string
