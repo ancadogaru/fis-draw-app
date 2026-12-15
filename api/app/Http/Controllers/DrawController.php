@@ -16,6 +16,7 @@ use App\Models\Draw;
 use App\Repositories\DrawRepository;
 use App\Services\DrawAcknowledger;
 use App\Services\DrawConflict;
+use App\Services\DrawOverviewService;
 use App\Services\DrawService;
 use App\Services\DrawVerifier;
 use App\Services\ManualDrawService;
@@ -34,26 +35,13 @@ class DrawController extends Controller
 
     public function __construct(private readonly DrawRepository $draws) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, DrawOverviewService $overview): JsonResponse
     {
-        $canSeeTests = (bool) $request->user('sanctum')?->canDraw();
-        $draws = $this->draws->paginate(
+        return response()->json($overview->list(
             $request->only('mode', 'source', 'status', 'codex'),
-            publicOnly: ! $canSeeTests,
+            canSeeTests: (bool) $request->user('sanctum')?->canDraw(),
             perPage: ApiFormat::perPage($request),
-        );
-
-        return response()->json([
-            'data' => collect($draws->items())->map(fn (Draw $draw) => [
-                'id' => $draw->id, 'mode' => $draw->mode, 'source' => $draw->source, 'status' => $draw->status,
-                'acknowledged' => $draw->acknowledged,
-                'verification' => $draw->verification, 'competition' => $draw->competition,
-                'created_at' => ApiFormat::timestamp($draw->created_at),
-                'drawn_at' => ApiFormat::timestamp($draw->drawn_at),
-                'athletes' => $draw->results_count, 'supersedes_draw_id' => $draw->supersedes_draw_id,
-            ]),
-            'meta' => ApiFormat::pageMeta($draws),
-        ]);
+        ));
     }
 
     public function store(StoreDrawRequest $request, DrawService $service): JsonResponse
