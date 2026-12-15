@@ -101,7 +101,7 @@ class ImportFisAthletes extends Command
         return $data['athletes'] ?? $data;
     }
 
-    /** @return array<string, mixed> */
+    /** @return list<array<string, mixed>>|null */
     private function fromApi(): ?array
     {
         $sector = strtoupper((string) $this->option('sector'));
