@@ -1,11 +1,11 @@
 {
-  "name": "master: reviewed pull requests only",
+  "name": "main: reviewed pull requests only",
   "target": "branch",
   "enforcement": "active",
   "conditions": {
     "ref_name": {
       "include": [
-        "refs/heads/master"
+        "refs/heads/main"
       ],
       "exclude": []
     }

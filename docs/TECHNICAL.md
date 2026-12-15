@@ -216,7 +216,7 @@ Content-Security-Policy and loads Swagger UI pinned with Subresource Integrity.
 
 ## CI checks
 
-`.github/workflows/ci.yml` runs on every pull request to `dev`, `staging` and `master`, and
+`.github/workflows/ci.yml` runs on every pull request to `develop`, `staging` and `main`, and
 before every deploy; a failing job stops the deploy.
 
 | Job | Checks |
@@ -227,5 +227,5 @@ before every deploy; a failing job stops the deploy.
 | Frontend | `tsc`/`vue-tsc`, ESLint (descriptive names), Vitest (draw-core runs the shared test vectors), build of both apps |
 | Independent verifier | `tools/verify.py` against `spec/test-vectors.json`, `tools/check_names.py` |
 
-Deploys: a push to `dev` or `staging` deploys there (`deploy.yml`); production is a manual,
-confirmed run from `master` (`deploy-production.yml`). Details in DEPLOYMENT.md, section 2.
+Deploys: a push to `develop` (to the dev server) or `staging` deploys there (`deploy.yml`); production is a manual,
+confirmed run from `main` (`deploy-production.yml`). Details in DEPLOYMENT.md, section 2.

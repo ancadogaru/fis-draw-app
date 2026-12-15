@@ -89,11 +89,11 @@ nginx, PHP-FPM and one systemd service, the scheduler; no Docker outside local d
 
 | Branch / trigger | Workflow | What runs |
 | --- | --- | --- |
-| Pull request into `dev`, `staging` or `master` | `ci.yml` | Static analysis: PHPStan with Larastan (level 6, `api/phpstan.neon`). Code style: PHP CS Fixer (`api/.php-cs-fixer.dist.php`). Lint: `vue-tsc`/`tsc` (TypeScript). Tests: PHPUnit against MySQL 8.4 (includes the uniformity tests and OpenAPI conformance), Vitest for draw-core (shared test vectors), the shared `ui` components, the online and the offline app, the Python verifier on the test vectors. Builds both frontends. |
-| Merge into `dev` | `deploy.yml` | All of CI again on the merged commit, then one release is built and deployed to the **dev** server. |
+| Pull request into `develop`, `staging` or `main` | `ci.yml` | Static analysis: PHPStan with Larastan (level 6, `api/phpstan.neon`). Code style: PHP CS Fixer (`api/.php-cs-fixer.dist.php`). Lint: `vue-tsc`/`tsc` (TypeScript). Tests: PHPUnit against MySQL 8.4 (includes the uniformity tests and OpenAPI conformance), Vitest for draw-core (shared test vectors), the shared `ui` components, the online and the offline app, the Python verifier on the test vectors. Builds both frontends. |
+| Merge into `develop` | `deploy.yml` | All of CI again on the merged commit, then one release is built and deployed to the **dev** server. |
 | Merge into `staging` | `deploy.yml` | The same, to the **staging** server. |
-| `master` | ruleset | No direct pushes, no force pushes, no deletion. Changes arrive only as pull requests that pass every CI check, are up to date with master, and have one approval from someone other than the author and the last pusher. Nobody can bypass it, admins included (`.github/rulesets/master.json`, applied by `scripts/github/protect-master.sh`). |
-| **production** | `deploy-production.yml`, manual only | Actions > Deploy production > Run workflow, on master, typing "production" and a reason. CI runs again, then the GitHub Environment `production` waits for a required reviewer before the release is deployed. Nothing triggers it automatically. |
+| `main` | ruleset | No direct pushes, no force pushes, no deletion. Changes arrive only as pull requests that pass every CI check, are up to date with main, and have one approval from someone other than the author and the last pusher. Nobody can bypass it, admins included (`.github/rulesets/main.json`, applied by `scripts/github/protect-main.sh`). |
+| **production** | `deploy-production.yml`, manual only | Actions > Deploy production > Run workflow, on main, typing "production" and a reason. CI runs again, then the GitHub Environment `production` waits for a required reviewer before the release is deployed. Nothing triggers it automatically. |
 
 Each deploy (`deploy-release.yml`) builds a tarball once (Composer without dev packages, both
 frontends built), uploads it with its SHA-256 over SSH, and runs `deploy/linux/deploy.sh`
@@ -105,7 +105,7 @@ in `deploy/linux/SERVER_SETUP.md`.
 **Rollback.** `deploy.sh` returns to the previous release by itself when the health check
 fails. Manually: point `/srv/fis-draw/current` at one of the last 5 releases in
 `/srv/fis-draw/releases`, reload PHP-FPM and restart the scheduler (under a minute), or
-revert the change on master and run the production workflow again. Migrations are expand-then-contract only (add a column,
+revert the change on main and run the production workflow again. Migrations are expand-then-contract only (add a column,
 deploy, backfill, remove the old one in a later release), so the previous release always works
 with the current schema. A database restore is the last resort: from the provider's automatic backup or our nightly dump.
 
